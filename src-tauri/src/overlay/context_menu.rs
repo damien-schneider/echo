@@ -102,7 +102,11 @@ fn toggle_meeting(app_handle: &AppHandle) {
 
 fn open_meeting_page(app_handle: &AppHandle) {
     show_main_window(app_handle);
-    if let Err(error) = app_handle.emit_to("main", "open-settings-section", "meeting") {
+    if let Err(error) = app_handle.emit_to(
+        crate::startup::MAIN_WINDOW_LABEL,
+        "open-settings-section",
+        "meeting",
+    ) {
         warn!("[Overlay] Failed to open the meeting page: {error}");
     }
 }

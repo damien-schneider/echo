@@ -25,7 +25,7 @@ pub fn get_current_theme(app: &AppHandle) -> AppTheme {
     if cfg!(target_os = "linux") {
         AppTheme::Colored
     } else {
-        if let Some(main_window) = app.get_webview_window("main") {
+        if let Some(main_window) = app.get_webview_window(crate::startup::MAIN_WINDOW_LABEL) {
             match main_window.theme().unwrap_or(Theme::Dark) {
                 Theme::Light => AppTheme::Light,
                 Theme::Dark => AppTheme::Dark,

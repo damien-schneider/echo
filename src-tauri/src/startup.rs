@@ -7,7 +7,7 @@ const MACOS_WINDOW_FOREGROUND_DELAY_MS: u64 = 200;
 // a webview that never boots must not strand the splash on screen forever
 const STARTUP_WATCHDOG_MS: u64 = 15_000;
 use log::{error, warn};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 #[derive(Default)]
 pub struct StartupState {
@@ -20,7 +20,7 @@ pub struct StartupState {
 pub type ManagedStartupState = Mutex<StartupState>;
 
 pub fn show_main_window(app: &AppHandle) {
-    if let Some(main_window) = app.get_webview_window("main") {
+    if let Some(main_window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         {
             if let Err(e) = main_window.set_decorations(false) {
@@ -70,7 +70,7 @@ pub fn show_main_window(app: &AppHandle) {
 
 pub fn show_settings(app: &AppHandle) {
     show_main_window(app);
-    if let Err(error) = app.emit_to("main", "open-settings-section", "app") {
+    if let Err(error) = app.emit_to(MAIN_WINDOW_LABEL, "open-settings-section", "app") {
         warn!("Failed to open the settings page: {error}");
     }
 }
@@ -124,6 +124,22 @@ pub fn mark_backend_ready(app: &AppHandle) {
     }
 }
 
+pub(crate) const MAIN_WINDOW_LABEL: &str = "main";
+
+/// Config leaves it uncreated: its first commands read state setup has not managed yet.
+pub(crate) fn open_main_window<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == MAIN_WINDOW_LABEL)
+        .ok_or(tauri::Error::WindowNotFound)?
+        .clone();
+    tauri::WebviewWindowBuilder::from_config(app, &config)?.build()?;
+    Ok(())
+}
+
 pub fn set_start_hidden(app: &AppHandle, start_hidden: bool) {
     if let Ok(mut startup_state) = app.state::<ManagedStartupState>().lock() {
         startup_state.start_hidden = start_hidden;
@@ -144,4 +160,49 @@ pub fn mark_frontend_ready(
     startup_state.frontend_ready = true;
     finish_startup_if_ready(&app, &mut startup_state);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+    use tauri::test::{mock_builder, mock_context, noop_assets};
+    use tauri::utils::config::WindowConfig;
+
+    fn configured_windows() -> Vec<WindowConfig> {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json");
+        serde_json::from_value(config["app"]["windows"].clone()).expect("app.windows")
+    }
+
+    #[test]
+    fn the_main_window_opens_only_after_setup_manages_the_state_it_reads() {
+        let mut context = mock_context(noop_assets());
+        context.config_mut().app.windows = configured_windows();
+        let main_window_before_and_after_open = Arc::new(Mutex::new(None));
+        let seen_in_setup = main_window_before_and_after_open.clone();
+        let app = mock_builder()
+            .setup(move |app| {
+                let before = app.get_webview_window(MAIN_WINDOW_LABEL).is_some();
+                open_main_window(app.handle())?;
+                let after = app.get_webview_window(MAIN_WINDOW_LABEL).is_some();
+                *seen_in_setup.lock().expect("setup record") = Some((before, after));
+                Ok(())
+            })
+            .build(context)
+            .expect("mock app");
+
+        app.run_return(|app, event| {
+            if matches!(event, tauri::RunEvent::Ready) {
+                for window in app.webview_windows().into_values() {
+                    window.close().expect("close window");
+                }
+            }
+        });
+
+        let seen = *main_window_before_and_after_open
+            .lock()
+            .expect("setup record");
+        assert_eq!(seen, Some((false, true)));
+    }
 }

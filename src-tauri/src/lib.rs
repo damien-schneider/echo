@@ -521,8 +521,13 @@ pub fn run() {
             if let Err(error) = initialize_core_logic(&app_handle) {
                 startup_guards::report_unstartable(&error);
             }
+            if let Err(error) = startup::open_main_window(&app_handle) {
+                startup_guards::report_unstartable(
+                    &anyhow::Error::new(error).context("the main window"),
+                );
+            }
 
-            if let Some(main_window) = app_handle.get_webview_window("main") {
+            if let Some(main_window) = app_handle.get_webview_window(startup::MAIN_WINDOW_LABEL) {
                 #[cfg(debug_assertions)]
                 let _ = main_window.set_title("Echo Dev");
 
@@ -536,7 +541,9 @@ pub fn run() {
         })
         .on_window_event(|window, event| match event {
             // hide-to-tray is the main window only; splash/overlays must really close
-            tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
+            tauri::WindowEvent::CloseRequested { api, .. }
+                if window.label() == startup::MAIN_WINDOW_LABEL =>
+            {
                 api.prevent_close();
                 let _res = window.hide();
                 #[cfg(target_os = "macos")]
@@ -550,7 +557,7 @@ pub fn run() {
                 }
             }
             #[cfg(target_os = "macos")]
-            tauri::WindowEvent::Focused(true) if window.label() == "main" => {
+            tauri::WindowEvent::Focused(true) if window.label() == startup::MAIN_WINDOW_LABEL => {
                 window_chrome::reposition_traffic_lights(window);
             }
             tauri::WindowEvent::ThemeChanged(theme) => {
