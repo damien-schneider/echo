@@ -1,7 +1,7 @@
 {
   "name": "echo-app",
   "private": true,
-  "version": "0.8.23",
+  "version": "0.8.24",
   "workspaces": [
     "apps/*",
     "packages/*"

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.24] - 2026-12-02
+
+### Fixed
+- On Windows, the first launch could stay stuck on "Loading local transcription options…" with a "state not managed" error. The main window now opens only once Echo has finished starting.
+- On Linux, Echo could crash at startup, as reported on KDE Wayland. The .deb package now installs `libgtk-layer-shell0` and the .rpm `gtk-layer-shell`, which the island needs.
+
 ## [0.8.23] - 2026-11-25
 
 ### Added
