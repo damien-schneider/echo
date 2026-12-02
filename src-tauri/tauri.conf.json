@@ -82,7 +82,11 @@
       "entitlements": "Entitlements.plist"
     },
     "linux": {
+      "deb": {
+        "depends": ["libgtk-layer-shell0"]
+      },
       "rpm": {
+        "depends": ["gtk-layer-shell"],
         "compression": {
           "type": "none"
         }

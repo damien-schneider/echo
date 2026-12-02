@@ -77,9 +77,6 @@ pub(super) fn build_snap_preview(app_handle: &AppHandle) -> Result<WebviewWindow
     .visible(false)
     .build()
     .map_err(|error| format!("Failed to build snap preview: {error}"))?;
-    preview
-        .set_ignore_cursor_events(true)
-        .map_err(|error| format!("Failed to make snap preview click-through: {error}"))?;
     #[cfg(target_os = "macos")]
     macos_panel::configure_snap_preview(&preview)?;
     Ok(preview)
@@ -211,6 +208,10 @@ fn paint_snap_preview(
         preview
             .show()
             .map_err(|error| format!("Failed to show snap preview: {error}"))?;
+        // GTK panics making an unshown window click-through: it has no surface yet.
+        preview
+            .set_ignore_cursor_events(true)
+            .map_err(|error| format!("Failed to make snap preview click-through: {error}"))?;
     }
     Ok(())
 }

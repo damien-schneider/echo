@@ -176,3 +176,22 @@ fn repeated_snap_completion_is_idempotent() {
         (edge, offset)
     );
 }
+
+/// Linux overlay links libgtk-layer-shell; without it a fresh install opens no window at all.
+#[test]
+fn linux_packages_install_the_layer_shell_library_the_overlay_links() {
+    let config: serde_json::Value =
+        serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+    let linux = &config["bundle"]["linux"];
+
+    for (package, library) in [("deb", "libgtk-layer-shell0"), ("rpm", "gtk-layer-shell")] {
+        let depends = linux[package]["depends"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            depends.iter().any(|name| name == library),
+            "{package} does not depend on {library}"
+        );
+    }
+}
