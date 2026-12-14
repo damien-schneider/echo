@@ -26,4 +26,5 @@ export default defineConfig({
     timeout: 120_000,
     url: testUrl,
   },
+  workers: process.env.CI ? undefined : 4,
 });
