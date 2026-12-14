@@ -10,4 +10,5 @@ export default defineConfig({
     url: "http://localhost:3105",
     reuseExistingServer: false,
   },
+  workers: process.env.CI ? undefined : 4,
 });
