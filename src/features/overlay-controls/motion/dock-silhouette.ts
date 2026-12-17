@@ -1,29 +1,29 @@
 import {
-  angleBetween,
   arcCurve,
   type EdgeCircle,
   type EdgeCurve,
   type EdgePoint,
-  edgeFilletLandingAt,
-  filletBetween,
   pointOnCircle,
-  sweepTarget,
 } from "@/features/overlay-controls/motion/silhouette-geometry";
 import { isSideDockedSurface } from "@/features/overlay-controls/overlay-presentation";
+import type { OverlayMode } from "@/features/overlay-controls/recording-overlay-state";
 import type {
   OverlayAnchor,
   OverlaySurface,
 } from "@/features/overlay-controls/runtime/overlay-surface";
 
-export const DOCK_SHOULDER = 20;
-/// Room past the panel for the settings lobe — mirrored by DOCK_GEAR_SLOT in surface.rs.
-export const DOCK_GEAR_SLOT = 52;
-export const DOCK_GEAR_DIAMETER = 36;
-/// Panel end to gear centre; the rest of the slot is the flare back onto the edge.
-export const DOCK_GEAR_REACH = 22;
-/// A floating pill's bubble needs no flare home: reach to its centre, then its radius.
-const FLOATING_GEAR_SLOT = DOCK_GEAR_REACH + DOCK_GEAR_DIAMETER / 2;
-const GEAR_NECK = 16;
+export interface ResidentOutline {
+  /// Body rounding away from the edge.
+  corner: number;
+  /// Concave flare into the edge.
+  shoulder: number;
+}
+
+/// Mirrors RESTING_SLIVER, HOVER_TOOLBAR and SIDE_DOCK in surface.rs, whose frames include both shoulders.
+const RESTING_OUTLINE: ResidentOutline = { corner: 4, shoulder: 4 };
+const OPENED_OUTLINE: ResidentOutline = { corner: 20, shoulder: 10 };
+const SIDE_OUTLINE: ResidentOutline = { corner: 18, shoulder: 10 };
+const UNDOCKED_OUTLINE: ResidentOutline = { corner: 0, shoulder: 0 };
 
 const QUARTER = Math.PI / 2;
 
@@ -76,7 +76,6 @@ const line = (point: EdgePoint): SilhouetteSegment => ({
   points: [point],
   verb: "L",
 });
-const stay = (point: EdgePoint) => curve([point, point, point]);
 
 interface PanelEdge {
   /// Convex rounding of every corner off the screen edge.
@@ -123,106 +122,24 @@ const panelEnd = (edge: PanelEdge): SilhouetteSegment[] => {
   const footing = isDocked
     ? arcCurve(near, Math.PI, 3 * QUARTER)
     : arcCurve(near, 0, -QUARTER);
-  const foot = footing[2];
-  // a tucked lobe waits at the foot, so revealing it grows out of the panel instead of popping in
   return [
     curve(arcCurve(farEndCircle(edge), QUARTER, 0)),
     line({ along: span - shoulder, depth: isDocked ? shoulder : corner }),
     curve(footing),
-    stay(foot),
-    stay(foot),
-    stay(foot),
   ];
 };
-
-// corner, neck, the lobe's two halves, the flare home: the same six segments as a tucked lobe
-const gearLobe = (
-  edge: PanelEdge,
-  slot: number
-): SilhouetteSegment[] | null => {
-  const corner = farEndCircle(edge);
-  const gear = {
-    center: { along: edge.span + DOCK_GEAR_REACH, depth: edge.depth / 2 },
-    radius: DOCK_GEAR_DIAMETER / 2,
-  };
-  const neck = filletBetween(corner, gear, GEAR_NECK);
-  const flare = edgeFilletLandingAt(gear, edge.span + slot);
-  if (!(neck && flare.radius > 0)) {
-    return null;
-  }
-  const leaveCorner = angleBetween(corner.center, neck.center);
-  const enterNeck = angleBetween(neck.center, corner.center);
-  const leaveNeck = sweepTarget(
-    enterNeck,
-    angleBetween(neck.center, gear.center),
-    "counterclockwise"
-  );
-  const enterGear = angleBetween(gear.center, neck.center);
-  const leaveGear = sweepTarget(
-    enterGear,
-    angleBetween(gear.center, flare.center),
-    "clockwise"
-  );
-  const crest = (enterGear + leaveGear) / 2;
-  const enterFlare = angleBetween(flare.center, gear.center);
-  return [
-    curve(arcCurve(corner, QUARTER, leaveCorner)),
-    line(pointOnCircle(corner, leaveCorner)),
-    curve(arcCurve(neck, enterNeck, leaveNeck)),
-    curve(arcCurve(gear, enterGear, crest)),
-    curve(arcCurve(gear, crest, leaveGear)),
-    curve(
-      arcCurve(
-        flare,
-        enterFlare,
-        sweepTarget(enterFlare, 3 * QUARTER, "counterclockwise")
-      )
-    ),
-  ];
-};
-
-// clockwise like the outline, so the two merge while the bubble splits off instead of cutting a hole
-const gearBubble = (edge: PanelEdge, isOut: boolean): SilhouetteSegment[] => {
-  const middle = edge.depth / 2;
-  // tucked, it waits as a point inside the pill's end, so revealing it grows out of the pill
-  const bubble: EdgeCircle = isOut
-    ? {
-        center: { along: edge.span + DOCK_GEAR_REACH, depth: middle },
-        radius: Math.min(DOCK_GEAR_DIAMETER / 2, middle),
-      }
-    : {
-        center: {
-          along: Math.max(edge.span - middle, edge.span / 2),
-          depth: middle,
-        },
-        radius: 0,
-      };
-  return [
-    { points: [pointOnCircle(bubble, Math.PI)], verb: "M" },
-    curve(arcCurve(bubble, Math.PI, QUARTER)),
-    curve(arcCurve(bubble, QUARTER, 0)),
-    curve(arcCurve(bubble, 0, -QUARTER)),
-    curve(arcCurve(bubble, -QUARTER, -Math.PI)),
-  ];
-};
-
-interface GearOptions {
-  revealed: boolean;
-}
 
 interface DockSilhouetteOptions extends SilhouetteBox {
   /// Body rounding off the edge — a lifted panel needs it, border-radius cannot reach a panel ending mid-frame.
   corner?: number;
-  gear?: GearOptions;
   /// Shoulders retract into the body instead of stretching it — the ends stay where they sat docked.
   isLifted?: boolean;
   shoulder: number;
 }
 
-/// Docked to a side, concave shoulders melt it into the edge; floating, the gear splits off as its own bubble.
+/// Concave shoulders melt the island into the edge it hangs from; with none it traces its own box.
 export const dockSilhouettePath = ({
   corner = 0,
-  gear,
   isLifted = false,
   shoulder,
   ...box
@@ -233,17 +150,10 @@ export const dockSilhouettePath = ({
   if (!(span > 0 && depth > 0)) {
     return "none";
   }
-  const isFloating = shoulder <= 0;
-  const gearSlot = isFloating ? FLOATING_GEAR_SLOT : DOCK_GEAR_SLOT;
-  const slot = gear && gearSlot < span ? gearSlot : 0;
-  const panelSpan = span - slot;
-  const fittedShoulder = Math.max(
-    0,
-    Math.min(shoulder, depth / 2, panelSpan / 4)
-  );
+  const fittedShoulder = Math.max(0, Math.min(shoulder, depth / 2, span / 4));
   const inset = isLifted ? fittedShoulder : 0;
   const flare = isLifted ? 0 : fittedShoulder;
-  const bodySpan = panelSpan - 2 * inset;
+  const bodySpan = span - 2 * inset;
   // a flared body may round wider than its shoulders, as long as the flank between them stays straight
   const roundness =
     flare > 0
@@ -255,23 +165,27 @@ export const dockSilhouettePath = ({
     shoulder: flare,
     span: bodySpan,
   };
-  const isGearOut = Boolean(gear?.revealed) && slot > 0 && !isLifted;
-  const lobe = isGearOut && !isFloating ? gearLobe(edge, slot) : null;
   const segments = [
     ...panelStart(edge),
     line({ along: edge.span - edge.shoulder - edge.corner, depth }),
-    ...(lobe ?? panelEnd(edge)),
+    ...panelEnd(edge),
   ];
-  // every surface draws the bubble, so motion never meets a path with a different command list
-  const [outline, bubble] = [
-    segments,
-    gearBubble(edge, isGearOut && isFloating),
-  ].map((subpath) =>
-    subpath.map((segment) => drawSegment(box, segment, inset)).join(" ")
-  );
-  return `path("${outline} Z ${bubble} Z")`;
+  const outline = segments
+    .map((segment) => drawSegment(box, segment, inset))
+    .join(" ");
+  return `path("${outline} Z")`;
 };
 
-export const dockShoulder = (
-  surface: Pick<OverlaySurface, "anchor" | "presentation">
-) => (isSideDockedSurface(surface) ? DOCK_SHOULDER : 0);
+/// A message hangs by the outline it measures; only a resident takes one from its dock.
+export const residentOutline = (
+  surface: Pick<OverlaySurface, "anchor" | "presentation">,
+  mode: OverlayMode
+): ResidentOutline => {
+  if (surface.presentation !== "docked") {
+    return UNDOCKED_OUTLINE;
+  }
+  if (isSideDockedSurface(surface)) {
+    return SIDE_OUTLINE;
+  }
+  return mode === "compact" ? RESTING_OUTLINE : OPENED_OUTLINE;
+};

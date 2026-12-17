@@ -59,7 +59,7 @@ const contentFor = (snapshot: UpdateSnapshot): ActivityContent => {
     return progressContent("Downloading update…", snapshot.progress);
   }
   if (snapshot.phase === "installing") {
-    return lineContent("pending", "Installing update…");
+    return lineContent("pending", updateStatusText(snapshot));
   }
   if (snapshot.phase === "error") {
     return {
@@ -72,7 +72,7 @@ const contentFor = (snapshot: UpdateSnapshot): ActivityContent => {
       progress: null,
     };
   }
-  return lineContent("notice", `Update available · v${snapshot.version}`);
+  return lineContent("notice", updateStatusText(snapshot));
 };
 
 export const updateNoticeFor = (

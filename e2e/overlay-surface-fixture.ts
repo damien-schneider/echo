@@ -2,7 +2,6 @@
 export const setupOverlaySurface = () => {
   const state = window.__ECHO_TEST_STATE__;
   const INSET = 4;
-  const FLOATING_DOCK_GAP = 10;
   const params = new URLSearchParams(window.location.search);
   const placement = params.get("overlayPlacement");
   state.overlayAnchor =
@@ -26,12 +25,12 @@ export const setupOverlaySurface = () => {
   // mirrors resident_island_dimensions in surface.rs
   const residentSize = (mode: string) => {
     if (isSideDocked(mode)) {
-      return { height: 228, width: 40 };
+      return { height: 170, width: 48 };
     }
     if (mode === "compact") {
-      return { height: 8, width: 48 };
+      return { height: 8, width: 72 };
     }
-    return { height: 40, width: 176 };
+    return { height: 44, width: 236 };
   };
 
   const notchInset = (mode: string) =>
@@ -39,15 +38,10 @@ export const setupOverlaySurface = () => {
       ? state.overlayNotch.topInset
       : 0;
 
+  // a resident hangs from its edge: no inset on that side
   const contentBox = (mode: string) => {
-    const edge = (anchor: string) => {
-      if (isSideDocked(mode)) {
-        return anchorFor(mode) === anchor ? 0 : INSET;
-      }
-      return isResident(mode) && anchorFor(mode) === anchor
-        ? FLOATING_DOCK_GAP
-        : INSET;
-    };
+    const edge = (anchor: string) =>
+      isResident(mode) && anchorFor(mode) === anchor ? 0 : INSET;
     const top = edge("top") + notchInset(mode);
     return {
       height: window.innerHeight - top - edge("bottom"),

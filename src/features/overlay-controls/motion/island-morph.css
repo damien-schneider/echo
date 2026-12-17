@@ -34,31 +34,12 @@
   border-radius: 0 0 var(--echo-island-corner) var(--echo-island-corner);
 }
 
-.echo-island-morph[data-mode="compact"] {
-  background: transparent;
+/* a resident is one flat fill; its silhouette draws the outline */
+.echo-island-morph[data-presentation="docked"] {
   box-shadow: none;
 }
 
-.echo-island-morph[data-mode="compact"][data-presentation="docked"]:is(
-  [data-anchor="left"],
-  [data-anchor="right"]
-) {
-  background: var(--e-island);
-  box-shadow: none;
-}
-
-.echo-island-morph[data-mode="compact"][data-presentation="docked"]:is(
-  [data-anchor="left"],
-  [data-anchor="right"]
-)::before {
-  display: none;
-}
-
-.echo-island-morph[data-mode="actions"][data-presentation="docked"] {
-  box-shadow: none;
-}
-
-.echo-island-morph[data-mode="actions"][data-presentation="docked"]::after {
+.echo-island-morph[data-presentation="docked"]::after {
   opacity: 0;
 }
 
@@ -133,66 +114,11 @@
   }
 }
 
-.echo-island-morph::before,
 .echo-island-morph::after {
   position: absolute;
   z-index: 3;
   pointer-events: none;
   content: "";
-}
-
-/* Mirrors COMPACT_BAR in surface.rs. */
-.echo-island-morph::before {
-  width: 48px;
-  height: 8px;
-  background: var(--e-island);
-  border-radius: inherit;
-  /* a faint rim keeps the resting sliver findable on a black wallpaper */
-  box-shadow: inset 0 0 0 1px var(--e-fill-3);
-  opacity: 0;
-  transition:
-    opacity 110ms ease-out,
-    box-shadow 120ms ease-out;
-}
-
-.recording-overlay-root:is([data-anchor="left"], [data-anchor="right"])
-  .echo-island-morph::before {
-  top: 50%;
-  width: 8px;
-  height: 48px;
-  transform: translateY(-50%);
-}
-
-.recording-overlay-root[data-anchor="left"] .echo-island-morph::before {
-  left: 0;
-}
-
-.recording-overlay-root[data-anchor="right"] .echo-island-morph::before {
-  right: 0;
-}
-
-.recording-overlay-root:is([data-anchor="top"], [data-anchor="bottom"])
-  .echo-island-morph::before {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.recording-overlay-root[data-anchor="top"] .echo-island-morph::before {
-  top: 0;
-}
-
-.recording-overlay-root[data-anchor="bottom"] .echo-island-morph::before {
-  bottom: 0;
-}
-
-.echo-island-morph[data-mode="compact"]::before {
-  opacity: 1;
-}
-
-.echo-island-morph[data-mode="compact"]:hover::before {
-  box-shadow:
-    inset 0 0 0 1px var(--e-edge-strong),
-    0 0 8px var(--e-glow-1);
 }
 
 .echo-island-morph::after {
@@ -202,7 +128,6 @@
   transition: opacity 140ms ease-out;
 }
 
-.echo-island-morph[data-mode="compact"]::after,
 .echo-island-morph[data-hanging="true"]::after,
 .echo-island-morph[data-notch-bridge="true"]::after {
   opacity: 0;
@@ -210,7 +135,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .echo-island-morph,
-  .echo-island-morph::before,
   .echo-island-morph::after,
   .recording-overlay-root[data-handoff="leaving"] .echo-island-morph,
   .recording-overlay-root[data-handoff="arriving"] .echo-island-morph {

@@ -1,4 +1,3 @@
-import { hasDockGearSlot } from "@/features/overlay-controls/overlay-presentation";
 import { ResidentIsland } from "@/features/overlay-controls/resident-island";
 import type { OverlaySurface } from "@/features/overlay-controls/runtime/overlay-surface";
 import type { RecordingOverlayController } from "@/features/overlay-controls/use-recording-overlay-controller";
@@ -14,7 +13,6 @@ export const HudSurface = ({ controller, surface }: HudSurfaceProps) => {
     <ResidentIsland
       actionState={presentation.actionState}
       drag={drag}
-      hasGearSlot={hasDockGearSlot(surface, controller.renderMode)}
       hover={hover}
       isExpanded={controller.renderMode === "actions"}
       isSideDocked={controller.isSideDocked}
@@ -26,7 +24,6 @@ export const HudSurface = ({ controller, surface }: HudSurfaceProps) => {
       onReveal={actions.showControls}
       presentation={surface.presentation}
       residentRef={controller.residentRef}
-      revealsGear={controller.revealsGear}
       trigger={surface}
       voice={controller.events.voice}
     />

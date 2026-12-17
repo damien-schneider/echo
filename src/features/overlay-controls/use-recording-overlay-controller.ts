@@ -58,10 +58,7 @@ const useDockHover = ({
     onReveal: holdsIslandOpen ? ignorePersistentHover : onReveal,
     residentRef,
   });
-  // a side dock already shows its actions, so only hover can ask it for more
-  const revealsGear =
-    !isDragging && (isSideDocked ? hover.isActive : renderMode === "actions");
-  return { hover, revealsGear };
+  return hover;
 };
 
 const useHudPresentation = () => {
@@ -91,7 +88,7 @@ export const useRecordingOverlayController = () => {
   const drag = useEdgeDockDrag();
   const handoff = useScreenHandoff();
   const isSideDocked = isSideDockedSurface(events.surface);
-  const { hover, revealsGear } = useDockHover({
+  const hover = useDockHover({
     anchor: events.surface?.anchor,
     isDragging: drag.isDragging,
     isSideDocked,
@@ -120,7 +117,6 @@ export const useRecordingOverlayController = () => {
     presentation,
     renderMode,
     residentRef,
-    revealsGear,
     transitionError: transition.error,
   };
 };

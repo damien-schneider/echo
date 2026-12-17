@@ -39,7 +39,7 @@ describe("notch update notice", () => {
       },
       decoration: "none",
       isDismissible: true,
-      text: "Update available — v0.5.0",
+      text: "Update available · v0.5.0",
       visualState: "steady",
     });
   });

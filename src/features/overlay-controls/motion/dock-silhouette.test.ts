@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
-  DOCK_GEAR_DIAMETER,
-  DOCK_GEAR_REACH,
-  DOCK_GEAR_SLOT,
-  DOCK_SHOULDER,
-  dockShoulder,
   dockSilhouettePath,
+  residentOutline,
 } from "@/features/overlay-controls/motion/dock-silhouette";
 
 interface PathPoint {
@@ -36,76 +32,66 @@ const pointsOf = (subpath: string): PathPoint[] =>
   });
 
 const outlineOf = (path: string) => pointsOf(subpathsOf(path)[0] ?? "");
-const bubbleOf = (path: string) => pointsOf(subpathsOf(path)[1] ?? "");
 const everyPointOf = (path: string) => subpathsOf(path).flatMap(pointsOf);
+const pairsOf = (path: string) =>
+  outlineOf(path).map(({ x, y }) => `${x},${y}`);
 
-// shoelace over the on-curve points: the sign is the winding
-const signedArea = (points: PathPoint[]) =>
-  points.reduce((sum, point, index) => {
-    const next = points[(index + 1) % points.length] ?? point;
-    return sum + point.x * next.y - next.x * point.y;
-  }, 0);
+const SIDE = residentOutline(
+  { anchor: "right", presentation: "docked" },
+  "actions"
+);
+const OPENED = residentOutline(
+  { anchor: "top", presentation: "docked" },
+  "actions"
+);
+const RESTING = residentOutline(
+  { anchor: "top", presentation: "docked" },
+  "compact"
+);
 
-const SIDE_DOCK = { anchor: "right", height: 228, width: 40 } as const;
-const PANEL_END = SIDE_DOCK.height - DOCK_GEAR_SLOT;
-const tucked = dockSilhouettePath({
-  ...SIDE_DOCK,
-  gear: { revealed: false },
-  shoulder: DOCK_SHOULDER,
-});
-const revealed = dockSilhouettePath({
-  ...SIDE_DOCK,
-  gear: { revealed: true },
-  shoulder: DOCK_SHOULDER,
-});
-const lifted = dockSilhouettePath({
-  ...SIDE_DOCK,
-  corner: 999,
-  gear: { revealed: true },
-  isLifted: true,
-  shoulder: DOCK_SHOULDER,
+const SIDE_DOCK = { anchor: "right", height: 170, width: 48 } as const;
+const docked = dockSilhouettePath({ ...SIDE_DOCK, ...SIDE });
+const lifted = dockSilhouettePath({ ...SIDE_DOCK, ...SIDE, isLifted: true });
+const toolbar = dockSilhouettePath({
+  anchor: "top",
+  height: 44,
+  width: 236,
+  ...OPENED,
 });
 const sliver = dockSilhouettePath({
   anchor: "top",
-  height: 5,
-  shoulder: DOCK_SHOULDER,
-  width: 38,
+  height: 8,
+  width: 72,
+  ...RESTING,
 });
 
-const FLOATING = {
-  anchor: "bottom",
-  corner: 999,
-  height: 40,
-  width: 176,
-} as const;
-const PILL_END = FLOATING.width - DOCK_GEAR_REACH - DOCK_GEAR_DIAMETER / 2;
-const floatingTucked = dockSilhouettePath({
-  ...FLOATING,
-  gear: { revealed: false },
-  shoulder: 0,
-});
-const floatingRevealed = dockSilhouettePath({
-  ...FLOATING,
-  gear: { revealed: true },
-  shoulder: 0,
-});
-
-describe("dock shoulder", () => {
-  test("a bar hangs off no edge", () => {
-    expect(dockShoulder({ anchor: "top", presentation: "bar" })).toBe(0);
-  });
-
-  test("a side dock melts into its edge", () => {
-    for (const anchor of ["left", "right"] as const) {
-      expect(dockShoulder({ anchor, presentation: "docked" })).toBe(
-        DOCK_SHOULDER
-      );
+describe("resident outline", () => {
+  test("a bar hangs off no dock", () => {
+    for (const mode of ["compact", "actions", "recording"] as const) {
+      expect(
+        residentOutline({ anchor: "top", presentation: "bar" }, mode)
+      ).toEqual({ corner: 0, shoulder: 0 });
     }
   });
 
-  test("a top or bottom dock floats free of its edge", () => {
+  test("a side dock keeps one outline, resting or open", () => {
+    for (const anchor of ["left", "right"] as const) {
+      for (const mode of ["compact", "actions"] as const) {
+        expect(residentOutline({ anchor, presentation: "docked" }, mode)).toBe(
+          SIDE
+        );
+      }
+    }
+  });
+
+  test("a top or bottom dock rests as a sliver and opens into a toolbar", () => {
     for (const anchor of ["top", "bottom"] as const) {
-      expect(dockShoulder({ anchor, presentation: "docked" })).toBe(0);
+      expect(
+        residentOutline({ anchor, presentation: "docked" }, "compact")
+      ).toBe(RESTING);
+      expect(
+        residentOutline({ anchor, presentation: "docked" }, "actions")
+      ).toBe(OPENED);
     }
   });
 });
@@ -119,94 +105,59 @@ describe("dock silhouette", () => {
       shoulder: 0,
       width: 116,
     });
-    for (const path of [
-      revealed,
-      lifted,
-      sliver,
-      box,
-      floatingTucked,
-      floatingRevealed,
-    ]) {
-      expect(commandsOf(path)).toBe(commandsOf(tucked));
+    for (const path of [lifted, toolbar, sliver, box]) {
+      expect(commandsOf(path)).toBe(commandsOf(docked));
     }
   });
 
-  test("a tucked lobe leaves the slot past the panel empty", () => {
-    const reach = Math.max(...everyPointOf(tucked).map((point) => point.y));
-    expect(reach).toBe(PANEL_END);
+  // the design's paths: M0 0h72c-2.2 0-4 1.8-4 4…, M0 0h236c-5.5 0-10 4.5-10 10v14c0 11-9 20-20 20…
+  test("the resting sliver and the opened toolbar trace the design", () => {
+    expect(pairsOf(sliver)).toEqual(
+      expect.arrayContaining(["0,0", "4,4", "8,8", "64,8", "68,4", "72,0"])
+    );
+    expect(pairsOf(toolbar)).toEqual(
+      expect.arrayContaining([
+        "0,0",
+        "10,10",
+        "10,24",
+        "30,44",
+        "206,44",
+        "226,24",
+        "226,10",
+        "236,0",
+      ])
+    );
   });
 
-  test("a revealed lobe stands out past the panel and lands back on the edge", () => {
-    const lobe = outlineOf(revealed).filter((point) => point.y > PANEL_END);
-    const depth = Math.max(...lobe.map((point) => SIDE_DOCK.width - point.x));
-    expect(depth).toBeGreaterThanOrEqual(DOCK_GEAR_DIAMETER);
-    expect(lobe.at(-1)).toEqual({ x: SIDE_DOCK.width, y: SIDE_DOCK.height });
-  });
-
-  test("a lifted toolbar never shows the lobe", () => {
-    expect(lifted).toBe(
-      dockSilhouettePath({
-        ...SIDE_DOCK,
-        corner: 999,
-        gear: { revealed: false },
-        isLifted: true,
-        shoulder: DOCK_SHOULDER,
-      })
+  // M48 0c0 5.5-4.5 10-10 10h-20c-9.9 0-18 8.1-18 18v114…
+  test("a right dock flares off its edge, then rounds its far side by 18", () => {
+    expect(pairsOf(docked)).toEqual(
+      expect.arrayContaining([
+        "48,0",
+        "38,10",
+        "18,10",
+        "0,28",
+        "0,142",
+        "18,160",
+        "38,160",
+        "48,170",
+      ])
     );
   });
 
   // the shoulders fold away, they don't turn into extra panel past the end buttons
   test("a lifted island keeps the length it had docked", () => {
     const along = outlineOf(lifted).map((point) => point.y);
-    expect(Math.min(...along)).toBe(DOCK_SHOULDER);
-    expect(Math.max(...along)).toBe(PANEL_END - DOCK_SHOULDER);
-  });
-
-  test("a floating toolbar splits its gear off as a bubble beside the pill", () => {
-    const pill = outlineOf(floatingRevealed).map((point) => point.x);
-    const bubble = bubbleOf(floatingRevealed);
-    const across = bubble.map((point) => point.y);
-    expect(Math.max(...pill)).toBe(PILL_END);
-    expect(Math.min(...bubble.map((point) => point.x))).toBeGreaterThan(
-      PILL_END
-    );
-    expect(Math.max(...bubble.map((point) => point.x))).toBe(FLOATING.width);
-    expect(Math.max(...across) - Math.min(...across)).toBe(DOCK_GEAR_DIAMETER);
-  });
-
-  test("a tucked bubble waits inside the pill it grows out of", () => {
-    expect(outlineOf(floatingTucked)).toEqual(outlineOf(floatingRevealed));
-    for (const point of bubbleOf(floatingTucked)) {
-      expect(point.x).toBeLessThan(PILL_END);
-    }
-  });
-
-  // nonzero fill: a bubble wound the other way would punch a hole where it crosses the pill
-  test("the bubble winds like the pill, so the two merge while it splits off", () => {
-    expect(Math.sign(signedArea(bubbleOf(floatingRevealed)))).toBe(
-      Math.sign(signedArea(outlineOf(floatingRevealed)))
-    );
-  });
-
-  test("a lifted floating toolbar tucks its bubble", () => {
-    expect(
-      dockSilhouettePath({
-        ...FLOATING,
-        gear: { revealed: true },
-        isLifted: true,
-        shoulder: 0,
-      })
-    ).toBe(floatingTucked);
+    expect(Math.min(...along)).toBe(SIDE.shoulder);
+    expect(Math.max(...along)).toBe(SIDE_DOCK.height - SIDE.shoulder);
   });
 
   test("the outline never leaves its frame", () => {
     const frames = [
-      { height: 228, path: tucked, width: 40 },
-      { height: 228, path: revealed, width: 40 },
-      { height: 228, path: lifted, width: 40 },
-      { height: 5, path: sliver, width: 38 },
-      { height: 40, path: floatingTucked, width: 176 },
-      { height: 40, path: floatingRevealed, width: 176 },
+      { height: 170, path: docked, width: 48 },
+      { height: 170, path: lifted, width: 48 },
+      { height: 44, path: toolbar, width: 236 },
+      { height: 8, path: sliver, width: 72 },
     ];
     for (const { height, path, width } of frames) {
       for (const point of everyPointOf(path)) {
@@ -221,9 +172,12 @@ describe("dock silhouette", () => {
   // the island morphs through sizes far below its resting box — a shoulder must never cross itself
   test("a docked outline never doubles back along its edge", () => {
     const runs = [
-      outlineOf(tucked).map((point) => point.y),
-      outlineOf(revealed).map((point) => point.y),
+      outlineOf(docked).map((point) => point.y),
+      outlineOf(toolbar).map((point) => point.x),
       outlineOf(sliver).map((point) => point.x),
+      outlineOf(
+        dockSilhouettePath({ anchor: "top", height: 5, width: 38, ...OPENED })
+      ).map((point) => point.x),
     ];
     for (const run of runs) {
       expect(run).toEqual(run.toSorted((first, second) => first - second));
@@ -232,23 +186,10 @@ describe("dock silhouette", () => {
 
   test("right and bottom anchors mirror left and top", () => {
     const mirrors = [
-      {
-        from: "left",
-        height: 228,
-        shoulder: DOCK_SHOULDER,
-        to: "right",
-        width: 40,
-      },
-      { from: "top", height: 40, shoulder: 0, to: "bottom", width: 176 },
+      { from: "left", height: 170, to: "right", width: 48, ...SIDE },
+      { from: "top", height: 44, to: "bottom", width: 236, ...OPENED },
     ] as const;
-    for (const { from, height, shoulder, to, width } of mirrors) {
-      const options = {
-        corner: 999,
-        gear: { revealed: true },
-        height,
-        shoulder,
-        width,
-      };
+    for (const { from, to, ...options } of mirrors) {
       const source = everyPointOf(
         dockSilhouettePath({ ...options, anchor: from })
       );
@@ -257,53 +198,18 @@ describe("dock silhouette", () => {
       );
       const flip = (point: PathPoint) =>
         to === "right"
-          ? { x: width - point.x, y: point.y }
-          : { x: point.x, y: height - point.y };
+          ? { x: options.width - point.x, y: point.y }
+          : { x: point.x, y: options.height - point.y };
       expect(mirrored.map(flip)).toEqual(source);
     }
   });
 
   test("a surface with no shoulder traces its own box", () => {
-    const corners = outlineOf(
+    const corners = pairsOf(
       dockSilhouettePath({ anchor: "top", height: 40, shoulder: 0, width: 116 })
-    ).map(({ x, y }) => `${x},${y}`);
+    );
     expect(new Set(corners)).toEqual(
       new Set(["0,0", "0,40", "116,40", "116,0"])
-    );
-  });
-
-  test("a frame too short for the lobe spends all of it on the panel", () => {
-    const path = dockSilhouettePath({
-      anchor: "top",
-      gear: { revealed: true },
-      height: 5,
-      shoulder: DOCK_SHOULDER,
-      width: 38,
-    });
-    expect(path).toBe(sliver);
-  });
-
-  test("a hanging island flares into the edge, then rounds its body by its own corner", () => {
-    const outline = outlineOf(
-      dockSilhouettePath({
-        anchor: "top",
-        corner: 20,
-        height: 44,
-        shoulder: 10,
-        width: 250,
-      })
-    ).map(({ x, y }) => `${x},${y}`);
-    expect(outline).toEqual(
-      expect.arrayContaining([
-        "0,0",
-        "10,10",
-        "10,24",
-        "30,44",
-        "220,44",
-        "240,24",
-        "240,10",
-        "250,0",
-      ])
     );
   });
 

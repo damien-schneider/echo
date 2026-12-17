@@ -67,7 +67,7 @@ describe("update copy", () => {
   it("names the version on offer", () => {
     expect(
       updateStatusText(snapshot({ phase: "available", version: "0.5.0" }))
-    ).toBe("Update available — v0.5.0");
+    ).toBe("Update available · v0.5.0");
     expect(
       updateActionLabel(snapshot({ phase: "available", version: "0.5.0" }))
     ).toBe("Update");

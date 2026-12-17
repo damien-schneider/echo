@@ -10,6 +10,7 @@ interface IslandActionsProps {
   isHovered: boolean;
   isVisible: boolean;
   onChat: () => void;
+  onOpenSettings: () => void;
   onPolish: () => void;
   onRecord: () => void;
   orientation: "horizontal" | "vertical";
@@ -74,6 +75,7 @@ export const IslandActions = ({
   isHovered,
   isVisible,
   onChat,
+  onOpenSettings,
   onPolish,
   onRecord,
   orientation,
@@ -121,6 +123,20 @@ export const IslandActions = ({
         label="Polish selected text"
         onAction={onPolish}
         title="Polish selected text (Option/Alt+1)"
+      />
+      {orientation === "horizontal" ? (
+        <m.span
+          aria-hidden="true"
+          className="echo-island-action-divider"
+          variants={ACTION_ITEM_VARIANTS}
+        />
+      ) : null}
+      <IslandActionButton
+        disabled={false}
+        icon={<DotIcon name="gear" />}
+        label="Open Echo settings"
+        onAction={onOpenSettings}
+        title="Open Echo settings"
       />
     </m.div>
   );

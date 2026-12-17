@@ -5,11 +5,12 @@ import type {
 
 const PANEL_CORNER = 28;
 const BAND_CORNER = 20;
+export const PANEL_SHOULDER = 12;
 
 /// The design's concave flare into the screen edge: wider for a panel than a band.
 export const shoulderFor = (corner: number) => {
   if (corner >= PANEL_CORNER) {
-    return 12;
+    return PANEL_SHOULDER;
   }
   return corner >= BAND_CORNER ? 10 : 8;
 };

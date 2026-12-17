@@ -7,10 +7,9 @@ import {
 import { pointNative, requiredBox } from "@e2e/overlay-island-probe";
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
-  DOCK_SHOULDER,
   dockSilhouettePath,
+  residentOutline,
 } from "@/features/overlay-controls/motion/dock-silhouette";
-import { PILL_RADIUS } from "@/features/overlay-controls/motion/island-corners";
 
 // The default placement docks the HUD to the right edge.
 const sideDockUrl = "/src/overlay/index.html";
@@ -19,6 +18,7 @@ const actionNames = [
   "Start recording",
   "Open Echo chat",
   "Polish selected text",
+  "Open Echo settings",
 ] as const;
 
 const actionBoxes = (page: Page) =>
@@ -76,8 +76,9 @@ test("a side dock stacks round, separated actions across its full width", async 
   const boxes = await actionBoxes(page);
   for (const [index, box] of boxes.entries()) {
     expect(box.width, `${actionNames[index]} is round`).toBe(box.height);
-    // the design's 28px icon buttons in the 40px dock
-    expect(box.width / panel.width).toBeGreaterThanOrEqual(0.7);
+    // the design's 28px icon buttons in the 48px dock
+    expect(box.width).toBe(28);
+    expect(panel.width).toBe(48);
     expect(Math.abs(box.x + box.width / 2 - panelMiddle)).toBeLessThanOrEqual(
       0.5
     );
@@ -105,39 +106,39 @@ test("a side dock stacks round, separated actions across its full width", async 
   expect(await actionBoxes(page)).toEqual(boxes);
 });
 
-test("hovering a side dock grows the settings lobe; its gear opens Echo settings", async ({
+test("a side dock keeps settings in its column and one silhouette under the pointer", async ({
   page,
 }) => {
   await page.goto(sideDockUrl);
   await waitForTauriListener(page, "overlay-pointer");
   const morph = page.locator(".echo-island-morph");
-  const gear = page.getByRole("button", {
-    includeHidden: true,
-    name: "Open Echo settings",
-  });
+  const settings = page
+    .getByRole("toolbar", { name: "Echo actions" })
+    .getByRole("button", { name: "Open Echo settings" });
 
   await pointNative(page, false);
-  await expect(gear).toHaveAttribute("data-revealed", "false");
-  await expect(gear).toHaveJSProperty("inert", true);
-  const tucked = await silhouetteOf(morph);
-
-  await pointNative(page, true);
-  await expect(gear).toHaveAttribute("data-revealed", "true");
-  await expect(gear).toHaveJSProperty("inert", false);
-  await expect.poll(() => silhouetteOf(morph)).not.toBe(tucked);
-  const panel = await requiredBox(page.locator(".echo-island-resident-panel"));
-  expect((await requiredBox(gear)).y).toBeGreaterThanOrEqual(
-    panel.y + panel.height
+  await expect(settings).toBeVisible();
+  const resting = await silhouetteOf(morph);
+  expect(resting).toBe(
+    dockSilhouettePath({
+      anchor: "right",
+      height: 170,
+      width: 48,
+      ...residentOutline(
+        { anchor: "right", presentation: "docked" },
+        "actions"
+      ),
+    })
   );
 
-  await gear.click();
+  await pointNative(page, true);
+  await page.waitForTimeout(200);
+  expect(await silhouetteOf(morph)).toBe(resting);
+
+  await settings.click();
   await expect
     .poll(() => invokedCommands(page))
     .toContain("open_settings_from_overlay");
-
-  await pointNative(page, false);
-  await expect(gear).toHaveAttribute("data-revealed", "false");
-  await expect.poll(() => silhouetteOf(morph)).toBe(tucked);
 });
 
 test("a lifted island keeps the HUD's own face, minus the edge", async ({
@@ -172,12 +173,13 @@ test("a lifted island keeps the HUD's own face, minus the edge", async ({
     .toBe(
       dockSilhouettePath({
         anchor: "right",
-        corner: PILL_RADIUS,
-        gear: { revealed: false },
         height: frame.height,
         isLifted: true,
-        shoulder: DOCK_SHOULDER,
         width: frame.width,
+        ...residentOutline(
+          { anchor: "right", presentation: "docked" },
+          "compact"
+        ),
       })
     );
   // no drag ring: the lifted island is the same surface the user grabbed
@@ -190,10 +192,6 @@ test("a lifted island keeps the HUD's own face, minus the edge", async ({
   for (const item of await page.locator(".echo-island-action-item").all()) {
     await expect(item).toHaveCSS("opacity", "1");
   }
-  await expect(page.locator(".echo-island-gear")).toHaveAttribute(
-    "data-revealed",
-    "false"
-  );
 });
 
 test("the pointer release keeps the island lifted until Rust lands it", async ({

@@ -7,7 +7,7 @@ import {
   test,
   waitForTauriListener,
 } from "@e2e/fixtures";
-import { settledFrame } from "@e2e/overlay-island-probe";
+import { pointNative, settledFrame } from "@e2e/overlay-island-probe";
 import { expect, type Page } from "@playwright/test";
 
 const overlayUrl =
@@ -197,17 +197,28 @@ test("grows a fresh recording straight out of the notch", async ({ page }) => {
   expect(settled.x + settled.width).toBeGreaterThanOrEqual(680 / 2 + 98);
 });
 
-test("leaves the resting handle floating below the notch", async ({ page }) => {
+test("hangs the resident dock below the notch strip, even opened wider than the cut-out", async ({
+  page,
+}) => {
   await page.setViewportSize({ height: 620, width: 680 });
   await page.goto(overlayUrl);
   await waitForTauriListener(page, "overlay-surface");
+  await waitForTauriListener(page, "overlay-pointer");
   await setOverlayAnchor(page, "top");
   await setOverlayNotch(page, { centerOffset: 0, topInset: 32, width: 196 });
 
   const morph = page.locator('[data-component="echo-island-morph"]');
   await expect(morph).toHaveAttribute("data-notch-bridge", "false");
-  await expect(morph).toHaveCSS("border-top-left-radius", "999px");
-  await expect
-    .poll(async () => (await morph.boundingBox())?.y)
-    .toBeGreaterThanOrEqual(32);
+  // the silhouette draws the sliver's shoulders; the box under it stays square
+  await expect(morph).toHaveCSS("border-top-left-radius", "0px");
+  await expect.poll(async () => (await morph.boundingBox())?.y).toBe(32);
+
+  await pointNative(page, true);
+  await expect(
+    page.getByRole("toolbar", { name: "Echo actions" })
+  ).toBeVisible();
+  const opened = await settledFrame(morph);
+  expect(Math.round(opened.width)).toBeGreaterThan(196);
+  expect(Math.round(opened.y)).toBe(32);
+  await expect(morph).toHaveAttribute("data-notch-bridge", "false");
 });

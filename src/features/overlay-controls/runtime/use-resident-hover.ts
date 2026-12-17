@@ -23,7 +23,7 @@ import { listenCancellable } from "@/lib/tauri-listener";
 
 type PointerPoint = Pick<MouseEvent, "clientX" | "clientY">;
 
-// a floating dock also owns the gap to its screen edge — mirrors surface_hover_box
+// a dock below the notch strip also owns the strip up to its screen edge — mirrors surface_hover_box
 const isWithinReach = (
   resident: HTMLElement,
   anchor: OverlayAnchor | undefined,

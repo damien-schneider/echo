@@ -58,8 +58,8 @@ test("keeps resident actions on one fixed layout while the shell reveals them", 
   const morph = page.locator('[data-component="echo-island-morph"]');
   const actions = page.locator(".echo-island-action");
 
-  await expect(actions).toHaveCount(3);
-  await expect(morph).toHaveCSS("width", "48px");
+  await expect(actions).toHaveCount(4);
+  await expect(morph).toHaveCSS("width", "72px");
   await expect(morph).toHaveCSS("height", "8px");
 
   const trajectory = await page.evaluate(async () => {
@@ -80,7 +80,7 @@ test("keeps resident actions on one fixed layout while the shell reveals them", 
         morphElement &&
         handle &&
         residentElement &&
-        actionElements.length === 3
+        actionElements.length === 4
       )
     ) {
       throw new Error("Resident action layout is incomplete");
@@ -141,13 +141,14 @@ test("gives every resident action clear hover feedback", async ({ page }) => {
     "Start recording",
     "Open Echo chat",
     "Polish selected text",
+    "Open Echo settings",
   ];
 
   const residentBox = await requiredBox(resident);
   for (const name of actionNames) {
     const action = page.getByRole("button", { name });
-    // the pill's end gutter: inside the silhouette, off every action
-    await resident.hover({ position: { x: 2, y: residentBox.height / 2 } });
+    // the toolbar's end gutter: inside the silhouette, past the shoulder, off every action
+    await resident.hover({ position: { x: 14, y: residentBox.height / 2 } });
     await page.waitForTimeout(120);
     const resting = await action.evaluate((element) => {
       const style = getComputedStyle(element);
@@ -235,7 +236,7 @@ test("keeps the bottom edge and horizontal center pinned while hover expands", a
   ).toBe(true);
 });
 
-test("keeps every dock edge fixed: sides attached, top and bottom floating", async ({
+test("keeps every dock edge fixed: each dock hangs from its own edge", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 620, width: 680 });
@@ -263,7 +264,7 @@ test("keeps every dock edge fixed: sides attached, top and bottom floating", asy
     } else {
       await expect(handle).toBeVisible();
       await expect(toolbar).toBeHidden();
-      await expect(morph).toHaveCSS("width", "48px");
+      await expect(morph).toHaveCSS("width", "72px");
       await expect(morph).toHaveCSS("height", "8px");
     }
     const compact = await settledFrame(morph);
@@ -302,21 +303,21 @@ test("keeps every dock edge fixed: sides attached, top and bottom floating", asy
       expect(frameDrift(expanded, compact)).toBeLessThanOrEqual(1);
     } else if (anchor === "top") {
       expect(Math.abs(compact.y - expanded.y)).toBeLessThanOrEqual(1);
-      expect(Math.abs(expanded.y - 10)).toBeLessThanOrEqual(1);
+      expect(Math.abs(expanded.y)).toBeLessThanOrEqual(1);
       expect(expanded.height - compact.height).toBeGreaterThan(20);
     } else {
       expect(
         Math.abs(compact.y + compact.height - (expanded.y + expanded.height))
       ).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(620 - expanded.y - expanded.height - 10)
-      ).toBeLessThanOrEqual(1);
+      expect(Math.abs(620 - expanded.y - expanded.height)).toBeLessThanOrEqual(
+        1
+      );
       expect(expanded.height - compact.height).toBeGreaterThan(20);
     }
   }
 });
 
-test("rests top and bottom docks centred, ten pixels off their edge", async ({
+test("rests top and bottom docks centred, hanging from their edge", async ({
   page,
 }) => {
   await page.setViewportSize({ height: 620, width: 680 });
@@ -327,7 +328,7 @@ test("rests top and bottom docks centred, ten pixels off their edge", async ({
 
   for (const anchor of ["top", "bottom"]) {
     await setOverlayAnchor(page, anchor);
-    await expect(morph).toHaveCSS("width", "48px");
+    await expect(morph).toHaveCSS("width", "72px");
     await expect(morph).toHaveCSS("height", "8px");
     await expect(root).toHaveAttribute("data-anchor", anchor);
     await expect(root).toHaveAttribute("data-presentation", "docked");
@@ -339,13 +340,13 @@ test("rests top and bottom docks centred, ten pixels off their edge", async ({
         }
         return Math.round(anchor === "top" ? box.y : 620 - box.y - box.height);
       })
-      .toBe(10);
+      .toBe(0);
     const box = await morph.boundingBox();
     expect(box).not.toBeNull();
     if (!box) {
       continue;
     }
-    expect([Math.round(box.width), Math.round(box.height)]).toEqual([48, 8]);
+    expect([Math.round(box.width), Math.round(box.height)]).toEqual([72, 8]);
     expect(Math.abs(box.x + box.width / 2 - 340)).toBeLessThanOrEqual(1);
   }
 });

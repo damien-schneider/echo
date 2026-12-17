@@ -154,8 +154,6 @@ interface IslandMorphProps {
   isDragging?: boolean;
   mode: OverlayMode;
   onMorphComplete: () => void;
-  /// Docked HUD only — grows the settings lobe out of the panel's far end.
-  revealsGear?: boolean;
   surface: OverlaySurface;
   zoneRef?: Ref<HTMLDivElement>;
 }
@@ -170,7 +168,6 @@ export const IslandMorph = ({
   isDragging,
   mode,
   onMorphComplete,
-  revealsGear,
   surface,
   zoneRef,
 }: IslandMorphProps) => {
@@ -183,14 +180,12 @@ export const IslandMorph = ({
     surface,
   });
   const { measurement, measurementRef } = useMeasuredIsland();
-  const { bridgesNotch, frame, hang, isMeasured, shoulder, strip } = morphFrame(
-    {
-      corners: measurement?.corners ?? null,
-      mode,
-      size: measurement?.size ?? null,
-      surface,
-    }
-  );
+  const { bridgesNotch, frame, hang, isMeasured, outline, strip } = morphFrame({
+    corners: measurement?.corners ?? null,
+    mode,
+    size: measurement?.size ?? null,
+    surface,
+  });
   const notifyComplete = useEffectEvent(onMorphComplete);
   const reducedMotionKey = reduceMotion ? `${mode}:${contentKey}` : null;
   useEffect(() => {
@@ -221,8 +216,7 @@ export const IslandMorph = ({
           isDragging: isDragging === true,
           isMeasured,
           mode,
-          revealsGear: revealsGear === true,
-          shoulder,
+          outline,
           strip,
           surface,
         })}

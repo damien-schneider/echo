@@ -1,18 +1,13 @@
-use super::surface::{DOCKED_TOOLBAR, FLOATING_DOCK_GAP, SURFACE_INSET, TOOLBAR_THICKNESS};
+use super::surface::resident_window_dimensions;
 use crate::settings::{AppSettings, OverlayDockEdge, OverlayPosition};
 #[cfg(target_os = "linux")]
 use tauri::WebviewWindow;
 
-const COMPACT_OVERLAY_WIDTH: f64 = 64.0;
-const COMPACT_OVERLAY_HEIGHT: f64 = 28.0;
-const ACTIONS_OVERLAY_WIDTH: f64 = DOCKED_TOOLBAR + 2.0 * SURFACE_INSET;
-const SIDE_DOCK_OVERLAY_WIDTH: f64 = TOOLBAR_THICKNESS + 2.0 * SURFACE_INSET;
-const FLOATING_DOCK_OVERLAY_HEIGHT: f64 = TOOLBAR_THICKNESS + SURFACE_INSET + FLOATING_DOCK_GAP;
-/// Notch-bridged widths carry 20px of slack past the content so the flank controls fit either side.
-const RECORDING_OVERLAY_WIDTH: f64 = 354.0;
-const RECORDING_OVERLAY_HEIGHT: f64 = 96.0;
-const PANEL_OVERLAY_WIDTH: f64 = 420.0;
-const PANEL_OVERLAY_HEIGHT: f64 = 220.0;
+/// Notch-bridged widths carry slack past the content so the shoulders and flank controls fit either side.
+const RECORDING_OVERLAY_WIDTH: f64 = 600.0;
+const RECORDING_OVERLAY_HEIGHT: f64 = 124.0;
+const PANEL_OVERLAY_WIDTH: f64 = 560.0;
+const PANEL_OVERLAY_HEIGHT: f64 = 180.0;
 pub(super) const CHAT_OVERLAY_WIDTH: f64 = 680.0;
 pub(super) const CHAT_OVERLAY_HEIGHT: f64 = 620.0;
 
@@ -107,18 +102,6 @@ pub(super) struct MonitorBounds {
     pub(super) height: f64,
 }
 
-pub(super) fn overlay_interaction_dimensions(mode: RecordingOverlayMode) -> (f64, f64) {
-    match mode {
-        RecordingOverlayMode::Compact => (COMPACT_OVERLAY_WIDTH, COMPACT_OVERLAY_HEIGHT),
-        RecordingOverlayMode::Actions => (ACTIONS_OVERLAY_WIDTH, FLOATING_DOCK_OVERLAY_HEIGHT),
-        RecordingOverlayMode::Recording => (RECORDING_OVERLAY_WIDTH, RECORDING_OVERLAY_HEIGHT),
-        RecordingOverlayMode::Panel | RecordingOverlayMode::Transcript => {
-            (PANEL_OVERLAY_WIDTH, PANEL_OVERLAY_HEIGHT)
-        }
-        RecordingOverlayMode::Chat => (CHAT_OVERLAY_WIDTH, CHAT_OVERLAY_HEIGHT),
-    }
-}
-
 pub(super) fn placement_is_side_docked(placement: OverlayPlacement) -> bool {
     placement.position == OverlayPosition::Edge
         && matches!(
@@ -127,21 +110,28 @@ pub(super) fn placement_is_side_docked(placement: OverlayPlacement) -> bool {
         )
 }
 
+/// macOS hovers natively, so its resident window never resizes between resting and opened.
+fn resident_window_mode(mode: RecordingOverlayMode) -> RecordingOverlayMode {
+    if cfg!(target_os = "macos") {
+        return RecordingOverlayMode::Actions;
+    }
+    mode
+}
+
 pub(super) fn overlay_window_dimensions(
     mode: RecordingOverlayMode,
     placement: OverlayPlacement,
 ) -> (f64, f64) {
-    let side_docked = placement_is_side_docked(placement);
-    if overlay_mode_is_resident(mode) && side_docked {
-        return (SIDE_DOCK_OVERLAY_WIDTH, ACTIONS_OVERLAY_WIDTH);
+    match mode {
+        RecordingOverlayMode::Compact | RecordingOverlayMode::Actions => {
+            resident_window_dimensions(resident_window_mode(mode), placement)
+        }
+        RecordingOverlayMode::Recording => (RECORDING_OVERLAY_WIDTH, RECORDING_OVERLAY_HEIGHT),
+        RecordingOverlayMode::Panel | RecordingOverlayMode::Transcript => {
+            (PANEL_OVERLAY_WIDTH, PANEL_OVERLAY_HEIGHT)
+        }
+        RecordingOverlayMode::Chat => (CHAT_OVERLAY_WIDTH, CHAT_OVERLAY_HEIGHT),
     }
-
-    #[cfg(target_os = "macos")]
-    if overlay_mode_is_resident(mode) {
-        return (ACTIONS_OVERLAY_WIDTH, FLOATING_DOCK_OVERLAY_HEIGHT);
-    }
-
-    overlay_interaction_dimensions(mode)
 }
 
 pub(super) fn overlay_mode_accepts_keyboard(mode: RecordingOverlayMode) -> bool {

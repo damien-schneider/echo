@@ -13,12 +13,12 @@ fn hover_box_tracks_the_drawn_island_for_residents() {
 
     let hover = surface_hover_box(compact, surface.window);
 
-    assert_eq!((hover.width, hover.height), (40.0, 228.0));
+    assert_eq!((hover.width, hover.height), (48.0, 170.0));
     assert_eq!(hover.x + hover.width, surface.window.width);
 }
 
 #[test]
-fn hover_box_reaches_the_screen_edge_under_a_floating_dock() {
+fn hover_box_reaches_the_screen_edge_past_the_notch_strip() {
     for (edge, notch) in [
         (OverlayDockEdge::Bottom, None),
         (OverlayDockEdge::Top, Some(NOTCH)),
@@ -30,7 +30,7 @@ fn hover_box_reaches_the_screen_edge_under_a_floating_dock() {
         let hover = surface_hover_box(compact, surface.window);
 
         assert_eq!(hover.x, surface.island.x - surface.window.x, "{edge:?}");
-        assert_eq!(hover.width, 48.0, "{edge:?}");
+        assert_eq!(hover.width, 72.0, "{edge:?}");
         if edge == OverlayDockEdge::Bottom {
             assert_eq!(hover.y, island_top);
             assert_eq!(hover.y + hover.height, surface.window.height);

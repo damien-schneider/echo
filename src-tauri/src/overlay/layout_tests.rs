@@ -31,15 +31,37 @@ fn assert_inside(monitor: MonitorBounds, frame: (f64, f64, f64, f64)) {
     assert!(y + height <= monitor.y + monitor.height);
 }
 
+fn top() -> OverlayPlacement {
+    edge_placement(OverlayDockEdge::Top, 0.5)
+}
+
 #[test]
-fn interaction_dimensions_preserve_mode_sizes() {
+fn transient_windows_fit_the_widest_design_states() {
+    // live words: a 560 × 112 body with 12px shoulders, inside the 4px insets
     assert_eq!(
-        overlay_interaction_dimensions(RecordingOverlayMode::Compact),
-        (64.0, 28.0)
+        overlay_window_dimensions(RecordingOverlayMode::Recording, top()),
+        (600.0, 124.0)
+    );
+    // text not placed: a 516 × 150 panel with 12px shoulders
+    assert_eq!(
+        overlay_window_dimensions(RecordingOverlayMode::Panel, top()),
+        (560.0, 180.0)
     );
     assert_eq!(
-        overlay_interaction_dimensions(RecordingOverlayMode::Chat),
+        overlay_window_dimensions(RecordingOverlayMode::Transcript, top()),
+        overlay_window_dimensions(RecordingOverlayMode::Panel, top())
+    );
+    assert_eq!(
+        overlay_window_dimensions(RecordingOverlayMode::Chat, top()),
         (CHAT_OVERLAY_WIDTH, CHAT_OVERLAY_HEIGHT)
+    );
+}
+
+#[test]
+fn opened_top_dock_window_holds_the_hanging_toolbar_and_one_inset() {
+    assert_eq!(
+        overlay_window_dimensions(RecordingOverlayMode::Actions, top()),
+        (244.0, 48.0)
     );
 }
 
@@ -52,7 +74,16 @@ fn side_resident_modes_share_a_vertical_actions_window() {
         overlay_window_dimensions(RecordingOverlayMode::Compact, placement),
         (width, height)
     );
-    assert!(height > width);
+    assert_eq!((width, height), (52.0, 178.0));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn resting_top_window_already_fits_the_opened_toolbar() {
+    assert_eq!(
+        overlay_window_dimensions(RecordingOverlayMode::Compact, top()),
+        overlay_window_dimensions(RecordingOverlayMode::Actions, top())
+    );
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -64,11 +95,12 @@ fn side_compact_window_contains_the_vertical_actions() {
         overlay_window_dimensions(RecordingOverlayMode::Actions, side)
     );
     assert_eq!(
-        overlay_window_dimensions(
-            RecordingOverlayMode::Compact,
-            edge_placement(OverlayDockEdge::Top, 0.5)
-        ),
-        (64.0, 28.0)
+        overlay_window_dimensions(RecordingOverlayMode::Compact, side),
+        (52.0, 178.0)
+    );
+    assert_eq!(
+        overlay_window_dimensions(RecordingOverlayMode::Compact, top()),
+        (80.0, 12.0)
     );
 }
 
@@ -343,12 +375,7 @@ fn only_a_top_anchored_hud_stands_down_for_the_notification() {
 }
 
 #[test]
-fn panel_and_chat_dimensions_remain_available() {
-    let panel = parse_notification_mode("panel").expect("panel mode should parse");
-    assert_eq!(
-        overlay_interaction_dimensions(panel),
-        (PANEL_OVERLAY_WIDTH, PANEL_OVERLAY_HEIGHT)
-    );
+fn chat_geometry_keeps_its_size_whatever_the_dock() {
     let (_, _, width, height) = compute_overlay_geometry(
         MONITOR,
         edge_placement(OverlayDockEdge::Right, 0.5),

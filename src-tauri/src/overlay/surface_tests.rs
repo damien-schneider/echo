@@ -87,7 +87,7 @@ fn chat_and_transcription_windows_start_at_the_same_notch_edge() {
 }
 
 #[test]
-fn only_transient_top_surfaces_outgrow_the_notch_they_hang_from() {
+fn transient_top_surfaces_outgrow_the_notch_they_hang_from() {
     for mode in [
         RecordingOverlayMode::Recording,
         RecordingOverlayMode::Panel,
@@ -95,63 +95,6 @@ fn only_transient_top_surfaces_outgrow_the_notch_they_hang_from() {
     ] {
         let surface = overlay_surface(request(mode, notification(), Some(NOTCH)));
         assert!(surface.island.width >= NOTCH.width, "{mode:?}");
-    }
-    for mode in [RecordingOverlayMode::Compact, RecordingOverlayMode::Actions] {
-        let surface = overlay_surface(request(mode, docked(OverlayDockEdge::Top), Some(NOTCH)));
-        assert!(surface.island.width < NOTCH.width, "{mode:?}");
-    }
-}
-
-#[test]
-fn top_dock_rests_clear_of_the_notch() {
-    let surface = overlay_surface(request(
-        RecordingOverlayMode::Compact,
-        docked(OverlayDockEdge::Top),
-        Some(NOTCH),
-    ));
-
-    assert_eq!(surface.island.y, NOTCHED_MONITOR.y + NOTCH.top_inset + 10.0);
-    assert_eq!((surface.island.width, surface.island.height), (48.0, 8.0));
-    assert!(surface.island.y + surface.island.height <= surface.window.y + surface.window.height);
-}
-
-#[test]
-fn bottom_dock_rests_clear_of_the_screen_edge() {
-    let surface = overlay_surface(request(
-        RecordingOverlayMode::Compact,
-        docked(OverlayDockEdge::Bottom),
-        None,
-    ));
-
-    assert_eq!(
-        surface.island.y + surface.island.height,
-        NOTCHED_MONITOR.y + NOTCHED_MONITOR.height - 10.0
-    );
-    assert_eq!((surface.island.width, surface.island.height), (48.0, 8.0));
-}
-
-#[test]
-fn the_opened_dock_grows_from_where_the_bar_rests() {
-    for (edge, notch) in [
-        (OverlayDockEdge::Bottom, None),
-        (OverlayDockEdge::Top, Some(NOTCH)),
-    ] {
-        let resting = overlay_surface(request(RecordingOverlayMode::Compact, docked(edge), notch));
-        let opened = overlay_surface(request(RecordingOverlayMode::Actions, docked(edge), notch));
-
-        if edge == OverlayDockEdge::Bottom {
-            assert_eq!(
-                opened.island.y + opened.island.height,
-                resting.island.y + resting.island.height
-            );
-        } else {
-            assert_eq!(opened.island.y, resting.island.y);
-        }
-        assert!(opened.island.y >= opened.window.y, "{edge:?}");
-        assert!(
-            opened.island.y + opened.island.height <= opened.window.y + opened.window.height,
-            "{edge:?}"
-        );
     }
 }
 
@@ -163,39 +106,6 @@ fn notchless_screens_leave_top_surfaces_untouched() {
     let (_, height) = overlay_window_dimensions(RecordingOverlayMode::Recording, placement);
     assert_eq!(surface.window.height, height);
     assert_eq!(surface.island.y, NOTCHED_MONITOR.y + 4.0);
-}
-
-#[test]
-fn bottom_dock_floats_off_the_edge_whatever_the_notch() {
-    let placement = docked(OverlayDockEdge::Bottom);
-    let with_notch = overlay_surface(request(
-        RecordingOverlayMode::Actions,
-        placement,
-        Some(NOTCH),
-    ));
-    let without_notch = overlay_surface(request(RecordingOverlayMode::Actions, placement, None));
-
-    assert_eq!(with_notch, without_notch);
-    assert_eq!(
-        (with_notch.island.width, with_notch.island.height),
-        (176.0, 40.0)
-    );
-    assert_eq!(
-        with_notch.island.y + with_notch.island.height,
-        NOTCHED_MONITOR.y + NOTCHED_MONITOR.height - 10.0
-    );
-}
-
-#[test]
-fn side_docked_resident_hugs_the_screen_edge_at_one_fixed_size() {
-    let placement = docked(OverlayDockEdge::Right);
-    let compact = overlay_surface(request(RecordingOverlayMode::Compact, placement, None));
-    let actions = overlay_surface(request(RecordingOverlayMode::Actions, placement, None));
-
-    let screen_right = NOTCHED_MONITOR.x + NOTCHED_MONITOR.width;
-    assert_eq!((compact.island.width, compact.island.height), (40.0, 228.0));
-    assert_eq!(compact.island.x + compact.island.width, screen_right);
-    assert_eq!(compact.island, actions.island);
 }
 
 #[test]
@@ -360,21 +270,6 @@ fn payload_reports_window_local_geometry_and_screen_origin() {
 }
 
 #[test]
-fn a_floating_dock_still_carries_its_grip_and_gear() {
-    let request = request(
-        RecordingOverlayMode::Actions,
-        docked(OverlayDockEdge::Bottom),
-        None,
-    );
-    let surface = overlay_surface(request);
-
-    let payload = overlay_surface_payload(request, surface.window).expect("dock is visible");
-
-    assert_eq!(payload.anchor, OverlayDockEdge::Bottom);
-    assert_eq!(payload.presentation, OverlayPresentation::Docked);
-}
-
-#[test]
 fn island_stays_put_when_only_the_window_grows_for_a_transition() {
     let side_dock = docked(OverlayDockEdge::Right);
     let surface = overlay_surface(request(RecordingOverlayMode::Compact, side_dock, None));
@@ -411,6 +306,9 @@ fn disabled_placement_has_no_payload() {
     )
     .is_none());
 }
+
+#[path = "surface_dock_tests.rs"]
+mod dock;
 
 #[path = "surface_hover_tests.rs"]
 mod hover;

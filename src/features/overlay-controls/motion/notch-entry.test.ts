@@ -1,9 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import {
-  DOCK_SHOULDER,
-  dockSilhouettePath,
-} from "@/features/overlay-controls/motion/dock-silhouette";
+import { dockSilhouettePath } from "@/features/overlay-controls/motion/dock-silhouette";
 import { notchEntry } from "@/features/overlay-controls/motion/notch-entry";
+import { PANEL_SHOULDER } from "@/features/overlay-controls/outline/island-hang";
 import type { OverlaySurface } from "@/features/overlay-controls/runtime/overlay-surface";
 
 const surface = {
@@ -24,7 +22,7 @@ describe("notch entry", () => {
       clipPath: dockSilhouettePath({
         anchor: "top",
         height: 32,
-        shoulder: DOCK_SHOULDER,
+        shoulder: PANEL_SHOULDER,
         width: 196,
       }),
       height: 32,
@@ -40,7 +38,7 @@ describe("notch entry", () => {
       dockSilhouettePath({
         anchor: "top",
         height: 6,
-        shoulder: DOCK_SHOULDER,
+        shoulder: PANEL_SHOULDER,
         width: 104,
       })
     );

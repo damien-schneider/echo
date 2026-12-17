@@ -3,7 +3,10 @@ import { DotIcon } from "@/components/ui/dot-icon";
 import { IslandCloseButton } from "@/features/overlay-notification/activity/island-buttons";
 import { IslandProgress } from "@/features/overlay-notification/activity/island-progress";
 import type { PolishModelProgress } from "@/features/polish/polish-model-state";
-import { polishStatusCopy } from "@/features/polish/polish-status-copy";
+import {
+  polishStatusCopy,
+  polishStatusDescription,
+} from "@/features/polish/polish-status-copy";
 import type { PolishStatus } from "@/lib/types";
 import { formatModelSize } from "@/lib/utils/format";
 
@@ -143,10 +146,10 @@ const PolishPanelAction = ({
   return null;
 };
 
-const panelDescription = (state: PolishState) =>
-  state === "ready"
+const panelDescription = (status: PolishStatus) =>
+  status.state === "ready"
     ? "Select text, reopen the controls, and click Polish."
-    : polishStatusCopy[state].description;
+    : polishStatusDescription(status);
 
 /// The Polish model's own island: what it needs, how far along it is, the one thing to press.
 export const PolishModelPanel = ({
@@ -176,7 +179,7 @@ export const PolishModelPanel = ({
       />
       {isBusy ? null : (
         <p className="text-[13px] text-e-fg-2 leading-normal">
-          {panelDescription(status.state)}
+          {panelDescription(status)}
         </p>
       )}
       <PolishProgress progress={progress} state={status.state} />

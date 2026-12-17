@@ -11,11 +11,6 @@ import {
 import { createPortal } from "react-dom";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { IslandActions } from "@/features/overlay-controls/island-actions";
-import {
-  DOCK_GEAR_DIAMETER,
-  DOCK_GEAR_REACH,
-  DOCK_GEAR_SLOT,
-} from "@/features/overlay-controls/motion/dock-silhouette";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
 import type { IslandControlMotionPhase } from "@/features/overlay-controls/runtime/island-control-state";
 import type {
@@ -31,23 +26,11 @@ type ResidentOrientation = "horizontal" | "vertical";
 interface ActionPorts {
   actionState: IslandActionState;
   onChat: () => void;
+  onOpenSettings: () => void;
   onPolish: () => void;
   onRecord: () => void;
   voice: MotionValue<number>;
 }
-
-interface DockGearStyle extends CSSProperties {
-  "--echo-dock-gear-reach": string;
-  "--echo-dock-gear-size": string;
-  "--echo-dock-gear-slot": string;
-}
-
-// the silhouette owns the lobe geometry; the button only sits where it grows
-const DOCK_GEAR_STYLE: DockGearStyle = {
-  "--echo-dock-gear-reach": `${DOCK_GEAR_REACH}px`,
-  "--echo-dock-gear-size": `${DOCK_GEAR_DIAMETER}px`,
-  "--echo-dock-gear-slot": `${DOCK_GEAR_SLOT}px`,
-};
 
 const useResidentActionFocus = (isExpanded: boolean, onReveal: () => void) => {
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -75,7 +58,7 @@ interface ResidentTriggerProps {
   surface: TriggerSurface;
 }
 
-// the pointer pushed into the screen edge still lands on a handle floating just off it — mirrors surface_hover_box
+// the pointer pushed into the screen edge still lands on a handle hanging below the notch strip — mirrors surface_hover_box
 const edgeReachingFrame = ({
   anchor,
   island,
@@ -141,27 +124,6 @@ const DockGrip = ({ drag, isLive }: DockGripProps) => (
   >
     <DotIcon className="echo-island-dock-grip-icon" name="grip" size={14} />
   </button>
-);
-
-interface DockGearProps {
-  isRevealed: boolean;
-  onOpenSettings: () => void;
-}
-
-const DockGear = ({ isRevealed, onOpenSettings }: DockGearProps) => (
-  <Button
-    aria-label="Open Echo settings"
-    className="echo-island-gear"
-    data-revealed={isRevealed}
-    iconOnly
-    inert={isRevealed ? undefined : true}
-    onClick={onOpenSettings}
-    size="xs"
-    title="Open Echo settings"
-    variant="ghost"
-  >
-    <DotIcon name="gear" />
-  </Button>
 );
 
 interface ResidentPanelProps extends ActionPorts {
@@ -231,7 +193,6 @@ const ResidentFrame = ({
     onPointerEnter={hover.onPointerEnter}
     onPointerLeave={hover.onPointerLeave}
     ref={residentRef}
-    style={DOCK_GEAR_STYLE}
   >
     <span aria-hidden="true" className="echo-island-resident-shell" />
     {children}
@@ -241,29 +202,22 @@ const ResidentFrame = ({
 interface ResidentDockProps extends ActionPorts {
   actionsRef: RefObject<HTMLDivElement | null>;
   drag: EdgeDockDrag;
-  /// Docked toolbars only — the bar has no slot beside it for the gear.
-  hasGearSlot: boolean;
   hover: ResidentHover;
   isVisible: boolean;
-  onOpenSettings: () => void;
   orientation: ResidentOrientation;
   presentation: OverlayPresentation;
   residentRef: RefObject<HTMLDivElement | null>;
-  revealsGear: boolean;
   showsActions: boolean;
 }
 
 const ResidentDock = ({
   actionsRef,
   drag,
-  hasGearSlot,
   hover,
   isVisible,
-  onOpenSettings,
   orientation,
   presentation,
   residentRef,
-  revealsGear,
   showsActions,
   ...actions
 }: ResidentDockProps) => {
@@ -287,12 +241,6 @@ const ResidentDock = ({
         isVisible={isVisible}
         orientation={orientation}
       />
-      {hasGearSlot ? (
-        <DockGear
-          isRevealed={revealsGear && isInteractive}
-          onOpenSettings={onOpenSettings}
-        />
-      ) : null}
     </ResidentFrame>
   );
 };

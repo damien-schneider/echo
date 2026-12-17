@@ -291,7 +291,7 @@ fn drop_placement(app_handle: &AppHandle, session: DragSession) -> Option<Overla
     })
 }
 
-/// Docking mid-flight would grow the shoulders and gear lobe away from the edge — ghost and settle wait for arrival.
+/// Docking mid-flight would grow the shoulders away from the edge — ghost and settle wait for arrival.
 fn settle_landed_drop(app_handle: &AppHandle) {
     let landed = app_handle.clone();
     let settle = move || {

@@ -34,6 +34,9 @@ test("rests as a subtle handle and reveals all actions on hover", async ({
   await expect(
     page.getByRole("button", { name: "Polish selected text" })
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open Echo settings" })
+  ).toBeVisible();
 });
 
 test("only the compact bar and the edge beneath it reveal the actions", async ({
@@ -48,9 +51,10 @@ test("only the compact bar and the edge beneath it reveal the actions", async ({
 
   expect(handleBox).not.toBeNull();
   expect(morphBox).not.toBeNull();
-  expect(handleBox?.width).toBe(48);
-  expect(handleBox?.height).toBe(18);
-  expect(morphBox?.width).toBe(48);
+  // the sliver hangs from the edge, so the handle is the sliver itself
+  expect(handleBox?.width).toBe(72);
+  expect(handleBox?.height).toBe(8);
+  expect(morphBox?.width).toBe(72);
   expect(morphBox?.height).toBe(8);
   if (!handleBox) {
     return;
@@ -85,8 +89,8 @@ test("survives repeated hover cycles without a stale open or close", async ({
     if (!handleBox) {
       return;
     }
-    expect(handleBox.width).toBe(48);
-    expect(handleBox.height).toBe(18);
+    expect(handleBox.width).toBe(72);
+    expect(handleBox.height).toBe(8);
     await page.mouse.move(
       handleBox.x + handleBox.width / 2,
       handleBox.y + handleBox.height / 2
@@ -98,8 +102,8 @@ test("survives repeated hover cycles without a stale open or close", async ({
     await page.mouse.move(0, 0);
     await expect(handle).toBeVisible({ timeout: 350 });
     await expect(toolbar).toBeHidden();
-    await expect(handle).toHaveCSS("width", "48px");
-    await expect(handle).toHaveCSS("height", "18px");
+    await expect(handle).toHaveCSS("width", "72px");
+    await expect(handle).toHaveCSS("height", "8px");
   }
 });
 
@@ -117,8 +121,8 @@ test("the full visible action container owns hover after expansion", async ({
     throw new Error("Resident is not laid out");
   }
 
-  // the pill's far end, off every action, still keeps the toolbar open
-  await resident.hover({ position: { x: 2, y: restingBox.height / 2 } });
+  // the toolbar's far end, past the shoulder and off every action, still keeps it open
+  await resident.hover({ position: { x: 14, y: restingBox.height / 2 } });
   await page.waitForTimeout(250);
 
   await expect(toolbar).toBeVisible();
@@ -150,7 +154,7 @@ test("settles back to the exact compact target before the next hover", async ({
       const box = await handle.boundingBox();
       return box ? [Math.round(box.width), Math.round(box.height)] : null;
     })
-    .toEqual([48, 18]);
+    .toEqual([72, 8]);
 
   const settledBox = await handle.boundingBox();
   if (!settledBox) {

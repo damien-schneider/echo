@@ -18,7 +18,7 @@ describe("update notices in the notch", () => {
     });
 
     expect(offered.mode).toBe("recording");
-    expect(offered.activityText).toBe("Update available — v0.5.0");
+    expect(offered.activityText).toBe("Update available · v0.5.0");
     expect(offered.activityContent.message.title).toBe(
       "Update available · v0.5.0"
     );

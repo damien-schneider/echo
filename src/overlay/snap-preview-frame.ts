@@ -1,9 +1,8 @@
 import { z } from "zod";
 import {
-  dockShoulder,
   dockSilhouettePath,
+  residentOutline,
 } from "@/features/overlay-controls/motion/dock-silhouette";
-import { PILL_RADIUS } from "@/features/overlay-controls/motion/island-corners";
 
 export const SnapPreviewPayloadSchema = z
   .object({
@@ -20,11 +19,13 @@ export type SnapPreviewPayload = z.infer<typeof SnapPreviewPayloadSchema>;
 export const previewFrameVars = (payload: SnapPreviewPayload) => ({
   "--preview-clip": dockSilhouettePath({
     anchor: payload.anchor,
-    corner: PILL_RADIUS,
-    gear: { revealed: false },
     height: payload.height,
-    shoulder: dockShoulder({ anchor: payload.anchor, presentation: "docked" }),
     width: payload.width,
+    // the slot shows the opened dock the release will land as
+    ...residentOutline(
+      { anchor: payload.anchor, presentation: "docked" },
+      "actions"
+    ),
   }),
   "--preview-height": `${payload.height}px`,
   "--preview-width": `${payload.width}px`,

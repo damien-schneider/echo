@@ -7,17 +7,11 @@ use super::monitor::OverlayNotchGeometry;
 use crate::settings::{OverlayDockEdge, OverlayPosition};
 
 pub(super) const SURFACE_INSET: f64 = 4.0;
-/// Mirrored by `.echo-island-morph::before` in island-morph.css.
-const COMPACT_BAR: (f64, f64) = (48.0, 8.0);
-pub(super) const FLOATING_DOCK_GAP: f64 = 10.0;
-/// Mirrored by `.echo-island-resident` in resident-island.css.
-pub(super) const TOOLBAR_THICKNESS: f64 = 40.0;
-const DOCK_PANEL: f64 = 176.0;
-/// Room past a docked panel for the settings lobe — mirrors DOCK_GEAR_SLOT in dock-silhouette.ts.
-const DOCK_GEAR_SLOT: f64 = 52.0;
-pub(super) const DOCKED_TOOLBAR: f64 = DOCK_PANEL + DOCK_GEAR_SLOT;
-/// The pill, then the settings bubble beside it — mirrored by resident-island.css.
-const FLOATING_TOOLBAR: (f64, f64) = (176.0, TOOLBAR_THICKNESS);
+/// Resident sizes include both shoulders — mirrored by resident-outline.ts.
+const RESTING_SLIVER: (f64, f64) = (72.0, 8.0);
+const HOVER_TOOLBAR: (f64, f64) = (236.0, 44.0);
+/// Across the edge, then along it.
+const SIDE_DOCK: (f64, f64) = (48.0, 170.0);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct OverlaySurface {
@@ -76,6 +70,7 @@ struct SurfaceInsets {
     top: f64,
 }
 
+/// A resident hangs from its edge, so only the sides away from it keep an inset.
 fn surface_insets(mode: RecordingOverlayMode, placement: OverlayPlacement) -> SurfaceInsets {
     let mut insets = SurfaceInsets {
         bottom: SURFACE_INSET,
@@ -83,18 +78,12 @@ fn surface_insets(mode: RecordingOverlayMode, placement: OverlayPlacement) -> Su
         right: SURFACE_INSET,
         top: SURFACE_INSET,
     };
-    if placement_is_side_docked(placement) {
-        match placement.dock_edge {
+    if overlay_mode_is_resident(mode) {
+        match placement.resolved_anchor() {
+            OverlayDockEdge::Bottom => insets.bottom = 0.0,
             OverlayDockEdge::Left => insets.left = 0.0,
             OverlayDockEdge::Right => insets.right = 0.0,
-            _ => {}
-        }
-    } else if overlay_mode_is_resident(mode) {
-        match placement.resolved_anchor() {
-            OverlayDockEdge::Bottom => insets.bottom = FLOATING_DOCK_GAP,
-            OverlayDockEdge::Left => insets.left = FLOATING_DOCK_GAP,
-            OverlayDockEdge::Right => insets.right = FLOATING_DOCK_GAP,
-            OverlayDockEdge::Top => insets.top = FLOATING_DOCK_GAP,
+            OverlayDockEdge::Top => insets.top = 0.0,
         }
     }
     insets
@@ -122,12 +111,24 @@ fn resident_island_dimensions(
     placement: OverlayPlacement,
 ) -> (f64, f64) {
     if placement_is_side_docked(placement) {
-        return (TOOLBAR_THICKNESS, DOCKED_TOOLBAR);
+        return SIDE_DOCK;
     }
     if mode == RecordingOverlayMode::Compact {
-        return COMPACT_BAR;
+        return RESTING_SLIVER;
     }
-    FLOATING_TOOLBAR
+    HOVER_TOOLBAR
+}
+
+/// The island plus an inset on every side but the one it hangs from.
+pub(super) fn resident_window_dimensions(
+    mode: RecordingOverlayMode,
+    placement: OverlayPlacement,
+) -> (f64, f64) {
+    let (width, height) = resident_island_dimensions(mode, placement);
+    if placement_is_side_docked(placement) {
+        return (width + SURFACE_INSET, height + 2.0 * SURFACE_INSET);
+    }
+    (width + 2.0 * SURFACE_INSET, height + SURFACE_INSET)
 }
 
 fn clamped_origin(origin: f64, size: f64, bound_origin: f64, bound_size: f64) -> f64 {
@@ -262,7 +263,7 @@ pub(super) fn surface_hover_box(
     }
 }
 
-/// The pointer pushed into the screen edge still lands on a dock floating just off it.
+/// The pointer pushed into the screen edge still lands on a dock hanging below the notch strip.
 fn reaching_the_screen_edge(
     island: OverlayBoxPayload,
     window: OverlayFrame,

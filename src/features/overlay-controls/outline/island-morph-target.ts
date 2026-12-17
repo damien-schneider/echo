@@ -1,21 +1,17 @@
 import {
-  dockShoulder,
   dockSilhouettePath,
+  type ResidentOutline,
+  residentOutline,
 } from "@/features/overlay-controls/motion/dock-silhouette";
 import {
   type IslandCornerRadii,
-  type IslandShape,
   islandCornerRadii,
-  PILL_RADIUS,
+  SQUARE_CORNERS,
 } from "@/features/overlay-controls/motion/island-corners";
 import {
   hangFromTopEdge,
   type IslandHang,
 } from "@/features/overlay-controls/outline/island-hang";
-import {
-  hasDockGearSlot,
-  isSideDockedSurface,
-} from "@/features/overlay-controls/overlay-presentation";
 import type { OverlayMode } from "@/features/overlay-controls/recording-overlay-state";
 import {
   bridgeToNotch,
@@ -44,7 +40,7 @@ interface MorphFrame {
   frame: OverlayBox;
   hang: IslandHang | null;
   isMeasured: boolean;
-  shoulder: number;
+  outline: ResidentOutline;
   strip: number;
 }
 
@@ -65,7 +61,7 @@ const hangOf = ({ corners, frame, isResident, surface }: HangOptions) =>
         origin: surface.window,
       });
 
-// content-sized, then stretched up over the notch — the bridged box reads as the cut-out itself, widened
+// content-sized, then stretched up over the notch — the bridged box reads as the cut-out itself, widened; a resident sits below it
 export const morphFrame = ({
   corners,
   mode,
@@ -87,12 +83,10 @@ export const morphFrame = ({
         )
       : null;
   const content = measured ?? box;
-  const bridged = bridgeToNotch(
-    isResident ? content : spanTheNotch(content, box, surface),
-    surface
-  );
+  const bridged = isResident
+    ? { frame: content, strip: 0 }
+    : bridgeToNotch(spanTheNotch(content, box, surface), surface);
   const bridgesNotch = bridged.strip > 0;
-  const shoulder = dockShoulder(surface);
   const hang =
     measured === null
       ? null
@@ -102,20 +96,9 @@ export const morphFrame = ({
     frame: hang?.frame ?? bridged.frame,
     hang,
     isMeasured: measured !== null,
-    shoulder,
+    outline: residentOutline(surface, mode),
     strip: bridged.strip,
   };
-};
-
-const islandShape = (
-  mode: OverlayMode,
-  surface: OverlaySurface,
-  corners: IslandCornerRadii | null
-): IslandShape => {
-  if (isResidentMode(mode)) {
-    return isSideDockedSurface(surface) ? "surface" : "pill";
-  }
-  return corners ?? "surface";
 };
 
 interface MorphTargetOptions {
@@ -126,18 +109,10 @@ interface MorphTargetOptions {
   isDragging: boolean;
   isMeasured: boolean;
   mode: OverlayMode;
-  revealsGear: boolean;
-  shoulder: number;
+  outline: ResidentOutline;
   strip: number;
   surface: OverlaySurface;
 }
-
-const SQUARE: IslandCornerRadii = {
-  borderBottomLeftRadius: 0,
-  borderBottomRightRadius: 0,
-  borderTopLeftRadius: 0,
-  borderTopRightRadius: 0,
-};
 
 const frameTarget = (frame: OverlayBox, isMeasured: boolean) =>
   isMeasured
@@ -146,7 +121,7 @@ const frameTarget = (frame: OverlayBox, isMeasured: boolean) =>
 
 // the outline draws every curve, so the box itself stays square under it
 const hangingTarget = (hang: IslandHang, frame: OverlayBox) => ({
-  ...SQUARE,
+  ...SQUARE_CORNERS,
   clipPath: dockSilhouettePath({
     anchor: "top",
     corner: hang.corner,
@@ -166,31 +141,23 @@ const dockedTarget = ({
   isDragging,
   isMeasured,
   mode,
-  revealsGear,
-  shoulder,
+  outline,
   strip,
   surface,
 }: MorphTargetOptions) => ({
-  ...islandCornerRadii({
-    anchor: surface.anchor,
-    bridgeBand: bridgesNotch ? frame.height - strip : null,
-    isDragging,
-    presentation: surface.presentation,
-    shape: islandShape(mode, surface, corners),
-  }),
+  ...(isResidentMode(mode)
+    ? SQUARE_CORNERS
+    : islandCornerRadii({
+        bridgeBand: bridgesNotch ? frame.height - strip : null,
+        shape: corners ?? "surface",
+      })),
   // never "none": motion interpolates path to path, and a swap would snap the silhouette
   clipPath: dockSilhouettePath({
     anchor: surface.anchor,
-    // round buttons sit in a pill whenever the toolbar floats free of the edge
-    corner:
-      isSideDockedSurface(surface) || mode === "actions" ? PILL_RADIUS : 0,
-    gear: hasDockGearSlot(surface, mode)
-      ? { revealed: revealsGear }
-      : undefined,
     height: frame.height,
     isLifted: isDragging,
-    shoulder,
     width: frame.width,
+    ...outline,
   }),
   scale: isDragging ? DRAG_LIFT_SCALE : 1,
   ...frameTarget(frame, isMeasured),

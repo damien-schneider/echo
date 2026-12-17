@@ -62,8 +62,8 @@
   grid-template-rows: 28px 1fr;
   grid-template-columns: 28px 1fr 28px;
   row-gap: 10px;
-  width: min(560px, calc(100vw - 40px));
-  height: min(112px, calc(100vh - 4px));
+  width: 560px;
+  height: 112px;
   padding: 12px 14px 18px;
 }
 

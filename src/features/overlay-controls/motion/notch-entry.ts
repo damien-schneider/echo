@@ -1,8 +1,6 @@
 import type { TargetAndTransition } from "motion/react";
-import {
-  DOCK_SHOULDER,
-  dockSilhouettePath,
-} from "@/features/overlay-controls/motion/dock-silhouette";
+import { dockSilhouettePath } from "@/features/overlay-controls/motion/dock-silhouette";
+import { PANEL_SHOULDER } from "@/features/overlay-controls/outline/island-hang";
 import type { OverlaySurface } from "@/features/overlay-controls/runtime/overlay-surface";
 
 // no hardware notch — a short seam at the top edge reads the same once it grows
@@ -39,7 +37,7 @@ export const notchEntry = (surface: OverlaySurface): IslandEntry => {
     clipPath: dockSilhouettePath({
       anchor: "top",
       height: box.height,
-      shoulder: DOCK_SHOULDER,
+      shoulder: PANEL_SHOULDER,
       width: box.width,
     }),
   };
