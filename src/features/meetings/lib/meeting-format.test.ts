@@ -1,7 +1,5 @@
 import { describe, expect, it } from "bun:test";
 import {
-  dayLabel,
-  formatClock,
   formatLength,
   groupMeetingsByDay,
   timelineTicks,
@@ -15,18 +13,6 @@ const meeting = (id: number, iso: string): Meeting => ({
   start_time: at(iso),
   status: "complete",
   title: `Meeting ${id}`,
-});
-
-describe("formatClock", () => {
-  it("reads minutes and seconds like a timer", () => {
-    expect(formatClock(0)).toBe("0:00");
-    expect(formatClock(768_000)).toBe("12:48");
-    expect(formatClock(65_999)).toBe("1:05");
-  });
-
-  it("adds hours past the hour", () => {
-    expect(formatClock(3_725_000)).toBe("1:02:05");
-  });
 });
 
 describe("formatLength", () => {
@@ -46,34 +32,6 @@ describe("formatLength", () => {
   });
 });
 
-describe("dayLabel", () => {
-  const now = new Date("2026-12-17T15:00:00");
-
-  it("names today and yesterday", () => {
-    expect(dayLabel(new Date("2026-12-17T08:30:00"), now, "en-US")).toBe(
-      "Today"
-    );
-    expect(dayLabel(new Date("2026-12-16T23:59:00"), now, "en-US")).toBe(
-      "Yesterday"
-    );
-  });
-
-  it("names the weekday within the last week", () => {
-    expect(dayLabel(new Date("2026-12-14T10:00:00"), now, "en-US")).toBe(
-      "Monday"
-    );
-  });
-
-  it("gives the date for older days, and the year when it differs", () => {
-    expect(dayLabel(new Date("2026-12-09T14:00:00"), now, "en-US")).toBe(
-      "Dec 9"
-    );
-    expect(dayLabel(new Date("2025-12-09T14:00:00"), now, "en-US")).toBe(
-      "Dec 9, 2025"
-    );
-  });
-});
-
 describe("groupMeetingsByDay", () => {
   it("keeps the newest first and groups meetings of the same day", () => {
     const now = new Date("2026-12-17T15:00:00");
@@ -84,11 +42,11 @@ describe("groupMeetingsByDay", () => {
         meeting(2, "2026-12-16T16:15:00"),
         meeting(1, "2026-12-14T10:00:00"),
       ],
-      { locale: "en-US", now }
+      now
     );
 
     expect(
-      groups.map((group) => [group.label, group.meetings.map((m) => m.id)])
+      groups.map((group) => [group.label, group.items.map((m) => m.id)])
     ).toEqual([
       ["Today", [4, 3]],
       ["Yesterday", [2]],

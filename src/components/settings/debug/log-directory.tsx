@@ -1,4 +1,4 @@
-import { RevealFolderButton } from "@/features/general/controls/reveal-folder-button";
+import { RevealFolderButton } from "@/components/ui/reveal-folder-button";
 import {
   folderDescription,
   useFolderPath,

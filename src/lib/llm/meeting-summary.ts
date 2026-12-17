@@ -63,7 +63,7 @@ async function localEngine(): Promise<SummaryEngine> {
   );
   if (polish.success && polish.data.state === "not_downloaded") {
     throw new MeetingSummaryError(
-      `Download ${polish.data.model?.name ?? "the language model"} in Settings → Models to summarize meetings.`
+      `Download ${polish.data.model?.name ?? "the language model"} in Selection › Model to summarize meetings.`
     );
   }
   const charBudget = await invoke<number>("local_summary_char_budget");

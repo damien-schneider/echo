@@ -1,5 +1,6 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { SettingRow } from "@/features/settings/setting-row";
+import { thisDevice } from "@/lib/os";
 import {
   useIsSettingUpdating,
   useSetting,
@@ -11,7 +12,7 @@ export const AlwaysOnMicrophone = () => {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <SettingRow
-      description="Recording starts with no delay. Your Mac may stay awake."
+      description={`Recording starts with no delay; ${thisDevice()} may stay awake.`}
       title="Keep it ready"
     >
       <Switch

@@ -1,5 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { useEffect } from "react";
+import { usePolishCatalog } from "@/components/settings/models/use-polish-catalog";
 import {
   NewPromptButton,
   PromptList,
@@ -50,6 +51,23 @@ const PromptLibraryState = () => {
   return <PromptList entries={library.entries} />;
 };
 
+const VoiceCommandModelNeeded = () => {
+  const { catalog } = usePolishCatalog();
+  const names = catalog?.models
+    .filter((model) => model.supports_voice_commands)
+    .map((model) => model.name);
+  return (
+    <VoiceCommandsSettings
+      requiredModel={
+        names?.length ? names.join(" or ") : "a model that supports them"
+      }
+    />
+  );
+};
+
+const VoiceCommands = ({ supported }: { supported: boolean | undefined }) =>
+  supported === false ? <VoiceCommandModelNeeded /> : <VoiceCommandsSettings />;
+
 export const PromptsSettings = () => {
   const { status } = usePolishModel();
   return (
@@ -63,9 +81,7 @@ export const PromptsSettings = () => {
         <PromptLibraryState />
       </div>
       {voiceCommandsAreAvailable ? (
-        <VoiceCommandsSettings
-          supported={status.model?.supports_voice_commands !== false}
-        />
+        <VoiceCommands supported={status.model?.supports_voice_commands} />
       ) : null}
     </>
   );

@@ -2,15 +2,15 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { useState } from "react";
 import { DotIcon } from "@/components/ui/dot-icon";
 import {
-  OPEN_MODELS_LABEL,
-  openModelsPage,
-} from "@/features/meeting/open-models-page";
+  OPEN_REWRITING_MODEL_LABEL,
+  openRewritingModelPage,
+} from "@/features/meeting/open-rewriting-model-page";
 import { summaryBlocks } from "@/features/meetings/lib/summary-blocks";
 import { useSummaryModelName } from "@/features/meetings/settings/use-summary-model-name";
-import { thisDevice } from "@/features/meetings/shared/this-device";
 import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { MeetingSummaryError } from "@/lib/llm/meeting-summary";
+import { thisDevice } from "@/lib/os";
 import { errorMessage } from "@/lib/utils";
 import { useMeetingStore } from "@/stores/meeting-store";
 
@@ -114,8 +114,12 @@ export const SummarySection = ({ meetingId, summary }: SummarySectionProps) => {
         <div className="flex items-center gap-3 px-6" role="alert">
           <p className="type-row-desc text-e-rec-text">{failure.message}</p>
           {failure.needsSetup ? (
-            <Button onClick={openModelsPage} size="sm" variant="surface">
-              {OPEN_MODELS_LABEL}
+            <Button
+              onClick={openRewritingModelPage}
+              size="sm"
+              variant="surface"
+            >
+              {OPEN_REWRITING_MODEL_LABEL}
             </Button>
           ) : null}
         </div>

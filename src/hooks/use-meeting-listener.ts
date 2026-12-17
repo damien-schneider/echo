@@ -3,9 +3,9 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import {
-  OPEN_MODELS_LABEL,
-  openModelsPage,
-} from "@/features/meeting/open-models-page";
+  OPEN_REWRITING_MODEL_LABEL,
+  openRewritingModelPage,
+} from "@/features/meeting/open-rewriting-model-page";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { MeetingSummaryError } from "@/lib/llm/meeting-summary";
 import {
@@ -149,8 +149,8 @@ const onAutoSummaryRequested = (meetingId: number) => {
       if (error instanceof MeetingSummaryError) {
         toast.error(error.message, {
           action: {
-            label: OPEN_MODELS_LABEL,
-            onClick: openModelsPage,
+            label: OPEN_REWRITING_MODEL_LABEL,
+            onClick: openRewritingModelPage,
           },
         });
         return;

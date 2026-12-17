@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import EchoLogo from "@/components/icons/echo-logo";
 import { TranscriptionModelRow } from "@/components/model-selector/transcription-model-row";
+import { thisDevice } from "@/lib/os";
 import type { TranscriptionModelSize } from "@/lib/types";
 import { useModelStore } from "@/stores/model-store";
 
@@ -64,7 +65,7 @@ const Onboarding = ({ onModelReady }: OnboardingProps) => {
       >
         <EchoLogo data-tauri-drag-region variant="full" width={120} />
         <p className="mx-auto mt-2 max-w-md text-center font-light text-foreground/60">
-          Choose how much local transcription quality this computer should use.
+          {`Choose how much local transcription quality ${thisDevice()} should use.`}
         </p>
       </div>
 

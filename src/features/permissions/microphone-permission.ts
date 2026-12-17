@@ -1,17 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { requestMicrophonePermission } from "tauri-plugin-macos-permissions-api";
 import { z } from "zod";
-import {
-  type MacosPermission,
-  PermissionGate,
-} from "@/components/macos-permissions";
+import type { MacosPermission } from "@/features/permissions/permission-lifecycle";
 
 const MicStatusSchema = z.enum(["authorized", "denied", "not_determined"]);
 
 const microphoneStatus = async () =>
   MicStatusSchema.parse(await invoke("get_microphone_permission_status"));
 
-const microphonePermission: MacosPermission = {
+export const microphonePermission: MacosPermission = {
+  id: "microphone",
   check: async () => (await microphoneStatus()) === "authorized",
   request: async () => {
     if ((await microphoneStatus()) === "denied") {
@@ -58,7 +56,3 @@ const microphonePermission: MacosPermission = {
   },
   label: "Microphone",
 };
-
-export const MicrophonePermissions = () => (
-  <PermissionGate permission={microphonePermission} />
-);

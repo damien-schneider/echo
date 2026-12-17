@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { DotGlyphName } from "@/components/ui/dot-glyphs";
 import { DotIcon } from "@/components/ui/dot-icon";
 import type { FeedEntry } from "@/features/history/feed/history-feed";
-import { clockTime, dateOfSeconds } from "@/features/history/feed/history-time";
+import { dateOfSeconds } from "@/features/history/feed/history-time";
 import { EntryActions } from "@/features/history/list/entry-actions";
 import type { TextSpan } from "@/features/history/list/fix-word";
 import { FixWordRow } from "@/features/history/list/fix-word-row";
@@ -14,6 +14,7 @@ import { PlayCapsule } from "@/features/history/playback/play-capsule";
 import { usePlaybackStore } from "@/features/history/playback/playback-store";
 import { useRecording } from "@/features/history/playback/use-recording";
 import { WaveformScrubber } from "@/features/history/playback/waveform-scrubber";
+import { clockTime } from "@/lib/utils/time-format";
 
 const LEAD_GLYPHS: Record<FeedEntry["kind"], DotGlyphName> = {
   capture: "bookmark",

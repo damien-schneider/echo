@@ -1,7 +1,6 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { shortcutKeyLabels } from "@/features/general/lib/shortcut-keys";
 import { SettingRow } from "@/features/settings/setting-row";
-import { getNormalizedOsPlatform } from "@/lib/os";
+import { useDictateKeys } from "@/features/shortcuts/use-dictate-keys";
 import {
   useIsSettingUpdating,
   useSetting,
@@ -12,10 +11,7 @@ export const AutostartToggle = () => {
   const autostartEnabled = useSetting("autostart_enabled") ?? false;
   const updating = useIsSettingUpdating("autostart_enabled");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const dictateKeys = shortcutKeyLabels(
-    useSetting("bindings")?.transcribe?.current_binding,
-    getNormalizedOsPlatform()
-  );
+  const dictateKeys = useDictateKeys();
   return (
     <SettingRow
       description={

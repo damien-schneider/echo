@@ -4,10 +4,9 @@ import {
   type DockEdge,
   islandPlacement,
 } from "@/features/general/island/island-placement";
-import { shortcutKeyLabels } from "@/features/general/lib/shortcut-keys";
-import { KeyCap } from "@/features/settings/key-cap";
+import { KeyCombo } from "@/features/settings/key-cap";
 import { MonoLabel } from "@/features/settings/mono-label";
-import { getNormalizedOsPlatform } from "@/lib/os";
+import { useDictateKeys } from "@/features/shortcuts/use-dictate-keys";
 import { cn } from "@/lib/utils";
 import { useSetting } from "@/stores/settings-store";
 
@@ -60,10 +59,7 @@ const DOC_LINES = [
 ];
 
 const DictateTip = ({ edge }: { edge: DockEdge }) => {
-  const keys = shortcutKeyLabels(
-    useSetting("bindings")?.transcribe?.current_binding,
-    getNormalizedOsPlatform()
-  );
+  const keys = useDictateKeys();
   return (
     <div
       className={cn(
@@ -72,15 +68,7 @@ const DictateTip = ({ edge }: { edge: DockEdge }) => {
       )}
     >
       <span className="font-medium text-[12px] text-e-fg-1">Dictate</span>
-      {keys.length > 0 ? (
-        <span className="flex gap-[3px]">
-          {keys.map((key) => (
-            <KeyCap key={key} size="sm" state="ghost">
-              {key}
-            </KeyCap>
-          ))}
-        </span>
-      ) : null}
+      <KeyCombo keys={keys} size="sm" state="ghost" />
     </div>
   );
 };

@@ -5,7 +5,7 @@ import {
   type PermissionState,
   runPermissionAction,
   VERIFYING_CHECK_LIMIT,
-} from "@/components/macos-permissions";
+} from "@/features/permissions/permission-lifecycle";
 
 const words = { button: "", description: "", title: "" };
 
@@ -22,6 +22,7 @@ const sessionAt = (initial: PermissionState, isGranted: boolean) => {
         requesting: words,
         verifying: words,
       },
+      id: "microphone" as const,
       label: "Microphone",
       request: () => Promise.resolve(),
     },

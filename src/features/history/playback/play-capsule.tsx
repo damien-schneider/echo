@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { playbackTime } from "@/features/history/feed/history-time";
 import { usePlaybackStore } from "@/features/history/playback/playback-store";
+import { formatClock } from "@/lib/utils/time-format";
 
 interface PlayCapsuleProps {
   duration: number;
@@ -26,7 +26,7 @@ export function PlayCapsule({ entryId, src, duration }: PlayCapsuleProps) {
     >
       <DotIcon name={playing ? "pause" : "play"} />
       <span className="font-medium font-mono text-[11px] tabular-nums tracking-[-0.1px]">
-        {playbackTime(isLoaded && position > 0 ? position : duration)}
+        {formatClock(isLoaded && position > 0 ? position : duration)}
       </span>
     </Button>
   );

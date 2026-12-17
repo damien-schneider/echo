@@ -2,8 +2,8 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useEffectEvent, useState } from "react";
 import { z } from "zod";
-import { recordingPeaks } from "@/features/dictate/last-dictation/recording-peaks";
 import { listenCancellable } from "@/lib/tauri-listener";
+import { loadWaveformPeaks } from "@/lib/utils/waveform-peaks";
 
 const WAVEFORM_BARS = 36;
 
@@ -60,29 +60,16 @@ export const useLastDictation = () => {
   return lastDictation;
 };
 
-const decodePeaks = async (src: string) => {
-  const response = await fetch(src);
-  const context = new AudioContext();
-  try {
-    const audio = await context.decodeAudioData(await response.arrayBuffer());
-    return recordingPeaks(audio.getChannelData(0), WAVEFORM_BARS);
-  } finally {
-    context.close();
-  }
-};
-
 /** Bar levels read from the recording itself; empty while decoding or when it can't be read. */
 export const useRecordingPeaks = (src: string) => {
   const [peaks, setPeaks] = useState<{ levels: number[]; src: string }>();
   useEffect(() => {
     let current = true;
-    decodePeaks(src)
-      .then((levels) => {
-        if (current) {
-          setPeaks({ levels, src });
-        }
-      })
-      .catch(() => undefined);
+    loadWaveformPeaks(src, WAVEFORM_BARS).then((levels) => {
+      if (current) {
+        setPeaks({ levels: levels ?? [], src });
+      }
+    });
     return () => {
       current = false;
     };

@@ -1,32 +1,20 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { useEffect, useState } from "react";
-import {
-  checkAccessibilityPermission,
-  requestAccessibilityPermission,
-} from "tauri-plugin-macos-permissions-api";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
+import type { PermissionState } from "@/features/permissions/permission-lifecycle";
+import { usePermission } from "@/features/permissions/permissions-store";
 import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingRow } from "@/features/settings/setting-row";
 import { getNormalizedOsPlatform } from "@/lib/os";
-
-type AccessState = "checking" | "allowed" | "denied" | "error";
-
-const readAccess = async (): Promise<AccessState> => {
-  try {
-    return (await checkAccessibilityPermission()) ? "allowed" : "denied";
-  } catch {
-    return "error";
-  }
-};
 
 const AccessControl = ({
   onAllow,
   state,
 }: {
   onAllow: () => void;
-  state: AccessState;
+  state: PermissionState;
 }) => {
-  if (state === "allowed") {
+  if (state === "granted") {
     return (
       <span className="flex items-center gap-1.5 text-e-fg-1">
         <DotIcon name="check" size={13} />
@@ -36,45 +24,30 @@ const AccessControl = ({
       </span>
     );
   }
-  if (state === "checking") {
+  if (state === "checking" || state === "requesting") {
     return <MonoLabel tone="faint">Checking</MonoLabel>;
   }
   return (
     <Button onClick={onAllow} size="sm" variant="surface">
-      {state === "error" ? "Check again" : "Allow"}
+      {state === "check_error" || state === "verifying"
+        ? "Check again"
+        : "Allow"}
     </Button>
   );
 };
 
 /** macOS Accessibility status for typed-text tracking, with a way to grant it. */
 export const AccessibilityStatus = () => {
-  const [state, setState] = useState<AccessState>("checking");
-  useEffect(() => {
-    let stopped = false;
-    readAccess().then((next) => {
-      if (!stopped) {
-        setState(next);
-      }
-    });
-    return () => {
-      stopped = true;
-    };
-  }, []);
+  const { act, state } = usePermission(accessibilityPermission);
   if (getNormalizedOsPlatform() !== "mac") {
     return null;
   }
-  const allow = async () => {
-    if (state === "denied") {
-      await requestAccessibilityPermission().catch(() => undefined);
-    }
-    setState(await readAccess());
-  };
   return (
     <SettingRow
       description="macOS lets Echo read what you type."
       title="Accessibility"
     >
-      <AccessControl onAllow={allow} state={state} />
+      <AccessControl onAllow={act} state={state} />
     </SettingRow>
   );
 };

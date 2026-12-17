@@ -9,7 +9,6 @@ import {
 import { useHistorySourcesStore } from "@/features/history/feed/history-sources-store";
 import {
   dateOfSeconds,
-  groupByDay,
   weekActivity,
 } from "@/features/history/feed/history-time";
 import { useFixWordSelection } from "@/features/history/list/fix-word-store";
@@ -17,6 +16,7 @@ import { HistoryEntryRow } from "@/features/history/list/history-entry-row";
 import { dayGroupId, WeekStrip } from "@/features/history/list/week-strip";
 import { HistoryEmptyState } from "@/features/history/states/history-empty-state";
 import { HistoryErrorState } from "@/features/history/states/history-error-state";
+import { groupByDay } from "@/lib/utils/time-format";
 
 const dateOfEntry = (entry: FeedEntry) => dateOfSeconds(entry.timestamp);
 

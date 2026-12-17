@@ -74,11 +74,13 @@ const SpeakRepliesRow = ({ commandsEnabled }: { commandsEnabled: boolean }) => {
   );
 };
 
+/** `requiredModel` names the models that can run commands when the chosen one can't; omit it when the chosen model can. */
 export const VoiceCommandsSettings = ({
-  supported,
+  requiredModel,
 }: {
-  supported: boolean;
+  requiredModel?: string;
 }) => {
+  const supported = requiredModel === undefined;
   const commandsEnabled = (useSetting("voice_commands") ?? true) && supported;
   return (
     <div className="flex flex-col gap-3">
@@ -92,7 +94,7 @@ export const VoiceCommandsSettings = ({
         description={
           supported
             ? "When no text field has focus, what you say runs as a command."
-            : "Voice commands need Qwen3 4B. Choose it in Model."
+            : `Voice commands need ${requiredModel}. Choose it in Model.`
         }
         title="Voice commands"
       />

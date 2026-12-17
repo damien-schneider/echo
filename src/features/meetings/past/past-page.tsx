@@ -1,11 +1,13 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { toast } from "sonner";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { MeetingDetail } from "@/features/meetings/detail/meeting-detail";
 import { groupMeetingsByDay } from "@/features/meetings/lib/meeting-format";
 import { MeetingEntry } from "@/features/meetings/past/meeting-entry";
-import { PageNotice } from "@/features/meetings/shared/page-notice";
 import { useTranscribeMeeting } from "@/features/meetings/shared/use-transcribe-meeting";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { StatusPanel } from "@/features/settings/status-panel";
+import { thisDevice } from "@/lib/os";
 import { errorMessage } from "@/lib/utils";
 import { pastPageView, useMeetingStore } from "@/stores/meeting-store";
 
@@ -21,7 +23,7 @@ const retryLoad = () => {
 const MeetingDays = () => {
   const meetings = useMeetingStore((s) => s.meetings);
   const transcription = useTranscribeMeeting();
-  const groups = groupMeetingsByDay(meetings, { now: new Date() });
+  const groups = groupMeetingsByDay(meetings, new Date());
   return groups.map((group) => (
     <section
       aria-label={group.label}
@@ -32,7 +34,7 @@ const MeetingDays = () => {
         {group.label}
       </h2>
       <div className="flex flex-col">
-        {group.meetings.map((meeting) => (
+        {group.items.map((meeting) => (
           <MeetingEntry
             key={meeting.id}
             meeting={meeting}
@@ -50,37 +52,37 @@ const PastList = () => {
   const openPage = useNavigationStore((s) => s.openPage);
   if (load === "error") {
     return (
-      <PageNotice
-        action={
-          <Button onClick={retryLoad} size="md" variant="surface">
+      <StatusPanel
+        actions={
+          <Button onClick={retryLoad} variant="surface">
+            <DotIcon name="redo" />
             Try again
           </Button>
         }
-        title="Couldn't load your meetings"
-      >
-        Your recordings are still on disk. Try again in a moment.
-      </PageNotice>
+        description={`Your recordings are still on ${thisDevice()}. Try again in a moment.`}
+        role="alert"
+        title="Couldn’t load your meetings"
+        visual={<DotIcon className="text-e-fg-1" name="warning" size={22} />}
+      />
     );
   }
   if (load === "loading") {
-    return <PageNotice title="Loading meetings…" />;
+    return <StatusPanel role="status" title="Loading meetings…" />;
   }
   if (count === 0) {
     return (
-      <PageNotice
-        action={
-          <Button
-            onClick={() => openPage("meetings", "live")}
-            size="md"
-            variant="solid"
-          >
+      <StatusPanel
+        actions={
+          <Button onClick={() => openPage("meetings", "live")} variant="solid">
+            <DotIcon name="microphone" />
             Start a meeting
           </Button>
         }
+        description="Meetings you record show up here, with their transcript and summary."
+        role="status"
         title="No meetings yet"
-      >
-        Meetings you record show up here, with their transcript and summary.
-      </PageNotice>
+        visual={<DotIcon className="text-e-fg-1" name="people" size={22} />}
+      />
     );
   }
   return <MeetingDays />;

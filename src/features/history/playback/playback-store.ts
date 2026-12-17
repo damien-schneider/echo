@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { create } from "zustand";
-import { loadWaveformPeaks } from "@/features/history/playback/waveform-peaks";
+import { loadWaveformPeaks } from "@/lib/utils/waveform-peaks";
 
 interface PlaybackState {
   /** Seconds of the loaded recording; 0 until its metadata is in. */

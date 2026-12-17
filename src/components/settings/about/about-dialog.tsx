@@ -18,7 +18,7 @@ import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 import EchoLogo from "@/components/icons/echo-logo";
 import { UpdateStatusLine } from "@/components/settings/about/update-status-line";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { thisDevice } from "@/features/general/lib/platform-words";
+import { thisDevice } from "@/lib/os";
 
 const SOURCE_URL = "https://github.com/damien-schneider/echo";
 const SPONSOR_URL = "https://github.com/sponsors/damien-schneider";
@@ -96,12 +96,8 @@ export const AboutDialog = ({ trigger }: { trigger: ReactElement }) => {
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger render={trigger} />
-      <DialogContent className="w-[440px] max-w-[calc(100vw-2rem)]">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 rounded-[inherit] bg-[radial-gradient(62%_42%_at_42%_-2%,var(--e-haze-1),transparent)] bg-e-bg-deep"
-        />
-        <div className="flex flex-col items-center gap-3.5 px-7 pt-10 pb-6.5">
+      <DialogContent className="w-[440px] max-w-[calc(100vw-2rem)] [--cui-popup-background:var(--e-bg-deep)]">
+        <div className="flex flex-col items-center gap-3.5 bg-[radial-gradient(62%_70%_at_42%_-4%,var(--e-haze-1),transparent)] px-7 pt-10 pb-6.5">
           <DialogTitle className="sr-only">About Echo</DialogTitle>
           <EchoLogo
             aria-hidden="true"

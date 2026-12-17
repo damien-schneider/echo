@@ -8,7 +8,6 @@ import { openSettingsPage } from "@e2e/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
 const MINUTE_MS = 60_000;
-const PAST_RAIL_ITEM = /^Past/;
 const DESIGN_REVIEW_ENTRY = /^Design review: island v2/;
 const YOUR_LINE = /^You · 0:21/i;
 const CALL_LINE = /^Speaker 1 · 0:12/i;
@@ -91,16 +90,7 @@ const seedMeetings = (page: Page) =>
     };
   });
 
-const openPast = async (page: Page) => {
-  await page
-    .getByRole("tablist", { name: "Sections" })
-    .getByRole("tab", { name: "Meetings", exact: true })
-    .click();
-  await page
-    .getByRole("navigation", { name: "Meetings pages" })
-    .getByRole("button", { name: PAST_RAIL_ITEM })
-    .click();
-};
+const openPast = (page: Page) => openSettingsPage(page, "Meetings", "Past");
 
 test("past meetings are grouped by day, each offering what it still needs", async ({
   page,

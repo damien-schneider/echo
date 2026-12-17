@@ -3,7 +3,7 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { useState } from "react";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { cleanCustomWord } from "@/features/dictate/fix-words/custom-word";
+import { customWordToAdd } from "@/features/dictate/fix-words/custom-word";
 import { MonoLabel } from "@/features/settings/mono-label";
 import {
   useIsSettingUpdating,
@@ -17,7 +17,8 @@ export const CustomWords = () => {
   const updating = useIsSettingUpdating("custom_words");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const [draft, setDraft] = useState("");
-  const candidate = cleanCustomWord(draft, customWords);
+  const check = customWordToAdd(draft, customWords);
+  const candidate = "word" in check ? check.word : null;
   const addWord = () => {
     if (candidate) {
       updateSetting("custom_words", [...customWords, candidate]);
@@ -32,11 +33,10 @@ export const CustomWords = () => {
   return (
     <section aria-label="Your words" className="flex flex-col gap-3.5">
       <MonoLabel className="px-6">{`Your words · ${customWords.length}`}</MonoLabel>
-      {/* margins pull the text to 24px and the button 5px from the edge */}
-      <InputGroup className="h-[46px] [--cui-field-radius:23px]">
+      <InputGroup className="[--cui-field-height:46px] [--cui-field-padding-inline:4px] [--cui-field-radius:23px]">
         <Input
           aria-label="Add a word"
-          className="ml-2.5"
+          className="ml-[19px]"
           disabled={updating}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -48,7 +48,7 @@ export const CustomWords = () => {
           placeholder="Add a name or term"
           value={draft}
         />
-        <InputGroupAddon className="-mr-[9px]">
+        <InputGroupAddon>
           <Button
             aria-label="Add word"
             disabled={!candidate || updating}
@@ -67,7 +67,7 @@ export const CustomWords = () => {
             <li key={word}>
               <Button
                 aria-label={`Remove ${word}`}
-                className="group relative"
+                className="group relative [--cui-button-font-weight:400]"
                 disabled={updating}
                 onClick={() => removeWord(word)}
                 size="sm"

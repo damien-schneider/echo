@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { withKeyIds } from "@/features/shortcuts/shortcut-keys";
 import { cn } from "@/lib/utils";
 
 const SIZE_CLASSES = {
@@ -6,6 +7,8 @@ const SIZE_CLASSES = {
   md: "h-6 min-w-6 rounded-[6px] px-2 text-[12px]",
   lg: "h-[34px] min-w-[34px] rounded-[10px] px-[11px] text-[13px]",
 } as const;
+
+const COMBO_GAPS = { sm: "gap-[3px]", md: "gap-1", lg: "gap-1.5" } as const;
 
 const STATE_CLASSES = {
   idle: "border border-e-edge bg-linear-to-b from-e-surface-top to-e-surface-hi font-medium text-e-fg-1 shadow-(--e-key-shadow)",
@@ -61,15 +64,11 @@ export function KeyCombo({
 }: KeyComboProps) {
   return (
     <kbd
-      className={cn(
-        "inline-flex items-center",
-        size === "lg" ? "gap-2" : "gap-[3px]",
-        className
-      )}
+      className={cn("inline-flex items-center", COMBO_GAPS[size], className)}
     >
-      {keys.map((key) => (
-        <KeyCap key={key} size={size} state={state}>
-          {key}
+      {withKeyIds(keys).map(({ id, label }) => (
+        <KeyCap key={id} size={size} state={state}>
+          {label}
         </KeyCap>
       ))}
     </kbd>

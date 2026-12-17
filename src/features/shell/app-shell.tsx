@@ -1,13 +1,12 @@
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
 import type { ComponentType } from "react";
-import { AccessibilityPermissions } from "@/components/accessibility-permissions";
-import { MicrophonePermissions } from "@/components/microphone-permissions";
 import { DictateTab } from "@/features/dictate/dictate-tab";
 import { GeneralTab } from "@/features/general/general-tab";
 import { HistoryTab } from "@/features/history/history-tab";
 import { MeetingsTab } from "@/features/meetings/meetings-tab";
 import type { TabId } from "@/features/navigation/navigation";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { PermissionBanners } from "@/features/permissions/permission-banners";
 import { RailColumn } from "@/features/rail/rail-column";
 import { SelectionTab } from "@/features/selection/selection-tab";
 import { TitleBar } from "@/features/shell/title-bar";
@@ -35,8 +34,7 @@ export function AppShell() {
           viewportClassName="pb-10"
         >
           <main className="flex flex-col gap-4">
-            <AccessibilityPermissions />
-            <MicrophonePermissions />
+            <PermissionBanners />
             <ActiveTab />
           </main>
         </ScrollArea>

@@ -11,10 +11,7 @@ const SOUNDS_GOOD = /Sounds good/;
 const CAPTURE_FROM_SAFARI = /Sortformer.*Safari/;
 const TYPED_IN_NOTES = /Q1: custom prompts.*Notes/;
 const TYPED_TEXT = /Q1: custom prompts/;
-const ALL_RAIL_ITEM = /^All/;
 const ALL_COUNTS_FOUR = /All\s*4/;
-const TYPED_RAIL_ITEM = /^Typed/;
-const FILES_RAIL_ITEM = /^Files/;
 
 const secondsAgo = (seconds: number) => Math.floor(Date.now() / 1000) - seconds;
 
@@ -86,10 +83,10 @@ test("All merges dictations, typed text and captures, newest first, grouped by d
   ]);
   await expect(page.getByText("Ship the build.")).toBeVisible();
   await expect(
-    rail(page).getByRole("button", { name: ALL_RAIL_ITEM })
+    rail(page).getByRole("button", { name: "All", exact: true })
   ).toHaveText(ALL_COUNTS_FOUR);
 
-  await rail(page).getByRole("button", { name: TYPED_RAIL_ITEM }).click();
+  await rail(page).getByRole("button", { name: "Typed", exact: true }).click();
   await expect(today.getByRole("listitem")).toHaveText([TYPED_TEXT]);
 });
 
@@ -126,7 +123,7 @@ test("an empty history offers to transcribe a file", async ({ page }) => {
     page.getByText("Drop audio or video to transcribe")
   ).toBeVisible();
   await expect(
-    rail(page).getByRole("button", { name: FILES_RAIL_ITEM })
+    rail(page).getByRole("button", { name: "Files", exact: true })
   ).toHaveAttribute("aria-current", "page");
 });
 

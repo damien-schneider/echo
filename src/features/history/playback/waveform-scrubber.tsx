@@ -1,8 +1,8 @@
 import type { KeyboardEvent, PointerEvent } from "react";
-import { playbackTime } from "@/features/history/feed/history-time";
 import { usePlaybackStore } from "@/features/history/playback/playback-store";
-import { WAVEFORM_BARS } from "@/features/history/playback/waveform-peaks";
 import { cn } from "@/lib/utils";
+import { formatClock } from "@/lib/utils/time-format";
+import { WAVEFORM_BARS } from "@/lib/utils/waveform-peaks";
 
 const HEIGHT = 30;
 const BAR_ROOM = HEIGHT - 6;
@@ -88,7 +88,7 @@ export function WaveformScrubber() {
         aria-valuemax={Math.round(duration)}
         aria-valuemin={0}
         aria-valuenow={Math.round(position)}
-        aria-valuetext={`${playbackTime(position)} of ${playbackTime(duration)}`}
+        aria-valuetext={`${formatClock(position)} of ${formatClock(duration)}`}
         className="h-[30px] min-w-0 flex-1 cursor-pointer touch-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-e-edge-strong"
         onKeyDown={onKeyDown}
         onPointerDown={(event) => {
@@ -106,7 +106,7 @@ export function WaveformScrubber() {
         <WaveformBars levels={levels} progress={progress} />
       </div>
       <span className="font-mono text-[11px] text-e-fg-3 tabular-nums">
-        {playbackTime(duration)}
+        {formatClock(duration)}
       </span>
     </div>
   );

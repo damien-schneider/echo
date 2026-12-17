@@ -35,6 +35,7 @@ export function RailItem({ label, badge, isActive, onSelect }: RailItemProps) {
       <span className="min-w-0 flex-1 truncate text-left">{label}</span>
       {badge?.count === undefined ? null : (
         <span
+          aria-hidden="true"
           className={cn(
             "type-mono text-[11px]",
             isActive ? "text-e-fg-2" : "text-e-fg-3"

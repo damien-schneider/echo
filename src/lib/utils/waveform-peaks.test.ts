@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { waveformPeaks } from "@/features/history/playback/waveform-peaks";
+import { waveformPeaks } from "@/lib/utils/waveform-peaks";
 
 describe("waveform peaks", () => {
   it("takes the loudest sample of each slice, scaled to the loudest bar", () => {
@@ -12,7 +12,7 @@ describe("waveform peaks", () => {
     expect(waveformPeaks(new Float32Array([0.5, 1]), 4)).toHaveLength(4);
   });
 
-  it("leaves silence flat", () => {
+  it("leaves silence flat instead of dividing by zero", () => {
     expect(waveformPeaks(new Float32Array(16), 4)).toEqual([0, 0, 0, 0]);
   });
 });

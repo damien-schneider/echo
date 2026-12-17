@@ -94,8 +94,6 @@ export const feedFor = (
   return entries.sort((a, b) => b.timestamp - a.timestamp);
 };
 
-export const filterKinds = (filter: FeedFilter) => KINDS_BY_FILTER[filter];
-
 export const feedCounts = (sources: FeedSources) => ({
   all:
     sources.dictations.length + sources.typed.length + sources.captures.length,

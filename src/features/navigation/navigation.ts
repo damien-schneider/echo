@@ -13,6 +13,7 @@ interface TabConfig {
   label: string;
   pages: readonly SubPageConfig[];
   showsStageTrack: boolean;
+  /** {shortcut} and {device} become the Dictate keys and "this Mac". */
   subtitle: string;
 }
 
@@ -76,7 +77,7 @@ export const TABS = {
       },
     ],
     showsStageTrack: true,
-    subtitle: "What happens between ⌥ Space and your text.",
+    subtitle: "What happens between {shortcut} and your text.",
   },
   selection: {
     glyph: "wand",
@@ -164,7 +165,7 @@ export const TABS = {
       },
     ],
     showsStageTrack: false,
-    subtitle: "Everything you dictated, typed or captured, kept on this Mac.",
+    subtitle: "Everything you dictated, typed or captured, kept on {device}.",
   },
   meetings: {
     glyph: "people",

@@ -30,7 +30,6 @@ const failingActions: [string, () => Promise<boolean>][] = [
   ["retranscribe", () => actions.retranscribeEntry(1)],
   ["delete", () => actions.deleteHistoryEntry(1)],
   ["star toggle", () => actions.toggleSaved(1)],
-  ["recordings folder open", () => actions.openRecordingsFolder()],
   ["keyboard input delete", () => actions.deleteInputEntry(1)],
   ["keyboard inputs clear", () => actions.clearInputEntries()],
   ["capture delete", () => actions.deleteCapture(1)],

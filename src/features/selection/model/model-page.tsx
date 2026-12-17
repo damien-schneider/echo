@@ -3,7 +3,7 @@ import { usePolishCatalog } from "@/components/settings/models/use-polish-catalo
 import { polishCatalogRows } from "@/features/polish/polish-model-rows";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { ModelFacts } from "@/features/selection/model/model-facts";
-import { ModelOption } from "@/features/selection/model/model-option";
+import { PolishModelOption } from "@/features/selection/model/model-option";
 import { WhereItRuns } from "@/features/selection/model/where-it-runs";
 
 const RewritingModels = () => {
@@ -41,7 +41,7 @@ const RewritingModels = () => {
     <section aria-label="Rewriting models" className="flex flex-col gap-7">
       <div className="flex flex-col gap-5">
         {rows.map((row) => (
-          <ModelOption
+          <PolishModelOption
             {...row}
             key={row.model.id}
             onRepair={() => run("repair_polish_model", row.model.id)}

@@ -1,9 +1,10 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { MouseEvent, ReactNode } from "react";
+import type { MouseEvent } from "react";
 import type {
   LanguageSupport,
   PolishCatalogModel,
 } from "@/components/settings/models/use-polish-catalog";
+import { type Fact, FactList } from "@/features/settings/fact-list";
 import { formatModelSize } from "@/lib/utils/format";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
@@ -67,28 +68,16 @@ interface ModelFactsProps {
 
 /** Footprint and abilities of the model in use. */
 export function ModelFacts({ model, models }: ModelFactsProps) {
-  const facts: { key: string; value: ReactNode }[] = [
-    { key: "On disk", value: formatModelSize(model.download_size_mb) },
+  const facts: Fact[] = [
+    { name: "On disk", value: formatModelSize(model.download_size_mb) },
     {
-      key: "In memory",
+      name: "In memory",
       value: model.memory_mb
         ? `${formatModelSize(model.memory_mb)} while it runs`
         : "Not measured",
     },
-    { key: "Languages", value: <LanguagesFact support={model.languages} /> },
-    { key: "Voice commands", value: voiceCommandsFact(model, models) },
+    { name: "Languages", value: <LanguagesFact support={model.languages} /> },
+    { name: "Voice commands", value: voiceCommandsFact(model, models) },
   ];
-  return (
-    <dl
-      aria-label={`${model.name} facts`}
-      className="flex flex-wrap gap-x-10 gap-y-4 px-6"
-    >
-      {facts.map(({ key, value }) => (
-        <div className="flex flex-col gap-1" key={key}>
-          <dt className="type-caption text-e-fg-3">{key}</dt>
-          <dd className="font-medium text-[13px] text-e-fg-1">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <FactList facts={facts} label={`${model.name} facts`} />;
 }

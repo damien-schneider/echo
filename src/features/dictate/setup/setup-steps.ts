@@ -1,3 +1,8 @@
+import {
+  needsGrant,
+  type PermissionState,
+} from "@/features/permissions/permission-lifecycle";
+
 export type SetupStepId = "microphone" | "model" | "accessibility";
 
 /** "missing" only when the system says so; unknown never blocks dictation. */
@@ -9,6 +14,14 @@ export const missingSetupSteps = (
   (["microphone", "model", "accessibility"] as const).filter(
     (step) => readiness[step] === "missing"
   );
+
+/** Failed checks and requests are "unknown": the shell banner reports those. */
+export const permissionReadiness = (state: PermissionState): Readiness => {
+  if (state === "granted") {
+    return "ready";
+  }
+  return needsGrant(state) ? "missing" : "unknown";
+};
 
 const SECONDS_PER_MINUTE = 60;
 

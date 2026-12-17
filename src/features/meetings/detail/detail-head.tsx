@@ -2,9 +2,7 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { ExportMenu } from "@/features/meetings/detail/export-menu";
 import {
-  dayLabel,
   formatLength,
-  formatTimeOfDay,
   meetingDate,
 } from "@/features/meetings/lib/meeting-format";
 import {
@@ -14,13 +12,14 @@ import {
 } from "@/features/meetings/past/entry-status";
 import { useTranscribeMeeting } from "@/features/meetings/shared/use-transcribe-meeting";
 import type { Meeting } from "@/lib/types";
+import { clockTime, dayLabel } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const metaLine = (meeting: Meeting, speakers: number) => {
   const date = meetingDate(meeting);
   return [
     dayLabel(date, new Date()),
-    formatTimeOfDay(date),
+    clockTime(date),
     formatLength(meeting.duration_ms),
     speakers > 0
       ? `${speakers} ${speakers === 1 ? "speaker" : "speakers"}`

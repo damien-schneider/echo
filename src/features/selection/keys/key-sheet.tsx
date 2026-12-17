@@ -4,16 +4,15 @@ import type { ReactNode } from "react";
 import { DoubleShiftCaptureSetting } from "@/components/settings/captures/double-shift-capture-setting";
 import { SurfacePromptPicker } from "@/components/settings/prompts/surface-prompt-picker";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { useShortcutEditor } from "@/features/dictate/record/use-shortcut-editor";
 import {
-  bindingKeyLabels,
   SELECTION_KEY_IDS,
   SELECTION_KEYS,
   type SelectionKeyId,
-  withKeyIds,
 } from "@/features/selection/keys/selection-keys";
 import type { SelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
-import { KeyCap } from "@/features/settings/key-cap";
+import { KeyCap, KeyCombo } from "@/features/settings/key-cap";
+import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
+import { useShortcutEditor } from "@/features/shortcuts/use-shortcut-editor";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -40,7 +39,7 @@ const shownKeys = (
   }
   return editor.recordedKeys.length === 0
     ? ["…"]
-    : bindingKeyLabels(
+    : shortcutKeyLabels(
         editor.recordedKeys.join("+"),
         getNormalizedOsPlatform()
       );
@@ -52,21 +51,14 @@ const KeyCaps = ({
 }: {
   isSelected: boolean;
   keys: readonly string[];
-}) => (
-  <span className="flex gap-1.5">
-    {keys.length === 0 ? (
-      <KeyCap size="lg" state="ghost">
-        —
-      </KeyCap>
-    ) : (
-      withKeyIds(keys).map(({ id, label }) => (
-        <KeyCap key={id} size="lg" state={isSelected ? "lit" : "ghost"}>
-          {label}
-        </KeyCap>
-      ))
-    )}
-  </span>
-);
+}) =>
+  keys.length === 0 ? (
+    <KeyCap size="lg" state="ghost">
+      —
+    </KeyCap>
+  ) : (
+    <KeyCombo keys={keys} size="lg" state={isSelected ? "lit" : "ghost"} />
+  );
 
 const KeySelector = (props: KeySelectorProps) => (
   <fieldset

@@ -6,15 +6,15 @@ import {
 } from "@ctrl-ui/react/ui/tooltip";
 import type { DotGlyphName } from "@/components/ui/dot-glyphs";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { DotProgress } from "@/components/ui/dot-progress";
 import { copyText } from "@/features/history/feed/history-actions";
-import { clockTime } from "@/features/history/feed/history-time";
-import { DotProgress } from "@/features/history/files/dot-progress";
 import {
   type JobTone,
   jobPercent,
   jobStatusLine,
 } from "@/features/history/files/file-job-copy";
 import { cn } from "@/lib/utils";
+import { clockTime } from "@/lib/utils/time-format";
 import {
   type FileTranscriptionItem,
   useFileTranscriptionStore,
@@ -105,7 +105,7 @@ export function FileJobRow({ item }: { item: FileTranscriptionItem }) {
           <DotProgress
             className="mt-1"
             label={`Transcribing ${item.fileName}`}
-            value={item.progress < 0 ? null : item.progress}
+            value={item.progress < 0 ? null : item.progress * 100}
           />
         ) : null}
       </div>

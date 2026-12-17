@@ -1,4 +1,8 @@
-import { invokedCommandPayloads, test } from "@e2e/fixtures";
+import {
+  invokedCommandPayloads,
+  setAccessibilityPermission,
+  test,
+} from "@e2e/fixtures";
 import { openSettingsPage } from "@e2e/settings-navigation";
 import { expect } from "@playwright/test";
 
@@ -71,6 +75,21 @@ test("typed text skips the apps you pick", async ({ page }) => {
 
   await page.getByRole("button", { name: "Stop skipping 1Password" }).click();
   await expect(skipped).not.toContainText("1Password");
+});
+
+test("typed text shows the same Accessibility state as the banner", async ({
+  page,
+}) => {
+  await openSettingsPage(page, "General", "Privacy");
+  await expect(page.getByText("Allowed", { exact: true })).toBeVisible();
+
+  await setAccessibilityPermission(page, false);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  await expect(
+    page.getByText("Accessibility access is not active for this build")
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Allow" })).toBeVisible();
 });
 
 test("history size steps through the allowed sizes", async ({ page }) => {

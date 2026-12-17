@@ -1,7 +1,7 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { useSummaryModelName } from "@/features/meetings/settings/use-summary-model-name";
-import { thisDevice } from "@/features/meetings/shared/this-device";
 import { SettingRow } from "@/features/settings/setting-row";
+import { thisDevice } from "@/lib/os";
 import {
   useIsSettingUpdating,
   useSetting,
@@ -14,7 +14,7 @@ export const CallAudioRow = () => {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <SettingRow
-      description="What your Mac plays, like the other side of a Zoom call. Those voices become Speaker 1, Speaker 2."
+      description={`What ${thisDevice()} plays, like the other side of a Zoom call. Those voices become Speaker 1, Speaker 2.`}
       title="Call audio"
     >
       <Switch

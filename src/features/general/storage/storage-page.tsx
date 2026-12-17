@@ -1,5 +1,4 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { thisDevice } from "@/features/general/lib/platform-words";
 import { StorageBar } from "@/features/general/storage/storage-bar";
 import {
   splitSize,
@@ -8,6 +7,7 @@ import {
 import { StorageModelRow } from "@/features/general/storage/storage-model-row";
 import { useStorageEntries } from "@/features/general/storage/use-storage-entries";
 import { StatFigure } from "@/features/settings/stat-figure";
+import { thisDevice } from "@/lib/os";
 
 const StorageNotice = ({
   children,

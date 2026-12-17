@@ -1,9 +1,9 @@
 import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
 import {
-  bindingKeyLabels,
   SAVE_KEY_LABELS,
   type SelectionKeyId,
 } from "@/features/selection/keys/selection-keys";
+import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import type { ShortcutBinding } from "@/lib/types";
 import { useSetting } from "@/stores/settings-store";
@@ -32,7 +32,7 @@ export const useSelectionKeyFacts = (): Record<
     const binding = bindings?.[id];
     return {
       binding,
-      keys: binding ? bindingKeyLabels(binding.current_binding, platform) : [],
+      keys: binding ? shortcutKeyLabels(binding.current_binding, platform) : [],
     };
   };
   return {

@@ -1,8 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
 import {
-  dayLabel,
-  formatTimeOfDay,
   meetingDate,
   wholeMinutes,
 } from "@/features/meetings/lib/meeting-format";
@@ -10,6 +8,7 @@ import { openMeeting } from "@/features/meetings/shared/open-meeting";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { Meeting } from "@/lib/types";
+import { clockTime, dayLabel } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const PREVIEW_COUNT = 3;
@@ -29,7 +28,7 @@ const PreviewRow = ({ meeting }: { meeting: Meeting }) => {
             {meeting.title}
           </span>
           <span className="text-[12px] text-e-fg-3">
-            {dayLabel(date, new Date())} · {formatTimeOfDay(date)}
+            {dayLabel(date, new Date())} · {clockTime(date)}
           </span>
         </span>
         <span className="flex w-16 items-end justify-end gap-1">

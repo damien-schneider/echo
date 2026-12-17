@@ -1,6 +1,6 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { trayName } from "@/features/general/lib/platform-words";
 import { SettingRow } from "@/features/settings/setting-row";
+import { trayName } from "@/lib/os";
 import {
   useIsSettingUpdating,
   useSetting,

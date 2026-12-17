@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { formatClock } from "@/features/dictate/last-dictation/recording-peaks";
 import { RecordingWaveform } from "@/features/dictate/last-dictation/recording-waveform";
 import {
   type LastDictation,
@@ -11,6 +10,7 @@ import {
   useRecordingPeaks,
 } from "@/features/dictate/last-dictation/use-last-dictation";
 import { errorMessage } from "@/lib/utils";
+import { formatClock } from "@/lib/utils/time-format";
 
 const startRecording = async () => {
   try {

@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { DotProgress } from "@/components/ui/dot-progress";
 import { batchStep, recordedSources } from "@/features/meetings/lib/batch-step";
-import { DottedProgress } from "@/features/meetings/shared/dotted-progress";
 import { MonoLabel } from "@/features/settings/mono-label";
 import type { Meeting, MeetingStatus } from "@/lib/types";
 import { useMeetingStore } from "@/stores/meeting-store";
@@ -95,7 +95,7 @@ export const BatchProgressLine = ({ meeting }: { meeting: Meeting }) => {
         </p>
         {count ? <MonoLabel tone="faint">{count}</MonoLabel> : null}
       </div>
-      <DottedProgress
+      <DotProgress
         label={`${meeting.title} transcription`}
         value={step?.percent ?? null}
       />

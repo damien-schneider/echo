@@ -1,14 +1,14 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { formatClock } from "@/features/meetings/lib/meeting-format";
 import { speakerNamer } from "@/features/meetings/lib/speakers";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { MeetingSegment } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { formatClock } from "@/lib/utils/time-format";
 
 const lineKey = (speaker: string, startMs: number) =>
-  `${speaker} · ${formatClock(startMs)}`;
+  `${speaker} · ${formatClock(startMs / 1000)}`;
 
 interface TranscriptLineProps {
   active: boolean;

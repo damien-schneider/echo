@@ -2,7 +2,7 @@ import { InfoList, InfoRow, RowTag } from "@/features/selection/info-list";
 import { useSelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
 import { KeyCombo } from "@/features/settings/key-cap";
 import { SettingsSection } from "@/features/settings/settings-section";
-import { getNormalizedOsPlatform } from "@/lib/os";
+import { getNormalizedOsPlatform, thisDevice } from "@/lib/os";
 
 // Linux has no focus probe, so voice commands never run there.
 const voiceCommandsAreAvailable = getNormalizedOsPlatform() !== "linux";
@@ -15,7 +15,7 @@ export function WhereItRuns() {
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
-        description="Every feature below runs on this computer with the model in use."
+        description={`Every feature below runs on ${thisDevice()} with the model in use.`}
         title="Where it runs"
       />
       <InfoList label="Features that use the model">

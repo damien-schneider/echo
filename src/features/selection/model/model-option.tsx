@@ -1,13 +1,13 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { ModelOption } from "@/components/model-selector/model-option";
 import type { PolishCatalogModel } from "@/components/settings/models/use-polish-catalog";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { DotProgress } from "@/components/ui/dot-progress";
 import {
   type PolishModelRowInput,
   polishModelRowState,
 } from "@/features/polish/polish-model-rows";
-import { DotProgress } from "@/features/selection/dot-progress";
 import { languagesShort } from "@/features/selection/model/model-facts";
-import { cn } from "@/lib/utils";
 import { formatModelSize } from "@/lib/utils/format";
 
 interface ModelOptionProps extends PolishModelRowInput {
@@ -69,48 +69,34 @@ const OptionAction = ({
 };
 
 /** One rewriting model: name, footprint, what it is doing, and its one action. */
-export function ModelOption(props: ModelOptionProps) {
+export function PolishModelOption(props: ModelOptionProps) {
   const { model } = props;
   const row = polishModelRowState(props);
   return (
-    <article aria-label={model.name} className="flex flex-col gap-1.5 px-6">
-      <div className="flex items-center justify-between gap-3 font-mono text-[10.5px] uppercase">
-        <h3
-          className={cn(
-            "tracking-[1px]",
-            row.isInUse ? "text-e-fg-1" : "text-e-fg-2"
-          )}
-        >
-          {row.isInUse ? `${model.name} · In use` : model.name}
-        </h3>
-        <span className="text-e-fg-3">{specText(model, row)}</span>
-      </div>
-      <div className="flex min-h-9 items-center gap-3">
-        <p
-          className={cn(
-            "flex-1 leading-normal",
-            row.isInUse && !row.status
-              ? "type-body-lg text-e-fg-1"
-              : "text-[14px] text-e-fg-2",
-            row.status?.tone === "error" && "text-e-rec-text"
-          )}
-          role={row.status ? "status" : undefined}
-        >
-          {row.status?.message ?? model.description}
-        </p>
+    <ModelOption
+      action={
         <OptionAction
           isBusy={props.isBusy}
           onRepair={props.onRepair}
           onSelect={props.onSelect}
           row={row}
         />
-      </div>
-      {row.download || row.isVerifying ? (
-        <DotProgress
-          label={`${model.name} ${row.download ? "download" : "verification"}`}
-          percentage={row.download?.percentage}
-        />
-      ) : null}
-    </article>
+      }
+      inUse={row.isInUse}
+      label={row.isInUse ? `${model.name} · In use` : model.name}
+      name={model.name}
+      progress={
+        row.download || row.isVerifying ? (
+          <DotProgress
+            label={`${model.name} ${row.download ? "download" : "verification"}`}
+            value={row.download?.percentage ?? null}
+          />
+        ) : null
+      }
+      spec={specText(model, row)}
+      tone={row.status && (row.status.tone === "error" ? "error" : "status")}
+    >
+      {row.status?.message ?? model.description}
+    </ModelOption>
   );
 }

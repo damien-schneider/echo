@@ -1,4 +1,5 @@
 import { setAccessibilityPermission, test } from "@e2e/fixtures";
+import { openSettingsPage } from "@e2e/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
 const permissionTitle = "Accessibility access is not active for this build";
@@ -7,8 +8,14 @@ const permissionCheckCommand =
 const permissionRequestCommand =
   "plugin:macos-permissions|request_accessibility_permission";
 
+// Dictate › Record walks through missing permissions itself, so the banner is checked on General.
+const openEcho = async (page: Page, query = "") => {
+  await page.goto(`/${query}`);
+  await openSettingsPage(page, "General", "Island");
+};
+
 const showDeniedPermissionCard = async (page: Page) => {
-  await page.goto("/");
+  await openEcho(page);
   await expect(page.getByText(permissionTitle)).toBeVisible();
 };
 
@@ -52,7 +59,7 @@ const expectRetryCard = async (page: Page, title: string) => {
 };
 
 test("accepts a valid permission result on initial mount", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await openEcho(page, "?accessibility=granted");
 
   await expect(page.getByText(permissionTitle)).toBeHidden();
 });
@@ -124,7 +131,7 @@ test("recovers when a verification check fails transiently", async ({
 test("shows denied state when the latest check reports revoked access", async ({
   page,
 }) => {
-  await page.goto("/?accessibility=granted");
+  await openEcho(page, "?accessibility=granted");
   await expect(page.getByText(permissionTitle)).toBeHidden();
   await setAccessibilityPermission(page, false);
 
@@ -136,7 +143,7 @@ test("shows denied state when the latest check reports revoked access", async ({
 test("ignores an older granted response after a newer denied response", async ({
   page,
 }) => {
-  await page.goto("/?accessibility=granted");
+  await openEcho(page, "?accessibility=granted");
   await expect(page.getByText(permissionTitle)).toBeHidden();
   await deferNextAccessibilityChecks(page, 2);
 
@@ -153,7 +160,7 @@ test("ignores an older granted response after a newer denied response", async ({
 });
 
 test("shows a retry state when checking access fails", async ({ page }) => {
-  await page.goto(`/?reject=${encodeURIComponent(permissionCheckCommand)}`);
+  await openEcho(page, `?reject=${encodeURIComponent(permissionCheckCommand)}`);
 
   await expectRetryCard(page, "Couldn’t check Accessibility access");
 });
@@ -161,7 +168,10 @@ test("shows a retry state when checking access fails", async ({ page }) => {
 test("shows an actionable error when access cannot be requested", async ({
   page,
 }) => {
-  await page.goto(`/?reject=${encodeURIComponent(permissionRequestCommand)}`);
+  await openEcho(
+    page,
+    `?reject=${encodeURIComponent(permissionRequestCommand)}`
+  );
   await expect(page.getByText(permissionTitle)).toBeVisible();
 
   await page
@@ -172,9 +182,25 @@ test("shows an actionable error when access cannot be requested", async ({
 });
 
 test("rejects a malformed native permission response", async ({ page }) => {
-  await page.goto("/?accessibility=invalid");
+  await openEcho(page, "?accessibility=invalid");
 
   await expect(
     page.getByText("Couldn’t check Accessibility access")
   ).toBeVisible();
+});
+
+test("Dictate's setup steps replace the banner for the access they ask for", async ({
+  page,
+}) => {
+  await page.goto("/?accessibility=denied");
+  await expect(
+    page.getByText("step before your first dictation")
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open System Settings" })
+  ).toBeVisible();
+  await expect(page.getByText(permissionTitle)).toBeHidden();
+
+  await openSettingsPage(page, "General", "Island");
+  await expect(page.getByText(permissionTitle)).toBeVisible();
 });

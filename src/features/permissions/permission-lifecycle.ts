@@ -1,12 +1,9 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import {
   type Dispatch,
   type RefObject,
   type SetStateAction,
   useEffect,
   useEffectEvent,
-  useRef,
-  useState,
 } from "react";
 import { z } from "zod";
 
@@ -22,7 +19,8 @@ export type PermissionState =
   | "request_error"
   | "requesting"
   | "verifying";
-interface PermissionCheckTracker {
+export type PermissionId = "accessibility" | "microphone";
+export interface PermissionCheckTracker {
   checksSinceRequest: number;
   failureCount: number;
   requestId: number;
@@ -37,10 +35,11 @@ export interface MacosPermission {
       title: string;
     }
   >;
+  id: PermissionId;
   label: string;
   request: () => Promise<unknown>;
 }
-interface PermissionSession {
+export interface PermissionSession {
   permission: MacosPermission;
   setState: Dispatch<SetStateAction<PermissionState>>;
   tracker: RefObject<PermissionCheckTracker>;
@@ -101,7 +100,8 @@ const checkPermission = async ({
     });
   }
 };
-const usePermissionRefresh = (
+/** Rechecks on mount, focus and visibility, and every 500ms while waiting for a grant. */
+export const usePermissionRefresh = (
   session: PermissionSession,
   state: PermissionState
 ) => {
@@ -131,7 +131,7 @@ const usePermissionRefresh = (
     return () => window.clearInterval(interval);
   }, [state]);
 };
-const requestPermission = async (session: PermissionSession) => {
+export const requestPermission = async (session: PermissionSession) => {
   const { permission, setState, tracker } = session;
   setState("requesting");
   tracker.current.checksSinceRequest = 0;
@@ -158,52 +158,7 @@ export const runPermissionAction = async (
     await requestPermission(session);
   }
 };
-const usePermissionLifecycle = (permission: MacosPermission) => {
-  const [state, setState] = useState<PermissionState>("checking");
-  const tracker = useRef<PermissionCheckTracker>({
-    checksSinceRequest: 0,
-    failureCount: 0,
-    requestId: 0,
-  });
-  const session = { permission, setState, tracker };
-  usePermissionRefresh(session, state);
-  const act = () => runPermissionAction(session, state);
-  return { act, state };
-};
-export const PermissionGate = ({
-  permission,
-}: {
-  permission: MacosPermission;
-}) => {
-  const { act, state } = usePermissionLifecycle(permission);
-  if (state === "granted") {
-    return null;
-  }
-  const copy = permission.copy[state];
-  const isBusy = state === "checking" || state === "requesting";
-  const isError = state === "check_error" || state === "request_error";
-  return (
-    <section
-      aria-live="polite"
-      className="mb-4 flex items-center justify-between gap-4 rounded-lg border border-border p-4"
-      role={isError ? "alert" : "status"}
-    >
-      <div className="min-w-0">
-        <p className="font-medium text-sm">{copy.title}</p>
-        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-          {copy.description}
-        </p>
-      </div>
-      <Button
-        disabled={isBusy}
-        onClick={act}
-        size="sm"
-        tone="primary"
-        type="button"
-        variant="solid"
-      >
-        {copy.button}
-      </Button>
-    </section>
-  );
-};
+
+/** Waiting on the person to grant access; failed checks and requests are errors, not this. */
+export const needsGrant = (state: PermissionState) =>
+  state === "denied" || state === "requesting" || state === "verifying";

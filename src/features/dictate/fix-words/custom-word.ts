@@ -1,13 +1,26 @@
 const MAX_WORD_LENGTH = 50;
 const UNSAFE_CHARACTERS = /[<>"'&]/g;
+const WHITESPACE = /\s/;
 
-/** A word Echo can learn: one token, no markup, not already listed; null otherwise. */
-export const cleanCustomWord = (raw: string, existing: readonly string[]) => {
-  const word = raw.trim().replace(UNSAFE_CHARACTERS, "");
-  const valid =
-    word.length > 0 &&
-    !word.includes(" ") &&
-    word.length <= MAX_WORD_LENGTH &&
-    !existing.includes(word);
-  return valid ? word : null;
+export type WordCheck = { word: string } | { problem: string };
+
+/** The custom word to save from what the person typed, or why it can't be saved. */
+export const customWordToAdd = (
+  input: string,
+  existing: readonly string[]
+): WordCheck => {
+  const word = input.trim().replace(UNSAFE_CHARACTERS, "");
+  if (!word) {
+    return { problem: "Type the word the way it should be spelled." };
+  }
+  if (WHITESPACE.test(word)) {
+    return { problem: "One word at a time, without spaces." };
+  }
+  if (word.length > MAX_WORD_LENGTH) {
+    return { problem: "That word is too long." };
+  }
+  if (existing.includes(word)) {
+    return { problem: `“${word}” is already in your words.` };
+  }
+  return { word };
 };

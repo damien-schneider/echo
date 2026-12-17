@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   missingSetupSteps,
+  permissionReadiness,
   timeLeftPhrase,
 } from "@/features/dictate/setup/setup-steps";
 
@@ -20,6 +21,17 @@ describe("setup before the first dictation", () => {
         model: "ready",
       })
     ).toEqual([]);
+  });
+});
+
+describe("permission readiness", () => {
+  it("is missing only while the person still has to grant access", () => {
+    expect(permissionReadiness("granted")).toBe("ready");
+    expect(permissionReadiness("denied")).toBe("missing");
+    expect(permissionReadiness("verifying")).toBe("missing");
+    expect(permissionReadiness("checking")).toBe("unknown");
+    expect(permissionReadiness("check_error")).toBe("unknown");
+    expect(permissionReadiness("request_error")).toBe("unknown");
   });
 });
 

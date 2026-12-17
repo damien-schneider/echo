@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { ConfirmButton } from "@/features/general/controls/confirm-button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { SettingRow } from "@/features/settings/setting-row";
 import { formatModelSize } from "@/lib/utils/format";
 

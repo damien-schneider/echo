@@ -3,7 +3,7 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { customWordToAdd } from "@/features/history/list/fix-word";
+import { customWordToAdd } from "@/features/dictate/fix-words/custom-word";
 import {
   useIsSettingUpdating,
   useSetting,

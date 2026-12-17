@@ -77,268 +77,274 @@
     var(--e-bg-deep);
 }
 
-[data-skin="echo"] :where([data-control-family="button"][data-control="true"]) {
-  --cui-button-radius: 9999px;
-  --cui-button-height: 36px;
-  --cui-button-padding-inline: 14px;
-  --cui-button-gap: 7px;
-  --cui-button-icon: 15px;
-  --cui-button-font-size: 14px;
-  --cui-button-font-weight: 500;
-  --cui-button-press-scale: 0.97;
-  letter-spacing: -0.1px;
-}
+/* Knobs live in ctrl-ui's components layer so Tailwind utilities (one-off [--cui-*] classes) win. */
+@layer components {
+  [data-skin="echo"]
+    :where([data-control-family="button"][data-control="true"]) {
+    --cui-button-radius: 9999px;
+    --cui-button-height: 36px;
+    --cui-button-padding-inline: 14px;
+    --cui-button-gap: 7px;
+    --cui-button-icon: 15px;
+    --cui-button-font-size: 14px;
+    --cui-button-font-weight: 500;
+    --cui-button-press-scale: 0.97;
+    letter-spacing: -0.1px;
+  }
 
-[data-skin="echo"] :where([data-control-family="button"][data-size="xs"]) {
-  --cui-button-height: 24px;
-  --cui-button-padding-inline: 9px;
-  --cui-button-gap: 5px;
-  --cui-button-icon: 12px;
-  --cui-button-font-size: 11.5px;
-}
+  [data-skin="echo"] :where([data-control-family="button"][data-size="xs"]) {
+    --cui-button-height: 24px;
+    --cui-button-padding-inline: 9px;
+    --cui-button-gap: 5px;
+    --cui-button-icon: 12px;
+    --cui-button-font-size: 11.5px;
+  }
 
-[data-skin="echo"] :where([data-control-family="button"][data-size="sm"]) {
-  --cui-button-height: 28px;
-  --cui-button-padding-inline: 11px;
-  --cui-button-gap: 6px;
-  --cui-button-icon: 13px;
-  --cui-button-font-size: 12.5px;
-}
+  [data-skin="echo"] :where([data-control-family="button"][data-size="sm"]) {
+    --cui-button-height: 28px;
+    --cui-button-padding-inline: 11px;
+    --cui-button-gap: 6px;
+    --cui-button-icon: 13px;
+    --cui-button-font-size: 12.5px;
+  }
 
-[data-skin="echo"] :where([data-control-family="button"][data-size="lg"]) {
-  --cui-button-height: 52px;
-  --cui-button-padding-inline: 22px;
-  --cui-button-gap: 9px;
-  --cui-button-icon: 18px;
-  --cui-button-font-size: 16px;
-}
+  [data-skin="echo"] :where([data-control-family="button"][data-size="lg"]) {
+    --cui-button-height: 52px;
+    --cui-button-padding-inline: 22px;
+    --cui-button-gap: 9px;
+    --cui-button-icon: 18px;
+    --cui-button-font-size: 16px;
+  }
 
-/* L Button tone="raised" */
-[data-skin="echo"]
-:where([data-control-family="button"][data-variant="surface"]) {
-  --cui-button-background: transparent;
-  --cui-button-background-image: var(--e-raised-fill);
-  --cui-button-foreground: var(--e-fg-1);
-  --cui-button-hover-background: var(--e-fill-1);
-  --cui-button-hover-foreground: var(--e-fg-1);
-  --cui-button-shadow: var(--e-raised-shadow);
-  --cui-button-active-background: var(--e-fill-2);
-  --cui-button-active-hover-background: var(--e-fill-2);
-}
+  /* L Button tone="raised" */
+  [data-skin="echo"]
+  :where([data-control-family="button"][data-variant="surface"]) {
+    --cui-button-background: transparent;
+    --cui-button-background-image: var(--e-raised-fill);
+    --cui-button-foreground: var(--e-fg-1);
+    --cui-button-hover-background: var(--e-fill-1);
+    --cui-button-hover-foreground: var(--e-fg-1);
+    --cui-button-shadow: var(--e-raised-shadow);
+    --cui-button-active-background: var(--e-fill-2);
+    --cui-button-active-hover-background: var(--e-fill-2);
+  }
 
-/* L Button tone="primary" */
-[data-skin="echo"]
-:where([data-control-family="button"][data-variant="solid"]) {
-  --cui-button-background: var(--e-lit-low);
-  --cui-button-background-image: var(--e-lit-fill);
-  --cui-button-foreground: var(--e-on-lit);
-  --cui-button-hover-background: var(--e-lit);
-  --cui-button-hover-background-image: none;
-  --cui-button-hover-foreground: var(--e-on-lit);
-  --cui-button-shadow: var(--e-lit-shadow);
-  --cui-button-font-weight: 600;
-}
+  /* L Button tone="primary" */
+  [data-skin="echo"]
+  :where([data-control-family="button"][data-variant="solid"]) {
+    --cui-button-background: var(--e-lit-low);
+    --cui-button-background-image: var(--e-lit-fill);
+    --cui-button-foreground: var(--e-on-lit);
+    --cui-button-hover-background: var(--e-lit);
+    --cui-button-hover-background-image: none;
+    --cui-button-hover-foreground: var(--e-on-lit);
+    --cui-button-shadow: var(--e-lit-shadow);
+    --cui-button-font-weight: 600;
+  }
 
-/* L Button tone="ghost" */
-[data-skin="echo"]
-:where(
-  [data-control-family="button"]:is(
-    [data-variant="ghost"],
-    [data-variant="quiet"]
-  )
-) {
-  --cui-button-foreground: var(--e-fg-2);
-  --cui-button-hover-background: var(--e-fill-1);
-  --cui-button-hover-foreground: var(--e-fg-1);
-  --cui-button-active-background: var(--e-fill-2);
-  --cui-button-active-foreground: var(--e-fg-1);
-}
-
-[data-skin="echo"]
+  /* L Button tone="ghost" */
+  [data-skin="echo"]
   :where(
-    [data-control-family="button"][data-tone="danger"]:not(
-      [data-variant="solid"]
+    [data-control-family="button"]:is(
+      [data-variant="ghost"],
+      [data-variant="quiet"]
     )
   ) {
-  --cui-button-foreground: var(--e-rec-text);
-  --cui-button-hover-foreground: var(--e-rec-text);
-}
+    --cui-button-foreground: var(--e-fg-2);
+    --cui-button-hover-background: var(--e-fill-1);
+    --cui-button-hover-foreground: var(--e-fg-1);
+    --cui-button-active-background: var(--e-fill-2);
+    --cui-button-active-foreground: var(--e-fg-1);
+  }
 
-[data-skin="echo"] :where([data-control-family="popup"][data-surface="modal"]) {
-  --dialog-inset: calc(var(--spacing) * 5);
-  --cui-popup-close-inset: var(--dialog-inset);
-  --cui-popup-radius: 26px;
-}
+  [data-skin="echo"]
+    :where(
+      [data-control-family="button"][data-tone="danger"]:not(
+        [data-variant="solid"]
+      )
+    ) {
+    --cui-button-foreground: var(--e-rec-text);
+    --cui-button-hover-foreground: var(--e-rec-text);
+  }
 
-[data-skin="echo"] :where([data-control-family="popup"]) {
-  --cui-popup-background: var(--e-surface-hi);
-  --cui-popup-border-color: var(--e-edge);
-  --cui-popup-shadow:
-    0 12px 40px var(--e-shadow-2), 0 2px 6px var(--e-shadow-1);
-  --cui-popup-item-highlight-background: var(--e-fill-2);
-  --cui-popup-item-font-size: 13.5px;
-}
+  [data-skin="echo"]
+    :where([data-control-family="popup"][data-surface="modal"]) {
+    --dialog-inset: calc(var(--spacing) * 5);
+    --cui-popup-close-inset: var(--dialog-inset);
+    --cui-popup-radius: 26px;
+  }
 
-[data-skin="echo"]
-  :where([data-control-family="collapsible"][data-slot="root"]) {
-  --cui-collapsible-trigger-hover-background: transparent;
-}
+  [data-skin="echo"] :where([data-control-family="popup"]) {
+    --cui-popup-background: var(--e-surface-hi);
+    --cui-popup-border-color: var(--e-edge);
+    --cui-popup-shadow:
+      0 12px 40px var(--e-shadow-2), 0 2px 6px var(--e-shadow-1);
+    --cui-popup-item-highlight-background: var(--e-fill-2);
+    --cui-popup-item-font-size: 13.5px;
+  }
 
-[data-skin="echo"]
-  :where([data-control-family="collapsible"][data-slot="trigger"]) {
-  transition: none;
-}
+  [data-skin="echo"]
+    :where([data-control-family="collapsible"][data-slot="root"]) {
+    --cui-collapsible-trigger-hover-background: transparent;
+  }
 
-/* Setting rows: no cards, no dividers, design paddings (row 13×4 inside a 4×20 list). */
-[data-skin="echo"]
-:where(
-  [data-control-family="field"][data-field-kind="field"][data-slot="group"][data-variant="card"]
-) {
-  --cui-field-group-background: transparent;
-  --cui-field-group-border-width: 0px;
-  --cui-field-group-radius: 0px;
-  --cui-field-group-padding-block: 13px;
-  --cui-field-group-padding-inline: 24px;
-  --cui-field-group-separator-color: transparent;
-  overflow: visible;
-}
+  [data-skin="echo"]
+    :where([data-control-family="collapsible"][data-slot="trigger"]) {
+    transition: none;
+  }
 
-[data-skin="echo"]
-  :where([data-control-family="field"][data-field-kind="field"]) {
-  --cui-field-label-font-size: 13.5px;
-  --cui-field-label-font-weight: 500;
-  --cui-field-description-font-size: 12px;
-}
+  /* Setting rows: no cards, no dividers, design paddings (row 13×4 inside a 4×20 list). */
+  [data-skin="echo"]
+  :where(
+    [data-control-family="field"][data-field-kind="field"][data-slot="group"][data-variant="card"]
+  ) {
+    --cui-field-group-background: transparent;
+    --cui-field-group-border-width: 0px;
+    --cui-field-group-radius: 0px;
+    --cui-field-group-padding-block: 13px;
+    --cui-field-group-padding-inline: 24px;
+    --cui-field-group-separator-color: transparent;
+    overflow: visible;
+  }
 
-/* L Search / text inputs: recessed pill */
-[data-skin="echo"] :where([data-control-family="field"][data-control="true"]) {
-  --cui-field-radius: 18px;
-  --cui-field-background: var(--e-fill-1);
-  --cui-field-hover-background: var(--e-fill-2);
-  --cui-field-border-color: transparent;
-  --cui-field-focus-border-color: var(--e-edge-strong);
-  --cui-field-shadow: var(--e-field-shadow);
-  --cui-field-height: 36px;
-  --cui-field-padding-inline: 14px;
-  --cui-field-font-size: 13.5px;
-}
+  [data-skin="echo"]
+    :where([data-control-family="field"][data-field-kind="field"]) {
+    --cui-field-label-font-size: 13.5px;
+    --cui-field-label-font-weight: 500;
+    --cui-field-description-font-size: 12px;
+  }
 
-/* L Select tone="raised" */
-[data-skin="echo"]
-:where(
-  [data-control-family="field"][data-field-kind="select"][data-slot="trigger"]
-) {
-  --cui-field-radius: 9999px;
-  --cui-field-background: var(--e-raised-hi);
-  --cui-field-hover-background: var(--e-fill-2);
-  --cui-field-shadow: var(--e-raised-shadow);
-  --cui-field-padding-inline: 14px;
-  --cui-field-font-weight: 500;
-}
+  /* L Search / text inputs: recessed pill */
+  [data-skin="echo"]
+  :where([data-control-family="field"][data-control="true"]) {
+    --cui-field-radius: 18px;
+    --cui-field-background: var(--e-fill-1);
+    --cui-field-hover-background: var(--e-fill-2);
+    --cui-field-border-color: transparent;
+    --cui-field-focus-border-color: var(--e-edge-strong);
+    --cui-field-shadow: var(--e-field-shadow);
+    --cui-field-height: 36px;
+    --cui-field-padding-inline: 14px;
+    --cui-field-font-size: 13.5px;
+  }
 
-[data-skin="echo"] :where([data-control-family="field"][data-size="sm"]) {
-  --cui-field-height: 28px;
-  --cui-field-padding-inline: 11px;
-  --cui-field-font-size: 12.5px;
-}
+  /* L Select tone="raised" */
+  [data-skin="echo"]
+  :where(
+    [data-control-family="field"][data-field-kind="select"][data-slot="trigger"]
+  ) {
+    --cui-field-radius: 9999px;
+    --cui-field-background: var(--e-raised-hi);
+    --cui-field-hover-background: var(--e-fill-2);
+    --cui-field-shadow: var(--e-raised-shadow);
+    --cui-field-padding-inline: 14px;
+    --cui-field-font-weight: 500;
+  }
 
-/* L Switch: 56×22 track, 34×26 knob overhanging the track by 2px. */
-[data-skin="echo"] :where([data-control-family="switch"][data-slot="root"]) {
-  --cui-switch-inline-size: 56px;
-  --cui-switch-height: 22px;
-  --cui-switch-padding: -2px;
-  --cui-switch-thumb-inline-size: 34px;
-  --cui-switch-thumb-press-inline-size: 38px;
-  --cui-switch-border-width: 0px;
-  --cui-switch-background: var(--e-fill-2);
-  --cui-switch-hover-background: var(--e-fill-3);
-  --cui-switch-press-background: var(--e-fill-3);
-  --cui-switch-shadow:
-    inset 0 1px 2px var(--e-inset-2), inset 0 -1px 0 #ffffff0f;
-  --cui-switch-checked-background: var(--e-lit-track);
-  --cui-switch-checked-hover-background: var(--e-lit-track-hi);
-  --cui-switch-checked-press-background: var(--e-lit-track-hi);
-  --cui-switch-thumb-background: var(--e-knob-off);
-  --cui-switch-thumb-shadow:
-    inset 0 1px 0 #ffffff66, inset 0 -1.5px 2px var(--e-inset-1),
-    0 1px 1px var(--e-shadow-3), 0 4px 10px var(--e-shadow-2);
-}
+  [data-skin="echo"] :where([data-control-family="field"][data-size="sm"]) {
+    --cui-field-height: 28px;
+    --cui-field-padding-inline: 11px;
+    --cui-field-font-size: 12.5px;
+  }
 
-[data-skin="echo"]
-  :where([data-control-family="switch"][data-slot="root"][data-checked]) {
-  --cui-switch-thumb-background: var(--e-knob);
-  --cui-switch-shadow:
-    inset 0 1px 2px var(--e-inset-1), 0 0 12px var(--e-glow-1);
-  --cui-switch-thumb-shadow:
-    inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-2),
-    0 4px 10px var(--e-shadow-2), 0 0 16px var(--e-glow-1);
-}
+  /* L Switch: 56×22 track, 34×26 knob overhanging the track by 2px. */
+  [data-skin="echo"] :where([data-control-family="switch"][data-slot="root"]) {
+    --cui-switch-inline-size: 56px;
+    --cui-switch-height: 22px;
+    --cui-switch-padding: -2px;
+    --cui-switch-thumb-inline-size: 34px;
+    --cui-switch-thumb-press-inline-size: 38px;
+    --cui-switch-border-width: 0px;
+    --cui-switch-background: var(--e-fill-2);
+    --cui-switch-hover-background: var(--e-fill-3);
+    --cui-switch-press-background: var(--e-fill-3);
+    --cui-switch-shadow:
+      inset 0 1px 2px var(--e-inset-2), inset 0 -1px 0 #ffffff0f;
+    --cui-switch-checked-background: var(--e-lit-track);
+    --cui-switch-checked-hover-background: var(--e-lit-track-hi);
+    --cui-switch-checked-press-background: var(--e-lit-track-hi);
+    --cui-switch-thumb-background: var(--e-knob-off);
+    --cui-switch-thumb-shadow:
+      inset 0 1px 0 #ffffff66, inset 0 -1.5px 2px var(--e-inset-1),
+      0 1px 1px var(--e-shadow-3), 0 4px 10px var(--e-shadow-2);
+  }
 
-[data-skin="echo"] :where([data-control-family="switch"][data-slot="thumb"]) {
-  margin: -2px;
-}
+  [data-skin="echo"]
+    :where([data-control-family="switch"][data-slot="root"][data-checked]) {
+    --cui-switch-thumb-background: var(--e-knob);
+    --cui-switch-shadow:
+      inset 0 1px 2px var(--e-inset-1), 0 0 12px var(--e-glow-1);
+    --cui-switch-thumb-shadow:
+      inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-2),
+      0 4px 10px var(--e-shadow-2), 0 0 16px var(--e-glow-1);
+  }
 
-/* L Segmented: deep well, raised thumb. */
-[data-skin="echo"] :where([data-control-family="tabs"][data-slot="root"]) {
-  --cui-tabs-trigger-radius: 9999px;
-  --cui-tabs-list-padding: 4px;
-  --cui-tabs-list-background: var(--e-bg-deep);
-  --cui-tabs-list-shadow: var(--e-well-shadow);
-  --cui-tabs-indicator-background: var(--e-thumb);
-  --cui-tabs-indicator-background-image: var(--e-thumb-fill);
-  --cui-tabs-indicator-shadow: var(--e-thumb-shadow);
-  --cui-tabs-foreground: var(--e-fg-3);
-  --cui-tabs-hover-foreground: var(--e-fg-2);
-  --cui-tabs-active-foreground: var(--e-fg-1);
-  --cui-tabs-font-size: 13px;
-  --cui-tabs-font-weight: 500;
-  --cui-tabs-trigger-padding-inline: 14px;
-}
+  [data-skin="echo"] :where([data-control-family="switch"][data-slot="thumb"]) {
+    margin: -2px;
+  }
 
-[data-skin="echo"] :where([data-control-family="tabs"][data-slot="list"]) {
-  --cui-tabs-trigger-height: 28px;
-}
+  /* L Segmented: deep well, raised thumb. */
+  [data-skin="echo"] :where([data-control-family="tabs"][data-slot="root"]) {
+    --cui-tabs-trigger-radius: 9999px;
+    --cui-tabs-list-padding: 4px;
+    --cui-tabs-list-background: var(--e-bg-deep);
+    --cui-tabs-list-shadow: var(--e-well-shadow);
+    --cui-tabs-indicator-background: var(--e-thumb);
+    --cui-tabs-indicator-background-image: var(--e-thumb-fill);
+    --cui-tabs-indicator-shadow: var(--e-thumb-shadow);
+    --cui-tabs-foreground: var(--e-fg-3);
+    --cui-tabs-hover-foreground: var(--e-fg-2);
+    --cui-tabs-active-foreground: var(--e-fg-1);
+    --cui-tabs-font-size: 13px;
+    --cui-tabs-font-weight: 500;
+    --cui-tabs-trigger-padding-inline: 14px;
+  }
 
-[data-skin="echo"]
-  :where([data-control-family="tabs"][data-slot="list"][data-size="md"]) {
-  --cui-tabs-trigger-height: 36px;
-  --cui-tabs-font-size: 13.5px;
-  --cui-tabs-trigger-padding-inline: 16px;
-}
+  [data-skin="echo"] :where([data-control-family="tabs"][data-slot="list"]) {
+    --cui-tabs-trigger-height: 28px;
+  }
 
-/* L Key */
-[data-skin="echo"] :where([data-control-family="kbd"][data-slot="root"]) {
-  --cui-kbd-radius: 6px;
-  --cui-kbd-background: var(--e-surface-hi);
-  --cui-kbd-foreground: var(--e-fg-1);
-  --cui-kbd-border-color: var(--e-edge);
-  --cui-kbd-shadow: var(--e-key-shadow);
-  --cui-kbd-padding-inline: 6px;
-  --cui-kbd-font-size: 11px;
-}
+  [data-skin="echo"]
+    :where([data-control-family="tabs"][data-slot="list"][data-size="md"]) {
+    --cui-tabs-trigger-height: 36px;
+    --cui-tabs-font-size: 13.5px;
+    --cui-tabs-trigger-padding-inline: 16px;
+  }
 
-/* Volume track: lit fill on a recessed groove, knob like the switch. */
-[data-skin="echo"]
-:where(
-  [data-control-family="range"][data-range-kind="slider"][data-slot="root"]
-) {
-  --cui-range-track-size: 8px;
-  --cui-range-track-background: var(--e-fill-2);
-  --cui-range-track-dragging-background: var(--e-fill-2);
-  --cui-range-indicator-background: var(--e-lit-track);
-  --cui-range-indicator-dragging-background: var(--e-lit-track-hi);
-  --cui-range-thumb-radius: 10px;
-  --cui-range-thumb-inline-size: 32px;
-  --cui-range-thumb-block-size: 20px;
-  --cui-range-thumb-background: var(--e-knob);
-  --cui-range-thumb-border-color: transparent;
-  --cui-range-thumb-shadow:
-    inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-2),
-    0 4px 10px var(--e-shadow-2);
-}
+  /* L Key */
+  [data-skin="echo"] :where([data-control-family="kbd"][data-slot="root"]) {
+    --cui-kbd-radius: 6px;
+    --cui-kbd-background: var(--e-surface-hi);
+    --cui-kbd-foreground: var(--e-fg-1);
+    --cui-kbd-border-color: var(--e-edge);
+    --cui-kbd-shadow: var(--e-key-shadow);
+    --cui-kbd-padding-inline: 6px;
+    --cui-kbd-font-size: 11px;
+  }
 
-[data-skin="echo"] :where([data-control-family="scroll-area"]) {
-  --cui-scroll-area-thumb-background: var(--e-fill-3);
+  /* Volume track: lit fill on a recessed groove, knob like the switch. */
+  [data-skin="echo"]
+  :where(
+    [data-control-family="range"][data-range-kind="slider"][data-slot="root"]
+  ) {
+    --cui-range-track-size: 8px;
+    --cui-range-track-background: var(--e-fill-2);
+    --cui-range-track-dragging-background: var(--e-fill-2);
+    --cui-range-indicator-background: var(--e-lit-track);
+    --cui-range-indicator-dragging-background: var(--e-lit-track-hi);
+    --cui-range-thumb-radius: 10px;
+    --cui-range-thumb-inline-size: 32px;
+    --cui-range-thumb-block-size: 20px;
+    --cui-range-thumb-background: var(--e-knob);
+    --cui-range-thumb-border-color: transparent;
+    --cui-range-thumb-shadow:
+      inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-2),
+      0 4px 10px var(--e-shadow-2);
+  }
+
+  [data-skin="echo"] :where([data-control-family="scroll-area"]) {
+    --cui-scroll-area-thumb-background: var(--e-fill-3);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

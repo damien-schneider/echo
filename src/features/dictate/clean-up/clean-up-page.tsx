@@ -15,6 +15,7 @@ import {
   promptRefFromChoice,
 } from "@/features/prompts/prompt-surfaces";
 import { ExampleText } from "@/features/settings/example-text";
+import { thisDevice } from "@/lib/os";
 import {
   useIsSettingUpdating,
   useSetting,
@@ -33,7 +34,7 @@ const StyleOption = ({ style }: { style: CleanupStyle }) => (
   </Radio.Root>
 );
 
-/** Clean-up runs on the rewriting model; say so when it isn't on this computer yet. */
+/** Clean-up runs on the rewriting model; say so when it isn't downloaded yet. */
 const ModelNeeded = () => {
   const { status } = usePolishModel();
   const openPage = useNavigationStore((state) => state.openPage);
@@ -43,7 +44,7 @@ const ModelNeeded = () => {
   return (
     <div className="flex items-center justify-between gap-4 px-6">
       <p className="type-row-desc text-e-fg-3">
-        Clean-up uses the rewriting model, which isn’t on this computer yet.
+        {`Clean-up uses the rewriting model, which isn’t on ${thisDevice()} yet.`}
       </p>
       <Button
         onClick={() => openPage("selection", "model")}

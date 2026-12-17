@@ -7,7 +7,7 @@ import {
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
 import { FolderOpenIcon } from "@phosphor-icons/react";
-import { ConfirmDeleteButton } from "@/components/shared/confirm-delete-button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
 const FILE_MANAGER_PLACE = {
@@ -50,10 +50,13 @@ export const ModelFileActions = ({
           </TooltipTrigger>
           <TooltipContent>Show {fileManagerPlace}</TooltipContent>
         </Tooltip>
-        <ConfirmDeleteButton
+        <ConfirmButton
           disabled={disabled}
+          iconOnly
           label={`Delete ${modelName}`}
-          onDelete={onDelete}
+          onConfirm={onDelete}
+          size="xs"
+          variant="surface"
         />
       </ButtonGroup>
     </TooltipProvider>

@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DownloadProgressLine } from "@/components/model-selector/download-progress-line";
 import { ModelOption } from "@/components/model-selector/model-option";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { DotProgress } from "@/components/ui/dot-progress";
 import {
   type ModelOptionState,
   modelOptionState,
@@ -56,16 +56,22 @@ const TranscriptionModelOption = (props: OptionProps) => {
       action={<OptionAction {...props} />}
       inUse={state.kind === "in-use" || state.kind === "loading"}
       label={`${profile.label}${KIND_SUFFIX[state.kind] ?? ""}`}
+      name={profile.label}
       onSelect={state.kind === "ready" && !busy ? onSelect : undefined}
       progress={
         "percentage" in state ? (
-          <DownloadProgressLine
+          <DotProgress
             label={`${profile.label} model download`}
-            percentage={state.percentage}
+            value={state.percentage}
           />
         ) : null
       }
       spec={state.spec}
+      tone={
+        state.kind === "downloading" || state.kind === "paused"
+          ? "status"
+          : undefined
+      }
     >
       {OPTION_TEXT[state.kind] ?? profile.description}
     </ModelOption>

@@ -158,27 +158,6 @@
   line-height: 1;
 }
 
-@property --concentric-rim {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@utility concentric-* {
-  --concentric-inset: calc(var(--spacing) * --value(integer));
-  padding: var(--concentric-inset);
-  border-radius: calc(
-    var(--radius-control) +
-    var(--concentric-inset) +
-    var(--concentric-rim)
-  );
-}
-
-@utility concentric-rim {
-  --concentric-rim: var(--control-rim-width);
-  border-width: var(--concentric-rim);
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -198,19 +177,6 @@
     -webkit-app-region: no-drag;
     app-region: no-drag;
   }
-}
-
-.removable-badge {
-  --cui-badge-radius: 9999px;
-  padding-inline-end: calc(var(--spacing) * 0.5);
-}
-
-.file-transcriptions-popover {
-  --file-transcriptions-inset: calc(var(--spacing) * 3);
-  --cui-popup-radius: calc(
-    var(--radius-control) +
-    var(--file-transcriptions-inset)
-  );
 }
 
 [data-sonner-toaster][data-sonner-theme] {

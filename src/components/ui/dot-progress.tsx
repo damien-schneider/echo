@@ -1,21 +1,17 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 
-interface DottedProgressProps {
+interface DotProgressProps {
   className?: string;
   label: string;
-  /** 0–100; null while the amount is unknown. */
+  /** 0–100; null while the amount is unknown (a short pulsing line). */
   value: number | null;
 }
 
 const UNKNOWN_SPAN = 18;
 
 /** Glowing line up to the done point, then the dotted track still to go (design: progress.js). */
-export const DottedProgress = ({
-  className,
-  label,
-  value,
-}: DottedProgressProps) => {
+export const DotProgress = ({ className, label, value }: DotProgressProps) => {
   const gradientId = useId();
   const done = Math.min(100, Math.max(0, value ?? UNKNOWN_SPAN));
   return (

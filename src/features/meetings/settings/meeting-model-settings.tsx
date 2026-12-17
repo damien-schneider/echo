@@ -1,14 +1,14 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { ConfirmIconButton } from "@/features/meetings/shared/confirm-icon-button";
-import { DottedProgress } from "@/features/meetings/shared/dotted-progress";
-import { thisDevice } from "@/features/meetings/shared/this-device";
+import { DotProgress } from "@/components/ui/dot-progress";
 import type { DownloadProgress } from "@/features/model-download/download-state";
 import { useDiarizationModel } from "@/features/model-download/use-diarization-model";
 import { useMeetingModel } from "@/features/model-download/use-meeting-model";
 import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingRow } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { thisDevice } from "@/lib/os";
 import { formatModelSize } from "@/lib/utils/format";
 import { useModelStore } from "@/stores/model-store";
 
@@ -44,7 +44,7 @@ const ModelControl = ({ engine, model, name }: ModelControlProps) => {
     const percent = Math.round(model.progress?.percentage ?? 0);
     return (
       <div className="flex w-40 items-center gap-3">
-        <DottedProgress label={`${name} download`} value={percent} />
+        <DotProgress label={`${name} download`} value={percent} />
         <MonoLabel tone="faint">{percent}%</MonoLabel>
       </div>
     );
@@ -55,7 +55,11 @@ const ModelControl = ({ engine, model, name }: ModelControlProps) => {
         <MonoLabel tone="faint">
           {engine} · {formatModelSize(status.download_size_mb)}
         </MonoLabel>
-        <ConfirmIconButton label={`Delete ${name}`} onConfirm={model.remove} />
+        <ConfirmButton
+          iconOnly
+          label={`Delete ${name}`}
+          onConfirm={model.remove}
+        />
       </div>
     );
   }

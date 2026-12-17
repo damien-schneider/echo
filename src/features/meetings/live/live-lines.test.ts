@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { liveLines } from "@/features/meetings/lib/live-lines";
+import { liveLines } from "@/features/meetings/live/live-lines";
 import type { MeetingSegment } from "@/lib/types";
 
 const final = (

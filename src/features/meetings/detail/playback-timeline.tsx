@@ -1,10 +1,8 @@
 import { type KeyboardEvent, type MouseEvent, useId } from "react";
-import {
-  formatClock,
-  timelineTicks,
-} from "@/features/meetings/lib/meeting-format";
+import { timelineTicks } from "@/features/meetings/lib/meeting-format";
 import type { SpeakerLane } from "@/features/meetings/lib/speakers";
 import { cn } from "@/lib/utils";
+import { formatClock } from "@/lib/utils/time-format";
 
 const LANE_HEIGHT = 26;
 const FIRST_LANE_Y = 16;
@@ -101,7 +99,7 @@ const Axis = ({
         x={pct(at)}
         y={labelY}
       >
-        {formatClock(positionMs)}
+        {formatClock(positionMs / 1000)}
       </text>
     </>
   );
@@ -155,7 +153,7 @@ export const PlaybackTimeline = ({
         aria-valuemax={Math.round(length / 1000)}
         aria-valuemin={0}
         aria-valuenow={Math.round(positionMs / 1000)}
-        aria-valuetext={`${formatClock(positionMs)} of ${formatClock(length)}`}
+        aria-valuetext={`${formatClock(positionMs / 1000)} of ${formatClock(length / 1000)}`}
         className="min-w-0 flex-1 cursor-pointer rounded-sm outline-none focus-visible:bg-e-fill-1"
         onClick={seekToPointer}
         onKeyDown={seekWithKeys}

@@ -4,8 +4,8 @@ import { LogDirectory } from "@/components/settings/debug/log-directory";
 import { LogLevelSelector } from "@/components/settings/debug/log-level-selector";
 import { WordCorrectionThreshold } from "@/components/settings/debug/word-correction-threshold";
 import { LegacyModelFiles } from "@/components/settings/models/legacy-model-files-section";
-import { thisDevice } from "@/features/general/lib/platform-words";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { thisDevice } from "@/lib/os";
 
 export function AdvancedPage() {
   return (

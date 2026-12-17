@@ -2,9 +2,9 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { PlaybackTimeline } from "@/features/meetings/detail/playback-timeline";
 import type { MeetingAudio } from "@/features/meetings/detail/use-meeting-audio";
-import { formatClock } from "@/features/meetings/lib/meeting-format";
 import type { SpeakerLane } from "@/features/meetings/lib/speakers";
 import { MonoLabel } from "@/features/settings/mono-label";
+import { formatClock } from "@/lib/utils/time-format";
 
 interface MeetingPlayerProps {
   audio: MeetingAudio;
@@ -32,11 +32,11 @@ export const MeetingPlayer = ({ audio, lanes }: MeetingPlayerProps) => {
         </Button>
         <p className="flex items-end gap-2">
           <span className="font-bold font-dot text-[34px] text-e-fg-1 tabular-nums leading-none">
-            {formatClock(audio.positionMs)}
+            {formatClock(audio.positionMs / 1000)}
           </span>
           <span className="pb-1">
             <MonoLabel tone="faint">
-              of {formatClock(audio.durationMs)}
+              of {formatClock(audio.durationMs / 1000)}
             </MonoLabel>
           </span>
         </p>

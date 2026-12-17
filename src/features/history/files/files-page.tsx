@@ -2,9 +2,9 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { TooltipProvider } from "@ctrl-ui/react/ui/tooltip";
 import type { ReactNode } from "react";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { groupByDay } from "@/features/history/feed/history-time";
 import { DropZone } from "@/features/history/files/drop-zone";
 import { FileJobRow } from "@/features/history/files/file-job-row";
+import { groupByDay } from "@/lib/utils/time-format";
 import {
   type FileTranscriptionItem,
   isFinishedJob,

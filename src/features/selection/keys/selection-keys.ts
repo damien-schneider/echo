@@ -1,51 +1,3 @@
-import type { OsPlatform } from "@/lib/os";
-
-const MAC_KEYS: Record<string, string> = {
-  alt: "⌥",
-  cmd: "⌘",
-  command: "⌘",
-  control: "⌃",
-  ctrl: "⌃",
-  meta: "⌘",
-  option: "⌥",
-  shift: "⇧",
-  super: "⌘",
-};
-
-const PC_KEYS: Record<string, string> = {
-  alt: "Alt",
-  cmd: "Win",
-  command: "Win",
-  control: "Ctrl",
-  ctrl: "Ctrl",
-  meta: "Super",
-  option: "Alt",
-  shift: "Shift",
-  super: "Super",
-};
-
-const NAMED_KEYS: Record<string, string> = {
-  fn: "fn",
-  space: "Space",
-};
-
-const keyLabel = (key: string, platform: OsPlatform) => {
-  const lower = key.toLowerCase();
-  const modifiers = platform === "mac" ? MAC_KEYS : PC_KEYS;
-  return (
-    modifiers[lower] ??
-    NAMED_KEYS[lower] ??
-    key.charAt(0).toUpperCase() + key.slice(1)
-  );
-};
-
-/** "Alt+1" → ["⌥", "1"] on a Mac, ["Alt", "1"] elsewhere. */
-export const bindingKeyLabels = (binding: string, platform: OsPlatform) =>
-  binding
-    .split("+")
-    .filter((key) => key !== "")
-    .map((key) => keyLabel(key, platform));
-
 export const SELECTION_KEY_IDS = ["polish", "chat", "save"] as const;
 export type SelectionKeyId = (typeof SELECTION_KEY_IDS)[number];
 
@@ -89,10 +41,3 @@ export const keyLegendCopy = ({
     ? "Saves the selection to History."
     : "Off. Turn it on to save the selection to History.";
 };
-
-/** Stable React keys for caps that can repeat (⇧ ⇧). */
-export const withKeyIds = (labels: readonly string[]) =>
-  labels.map((label, position) => ({
-    id: `${label}-${labels.slice(0, position).filter((seen) => seen === label).length}`,
-    label,
-  }));

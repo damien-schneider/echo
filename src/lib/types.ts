@@ -165,7 +165,6 @@ const SettingsSchema = z.object({
 
 export type AudioDevice = z.infer<typeof AudioDeviceSchema>;
 export type ShortcutBinding = z.infer<typeof ShortcutBindingSchema>;
-export type ShortcutBindingsMap = z.infer<typeof ShortcutBindingsMapSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
 
 export const ActiveMeetingSchema = z.discriminatedUnion("state", [
@@ -233,7 +232,6 @@ const StreamingFinalSchema = z.object({
 export type StreamingFinal = z.infer<typeof StreamingFinalSchema>;
 
 const BatchPhaseSchema = z.enum(["transcribing", "diarizing", "done"]);
-export type BatchPhase = z.infer<typeof BatchPhaseSchema>;
 
 const MeetingBatchProgressSchema = z.object({
   chunks_done: z.number(),

@@ -1,43 +1,28 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
-import { DownloadProgressLine } from "@/components/model-selector/download-progress-line";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { shortcutKeyLabels } from "@/features/dictate/record/shortcut-keys";
+import { DotProgress } from "@/components/ui/dot-progress";
 import {
   type SetupStepId,
   timeLeftPhrase,
 } from "@/features/dictate/setup/setup-steps";
 import type { useSetupState } from "@/features/dictate/setup/use-setup-state";
-import { getNormalizedOsPlatform } from "@/lib/os";
-import { errorMessage } from "@/lib/utils";
+import { useDictateShortcutName } from "@/features/shortcuts/use-dictate-keys";
+import { getNormalizedOsPlatform, thisDevice } from "@/lib/os";
 import { formatModelSize } from "@/lib/utils/format";
 import { useModelStore } from "@/stores/model-store";
-import { useSetting } from "@/stores/settings-store";
 
 type DictateSetup = ReturnType<typeof useSetupState>;
 
 const BYTES_PER_MB = 1024 * 1024;
 
-const reportFailure = (action: () => Promise<unknown>) => () =>
-  action().catch((error: unknown) =>
-    toast.error(errorMessage(error, "Couldn't open System Settings"))
-  );
-
-const useShortcutName = () => {
-  const binding = useSetting("bindings")?.transcribe?.current_binding;
-  return binding
-    ? shortcutKeyLabels(binding, getNormalizedOsPlatform()).join(" ")
-    : "your shortcut";
-};
-
 const MicrophoneStep = ({ setup }: { setup: DictateSetup }) => (
   <div className="flex items-center gap-6 rounded-3xl px-6 py-[22px]">
     <p className="type-body-lg flex-1 text-e-fg-1">
-      {`Echo can’t hear you yet. ${getNormalizedOsPlatform() === "mac" ? "macOS" : "Your system"} asks once, then ${useShortcutName()} starts listening.`}
+      {`Echo can’t hear you yet. ${getNormalizedOsPlatform() === "mac" ? "macOS" : "Your system"} asks once, then ${useDictateShortcutName()} starts listening.`}
     </p>
     <Button
-      onClick={reportFailure(setup.permissions.allowMicrophone)}
+      onClick={setup.permissions.allowMicrophone}
       size="md"
       variant="solid"
     >
@@ -75,9 +60,9 @@ const ModelStep = ({ setup }: { setup: DictateSetup }) => {
     return (
       <div className="flex flex-col gap-2 px-6">
         <p className="type-body text-[14px] text-e-fg-2">{line.text}</p>
-        <DownloadProgressLine
+        <DotProgress
           label={`${line.active.label} model download`}
-          percentage={line.download.percentage}
+          value={line.download.percentage}
         />
       </div>
     );
@@ -101,7 +86,7 @@ const AccessibilityStep = ({ setup }: { setup: DictateSetup }) => (
       Echo needs Accessibility to paste into other apps.
     </p>
     <Button
-      onClick={reportFailure(setup.permissions.openAccessibility)}
+      onClick={setup.permissions.openAccessibility}
       size="md"
       variant="surface"
     >
@@ -123,7 +108,6 @@ const STEP_VIEWS: Record<
 /** "3 steps before your first dictation", with the action for each. */
 export function DictateSetupSteps({ setup }: { setup: DictateSetup }) {
   const count = setup.steps.length;
-  const computer = getNormalizedOsPlatform() === "mac" ? "Mac" : "computer";
   return (
     <section
       aria-labelledby="dictate-setup-title"
@@ -148,7 +132,7 @@ export function DictateSetupSteps({ setup }: { setup: DictateSetup }) {
       </div>
       <p className="flex items-center gap-2 px-6 text-[12px] text-e-fg-3">
         <DotIcon name="lock" size={13} />
-        {`Everything stays on this ${computer}.`}
+        {`Everything stays on ${thisDevice()}.`}
       </p>
     </section>
   );

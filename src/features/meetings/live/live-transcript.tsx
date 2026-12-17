@@ -1,8 +1,8 @@
 import { visibleTranscript } from "@/features/meeting/transcript-order";
-import { type LiveLine, liveLines } from "@/features/meetings/lib/live-lines";
-import { formatClock } from "@/features/meetings/lib/meeting-format";
+import { type LiveLine, liveLines } from "@/features/meetings/live/live-lines";
 import { useMeetingModel } from "@/features/model-download/use-meeting-model";
 import { cn } from "@/lib/utils";
+import { formatClock } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const SHOWN_LINES = 6;
@@ -82,7 +82,7 @@ export const LiveTranscript = () => {
                 newest ? "text-e-fg-1" : "text-e-fg-2"
               )}
             >
-              {line.speaker} · {formatClock(line.startMs)}
+              {line.speaker} · {formatClock(line.startMs / 1000)}
             </span>
             <LineText line={line} newest={newest} />
           </li>

@@ -2,12 +2,10 @@ import {
   checkAccessibilityPermission,
   requestAccessibilityPermission,
 } from "tauri-plugin-macos-permissions-api";
-import {
-  type MacosPermission,
-  PermissionGate,
-} from "@/components/macos-permissions";
+import type { MacosPermission } from "@/features/permissions/permission-lifecycle";
 
-const accessibilityPermission: MacosPermission = {
+export const accessibilityPermission: MacosPermission = {
+  id: "accessibility",
   check: checkAccessibilityPermission,
   copy: {
     check_error: {
@@ -49,7 +47,3 @@ const accessibilityPermission: MacosPermission = {
   label: "Accessibility",
   request: requestAccessibilityPermission,
 };
-
-export const AccessibilityPermissions = () => (
-  <PermissionGate permission={accessibilityPermission} />
-);

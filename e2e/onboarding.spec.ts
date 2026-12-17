@@ -36,7 +36,7 @@ test("a model downloaded from the notch prompt ends onboarding", async ({
   await page.goto("/?accessibility=granted");
   await expect(
     page.getByText(
-      "Choose how much local transcription quality this computer should use."
+      "Choose how much local transcription quality this Mac should use."
     )
   ).toBeVisible();
   await waitForTauriListener(page, "model-download-complete");

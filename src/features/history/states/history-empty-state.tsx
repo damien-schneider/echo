@@ -1,22 +1,19 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
 import type { FeedFilter } from "@/features/history/feed/history-feed";
-import { shortcutKeys } from "@/features/history/states/shortcut-keys";
-import { StatusPanel } from "@/features/history/states/status-panel";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { KeyCombo } from "@/features/settings/key-cap";
-import { getNormalizedOsPlatform } from "@/lib/os";
+import { StatusPanel } from "@/features/settings/status-panel";
+import {
+  useDictateKeys,
+  useDictateShortcutName,
+} from "@/features/shortcuts/use-dictate-keys";
 import { useSetting } from "@/stores/settings-store";
 
-const DEFAULT_BINDING = "option+space";
-
 function NoTranscriptions() {
-  const bindings = useSetting("bindings");
   const openPage = useNavigationStore((state) => state.openPage);
-  const keys = shortcutKeys(
-    bindings?.transcribe?.current_binding ?? DEFAULT_BINDING,
-    getNormalizedOsPlatform() === "mac"
-  );
+  const keys = useDictateKeys();
+  const shortcut = useDictateShortcutName();
   return (
     <StatusPanel
       actions={
@@ -25,7 +22,7 @@ function NoTranscriptions() {
           Transcribe a file
         </Button>
       }
-      description={`Press ${keys.join(" ")} anywhere and say something. It lands here.`}
+      description={`Press ${shortcut} anywhere and say something. It lands here.`}
       title="No transcriptions yet"
       visual={<KeyCombo keys={keys} size="lg" state="lit" />}
     />

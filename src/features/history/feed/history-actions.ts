@@ -92,12 +92,6 @@ export const reprocessEntry = (id: number) =>
     });
   }, "Couldn't process the entry again — try again");
 
-export const openRecordingsFolder = () =>
-  tellOnFailure(
-    () => invoke("open_recordings_folder"),
-    "Couldn't open the recordings folder — try again"
-  );
-
 export const deleteInputEntry = (id: number) =>
   tellOnFailure(
     () => invoke("delete_input_entry", { id }),

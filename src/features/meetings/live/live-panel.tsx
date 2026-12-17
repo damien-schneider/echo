@@ -4,17 +4,14 @@ import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { visibleTranscript } from "@/features/meeting/transcript-order";
 import { useMeetingModels } from "@/features/meeting/use-meeting-models";
-import {
-  formatClock,
-  formatTimeOfDay,
-  meetingDate,
-} from "@/features/meetings/lib/meeting-format";
+import { meetingDate } from "@/features/meetings/lib/meeting-format";
 import { talkShare } from "@/features/meetings/lib/speakers";
 import { LiveTranscript } from "@/features/meetings/live/live-transcript";
 import { useRecordingClock } from "@/features/meetings/live/use-recording-clock";
 import { BatchProgressLine } from "@/features/meetings/past/entry-status";
 import { StatFigure } from "@/features/settings/stat-figure";
 import { cn, errorMessage } from "@/lib/utils";
+import { clockTime, formatClock } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const useCurrentMeeting = () =>
@@ -128,7 +125,7 @@ export const LivePanel = () => {
             </h2>
             {meeting ? (
               <p className="text-[12.5px] text-e-fg-3">
-                Started {formatTimeOfDay(meetingDate(meeting))}
+                Started {clockTime(meetingDate(meeting))}
               </p>
             ) : null}
           </div>
@@ -139,7 +136,7 @@ export const LivePanel = () => {
             className="font-bold font-dot text-[34px] text-e-fg-1 tabular-nums leading-none"
             role="timer"
           >
-            {formatClock(elapsedMs)}
+            {formatClock(elapsedMs / 1000)}
           </p>
           {recording ? <StopButton /> : null}
         </div>

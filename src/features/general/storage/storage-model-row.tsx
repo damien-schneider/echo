@@ -1,6 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { ConfirmButton } from "@/features/general/controls/confirm-button";
 import type {
   StorageAction,
   StorageEntry,
