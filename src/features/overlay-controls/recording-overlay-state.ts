@@ -73,8 +73,16 @@ export const activityDismissalFor = ({
   return null;
 };
 
+/// A worded button: lit when it is the way forward, raised when it stops or retries.
+export interface ActivityActionFace {
+  label: string;
+  tone: "lit" | "raised";
+}
+
 /// The one button the activity bar offers, whatever is speaking through it.
 export interface ActivityAction {
+  /// Null for the finish mark, which speaks through its glyph.
+  face: ActivityActionFace | null;
   intent:
     | OverlayRemedy
     | "finish_recording"
@@ -259,15 +267,18 @@ export const modelStateLabel = ({
 
 export const isDisplayableProgress = (text: string) => text.trim().length > 0;
 
-export const modelDownloadLabel = (modelId: string, percentage: number) => {
+export const modelDownloadTitle = (modelId: string) => {
   if (modelId === "polish-qwen3-4b-instruct-2507") {
-    return `Downloading Polish… ${Math.round(percentage)}%`;
+    return "Downloading Polish…";
   }
   if (modelId === "diarization-sortformer") {
-    return `Downloading speaker detection model… ${Math.round(percentage)}%`;
+    return "Downloading speaker detection model…";
   }
-  return `Downloading transcription model… ${Math.round(percentage)}%`;
+  return "Downloading transcription model…";
 };
+
+export const modelDownloadLabel = (modelId: string, percentage: number) =>
+  `${modelDownloadTitle(modelId)} ${Math.round(percentage)}%`;
 
 export interface OverlayDownloadProgress {
   model_id: string;

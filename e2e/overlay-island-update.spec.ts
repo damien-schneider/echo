@@ -30,7 +30,7 @@ test("an available update opens the notch with a button that installs it", async
 
   await emitTauriEvent(page, "update-status", available);
 
-  await expect(page.getByText("Update available — v9.9.9")).toBeVisible();
+  await expect(page.getByText("Update available · v9.9.9")).toBeVisible();
   await page
     .getByRole("button", { name: "Install the update and restart Echo" })
     .click();
@@ -71,10 +71,10 @@ test("recording takes the notch back from an update notice", async ({
   await waitForTauriListener(page, "show-overlay");
 
   await emitTauriEvent(page, "update-status", available);
-  await expect(page.getByText("Update available — v9.9.9")).toBeVisible();
+  await expect(page.getByText("Update available · v9.9.9")).toBeVisible();
 
   await emitTauriEvent(page, "show-overlay", "recording");
-  await expect(page.getByText("Update available — v9.9.9")).toBeHidden();
+  await expect(page.getByText("Update available · v9.9.9")).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Cancel current operation" })
   ).toBeVisible();
@@ -87,17 +87,17 @@ test("a dismissed update notice stays away until a new version arrives", async (
 
   await emitTauriEvent(page, "update-status", available);
   await page.getByRole("button", { name: "Dismiss update notice" }).click();
-  await expect(page.getByText("Update available — v9.9.9")).toBeHidden();
+  await expect(page.getByText("Update available · v9.9.9")).toBeHidden();
 
   await emitTauriEvent(page, "update-status", {
     ...available,
     version: "9.9.9",
   });
-  await expect(page.getByText("Update available — v9.9.9")).toBeHidden();
+  await expect(page.getByText("Update available · v9.9.9")).toBeHidden();
 
   await emitTauriEvent(page, "update-status", {
     ...available,
     version: "10.0.0",
   });
-  await expect(page.getByText("Update available — v10.0.0")).toBeVisible();
+  await expect(page.getByText("Update available · v10.0.0")).toBeVisible();
 });

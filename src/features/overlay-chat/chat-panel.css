@@ -29,44 +29,30 @@
 
 .echo-island-chat {
   --echo-chat-inset: 12px;
-  --echo-chat-control: 32px;
+  --echo-chat-control: 28px;
   --echo-chat-cta: 28px;
   --echo-chat-shell-inset: 8px;
-  --echo-chat-shell-border: 1px;
-  --echo-chat-shell-radius: calc(
-    var(--echo-chat-control) /
-    2 +
-    var(--echo-chat-shell-inset) +
-    var(--echo-chat-shell-border)
-  );
-  --echo-chat-top-radius: calc(
-    var(--echo-chat-control) /
-    2 +
-    var(--echo-chat-inset)
-  );
-  --echo-chat-bottom-radius: calc(
-    var(--echo-chat-shell-radius) +
-    var(--echo-chat-inset)
-  );
-  width: min(672px, calc(100vw - 8px));
+  --echo-chat-shell-border: 0px;
+  --echo-chat-shell-radius: 20px;
+  width: min(556px, calc(100vw - 32px));
   min-width: 0;
-  max-width: calc(100vw - 8px);
+  max-width: calc(100vw - 32px);
   max-height: calc(100vh - 8px);
-  padding: var(--echo-chat-inset);
+  padding: 10px var(--echo-chat-inset) var(--echo-chat-inset);
   overflow: hidden;
-  border-radius: var(--echo-chat-top-radius) var(--echo-chat-top-radius)
-    var(--echo-chat-bottom-radius) var(--echo-chat-bottom-radius);
+  color: var(--e-fg-1);
+  border-radius: 0 0 32px 32px;
 }
 
 /* the island fades its content in, so the composer skips its own entrance */
 .echo-chat-composer {
-  --cui-chat-composer-shell-background: rgb(255 255 255 / 0.08);
-  --cui-chat-composer-shell-border-color: rgb(255 255 255 / 0.1);
+  --cui-chat-composer-shell-background: var(--e-fill-1);
+  --cui-chat-composer-shell-border-color: transparent;
   --cui-chat-composer-shell-border-width: var(--echo-chat-shell-border);
   --cui-chat-composer-shell-radius: var(--echo-chat-shell-radius);
-  --cui-chat-composer-shell-shadow: none;
-  --cui-chat-composer-input-foreground: #fff;
-  --cui-chat-composer-input-placeholder-foreground: rgb(255 255 255 / 0.5);
+  --cui-chat-composer-shell-shadow: inset 0 1px 2px var(--e-inset-1);
+  --cui-chat-composer-input-foreground: var(--e-fg-1);
+  --cui-chat-composer-input-placeholder-foreground: var(--e-fg-3);
   padding: 0;
   transition: none;
 }
@@ -79,158 +65,117 @@
 }
 
 .echo-chat-composer [data-slot="shell"]:focus-within {
-  --cui-chat-composer-shell-background: rgb(255 255 255 / 0.1);
-  --cui-chat-composer-shell-border-color: rgb(255 255 255 / 0.25);
+  --cui-chat-composer-shell-background: var(--e-fill-2);
 }
 
 .echo-chat-composer [data-slot="textarea"] {
-  --padding-x: 14px;
-  --padding-y: 10px;
+  --padding-x: 16px;
+  --padding-y: 12px;
   --text-body: 14px;
   --leading-relaxed: 20px;
 }
 
 .echo-chat-control {
   --cui-button-radius: 999px;
-  --cui-button-shadow: none;
-  --cui-button-hover-shadow: none;
-  --cui-button-press-shadow: none;
-  --focus-ring: rgb(255 255 255 / 0.45);
+  --focus-ring: var(--e-lit);
 }
 
 .echo-chat-action {
   --cui-button-height: var(--echo-chat-control);
-  --cui-button-icon: 16px;
-}
-
-.echo-chat-dictate {
-  --cui-button-background: transparent;
-  --cui-button-foreground: rgb(255 255 255 / 0.68);
-  --cui-button-hover-foreground: #fff;
 }
 
 .echo-chat-pill {
   --cui-button-height: var(--echo-chat-control);
-  --cui-button-padding-inline: 12px;
-  --cui-button-font-size: 11px;
-  --cui-button-border-width: 1px;
-  --cui-button-border-color: rgb(255 255 255 / 0.1);
-  --cui-button-background: rgb(255 255 255 / 0.07);
-  --cui-button-foreground: rgb(255 255 255 / 0.72);
-  --cui-button-hover-foreground: #fff;
+  --cui-button-padding-inline: 10px;
+  --cui-button-font-size: 12.5px;
+  --cui-button-foreground: var(--e-fg-1);
 }
 
 .echo-chat-close {
   --cui-button-height: var(--echo-chat-control);
-  --cui-button-background: rgb(255 255 255 / 0.08);
-  --cui-button-foreground: rgb(255 255 255 / 0.8);
-  --cui-button-hover-foreground: #fff;
+}
+
+.echo-chat-pill[aria-expanded="true"] {
+  --cui-button-background: var(--e-fill-2);
+}
+
+/* a mono tag: the model answering, the source of the quote, who asked */
+.echo-chat-model,
+.echo-chat-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--e-fg-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .echo-chat-model {
-  max-width: 160px;
-  font-size: 12px;
-  line-height: 16px;
-  color: rgb(255 255 255 / 0.5);
+  max-width: 280px;
 }
 
-.echo-chat-send,
-.echo-chat-cta {
-  --cui-button-background: #fff;
-  --cui-button-foreground: #000;
-  --cui-button-hover-foreground: #000;
+/* who asked, drawn so it never joins the question's own text */
+.echo-chat-question::before {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--e-fg-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  content: "You";
+}
+
+.echo-chat-quote-bar {
+  flex: none;
+  width: 1.5px;
+  background: var(--e-fill-3);
+  border-radius: 999px;
 }
 
 .echo-chat-cta {
   --cui-button-height: var(--echo-chat-cta);
-  --cui-button-padding-inline: 12px;
-  --cui-button-font-size: 11px;
-}
-
-.echo-chat-dictate[aria-pressed="true"] {
-  --cui-button-foreground: #fff;
 }
 
 .echo-chat-think {
   --cui-button-height: var(--echo-chat-cta);
   --cui-button-padding-inline: 10px;
-  --cui-button-font-size: 12px;
-  --cui-button-icon: 14px;
-  --cui-button-background: transparent;
-  --cui-button-foreground: rgb(255 255 255 / 0.68);
-  --cui-button-hover-foreground: #fff;
-  --cui-button-active-background: rgb(255 255 255 / 0.16);
-  --cui-button-active-hover-background: rgb(255 255 255 / 0.2);
-  --cui-button-active-foreground: #fff;
+  --cui-button-font-size: 12.5px;
+  --cui-button-active-background: transparent;
+  --cui-button-active-hover-background: transparent;
+  --cui-button-active-foreground: var(--e-fg-1);
 }
 
-:where(:root:not([data-native-hover])) .echo-chat-think:hover:not(:disabled),
-.echo-chat-think[data-hovered]:not(:disabled) {
-  --cui-button-background: rgb(255 255 255 / 0.1);
-}
-
-:where(:root:not([data-native-hover])) .echo-chat-dictate:hover:not(:disabled),
-.echo-chat-dictate[data-hovered]:not(:disabled) {
-  --cui-button-background: rgb(255 255 255 / 0.1);
-  --cui-button-foreground: #fff;
-}
-
-:where(:root:not([data-native-hover])) .echo-chat-pill:hover,
-.echo-chat-pill[data-hovered],
-.echo-chat-pill[aria-expanded="true"] {
-  --cui-button-background: rgb(255 255 255 / 0.12);
-  --cui-button-foreground: #fff;
-}
-
-:where(:root:not([data-native-hover])) .echo-chat-close:hover,
-.echo-chat-close[data-hovered] {
-  --cui-button-background: rgb(255 255 255 / 0.14);
-  --cui-button-foreground: #fff;
-}
-
-:where(:root:not([data-native-hover]))
-  :is(.echo-chat-send, .echo-chat-cta):hover:not(:disabled),
-:is(.echo-chat-send, .echo-chat-cta)[data-hovered]:not(:disabled) {
-  --cui-button-background: rgb(255 255 255 / 0.88);
+/* pressed, Think rises like the island's other raised buttons */
+.echo-chat-think[aria-pressed="true"] {
+  --cui-button-background-image: var(--e-raised-fill);
+  --cui-button-shadow: var(--e-raised-shadow);
 }
 
 .echo-chat-callout {
-  --echo-chat-callout-inset: 8px;
-  padding: var(--echo-chat-callout-inset);
-  padding-inline-start: var(--echo-chat-inset);
-  border-radius: calc(
-    var(--echo-chat-cta) /
-    2 +
-    var(--echo-chat-callout-inset)
-  );
+  padding: 0;
 }
 
 .echo-prompt-menu {
-  --echo-prompt-menu-inset: 4px;
   --echo-prompt-option-radius: 12px;
-  padding: var(--echo-prompt-menu-inset);
-  background: rgb(255 255 255 / 0.06);
-  border: var(--echo-chat-shell-border) solid rgb(255 255 255 / 0.1);
-  border-radius: calc(
-    var(--echo-prompt-option-radius) +
-    var(--echo-prompt-menu-inset) +
-    var(--echo-chat-shell-border)
-  );
+  padding: 0;
 }
 
 .echo-prompt-option {
   --cui-item-radius: var(--echo-prompt-option-radius);
-  --cui-item-padding-block: 6px;
+  --cui-item-padding-block: 7px;
   --cui-item-padding-inline: 12px;
-  --cui-item-foreground: rgb(255 255 255 / 0.8);
+  --cui-item-foreground: var(--e-fg-1);
   --cui-item-hover-background: transparent;
-  --cui-item-selected-background: rgb(255 255 255 / 0.12);
-  --cui-item-selected-foreground: #fff;
+  --cui-item-selected-background: var(--e-fill-2);
+  --cui-item-selected-foreground: var(--e-fg-1);
+  min-height: 34px;
 }
 
 .echo-chat-shimmer {
-  --foreground: rgb(255 255 255 / 0.9);
-  --muted-foreground: rgb(255 255 255 / 0.45);
+  --foreground: var(--e-fg-1);
+  --muted-foreground: var(--e-fg-3);
 }
 
 @media (min-width: 640px) {
@@ -284,8 +229,8 @@
 }
 
 .echo-chat-markdown {
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 14.5px;
+  line-height: 1.5;
 }
 
 .echo-chat-markdown :is(p, ul, ol, blockquote, pre, table, hr) {
@@ -304,6 +249,10 @@
 
 .echo-chat-markdown li {
   margin-block: 2px;
+}
+
+.echo-chat-markdown li::marker {
+  color: var(--e-fg-2);
 }
 
 .echo-chat-markdown :is(pre, code) {

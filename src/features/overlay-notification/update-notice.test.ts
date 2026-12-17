@@ -28,6 +28,15 @@ describe("notch update notice", () => {
 
     expect(notice).toEqual({
       actionLabel: "Update",
+      content: {
+        layout: "notice",
+        message: {
+          glyph: null,
+          hint: null,
+          title: "Update available · v0.5.0",
+        },
+        progress: null,
+      },
       decoration: "none",
       isDismissible: true,
       text: "Update available — v0.5.0",
@@ -55,7 +64,19 @@ describe("notch update notice", () => {
     expect(downloading?.decoration).toBe("progress");
     expect(downloading?.visualState).toBe("processing");
     expect(downloading?.actionLabel).toBeNull();
+    expect(downloading?.content).toEqual({
+      layout: "progress",
+      message: { glyph: null, hint: null, title: "Downloading update…" },
+      progress: 42,
+    });
     expect(downloading?.isDismissible).toBe(false);
+  });
+
+  it("shows the install as a wait with no way out", () => {
+    const installing = noticeFor({ phase: "installing", version: "0.5.0" });
+
+    expect(installing?.content.layout).toBe("pending");
+    expect(installing?.content.message.title).toBe("Installing update…");
   });
 
   it("never hides work in flight behind an earlier dismissal", () => {
@@ -74,6 +95,11 @@ describe("notch update notice", () => {
     expect(failed?.text).toBe("Echo could not reach the update server.");
     expect(failed?.visualState).toBe("error");
     expect(failed?.actionLabel).toBe("Retry");
+    expect(failed?.content.message).toEqual({
+      glyph: "warning",
+      hint: "Echo could not reach the update server.",
+      title: "The update failed.",
+    });
     expect(failed?.isDismissible).toBe(true);
   });
 

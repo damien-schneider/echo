@@ -42,7 +42,7 @@ test("shows an indeterminate download until bytes are reported", async ({
     name: "Polish model download",
   });
   await expect(progress).toBeVisible();
-  await expect(progress).not.toHaveAttribute("value");
+  await expect(progress).not.toHaveAttribute("aria-valuenow");
   await expect(
     page
       .getByRole("dialog", { name: "Local Polish model" })
@@ -90,7 +90,7 @@ test("shows real verification percentage from the verification event", async ({
     name: "Polish model verification",
   });
   await expect(progress).toBeVisible();
-  await expect(progress).toHaveAttribute("value", "47");
+  await expect(progress).toHaveAttribute("aria-valuenow", "47");
   await expect(
     page.getByRole("dialog", { name: "Local Polish model" })
   ).toContainText("47%");
@@ -113,7 +113,7 @@ test("shows loading as an explicit indeterminate phase", async ({ page }) => {
     page.getByRole("heading", { name: "Loading Polish" })
   ).toBeVisible();
   await expect(progress).toBeVisible();
-  await expect(progress).not.toHaveAttribute("value");
+  await expect(progress).not.toHaveAttribute("aria-valuenow");
   await expect(panel.getByText(percentagePattern)).toHaveCount(0);
 });
 
@@ -211,7 +211,7 @@ test("late download progress cannot regress verification", async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByRole("progressbar", { name: "Polish model verification" })
-  ).toHaveAttribute("value", "47");
+  ).toHaveAttribute("aria-valuenow", "47");
   await expect(
     page.getByRole("progressbar", { name: "Polish model download" })
   ).toBeHidden();
@@ -239,7 +239,7 @@ test("late download progress cannot regress loading", async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByRole("progressbar", { name: "Polish model loading" })
-  ).not.toHaveAttribute("value");
+  ).not.toHaveAttribute("aria-valuenow");
   await expect(
     page.getByRole("progressbar", { name: "Polish model download" })
   ).toBeHidden();

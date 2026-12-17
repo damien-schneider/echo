@@ -2,10 +2,8 @@ import { ChatPanel } from "@/features/overlay-chat/chat-panel";
 import { useChatSessionHold } from "@/features/overlay-chat/use-chat-session";
 import { PolishModelPanel } from "@/features/overlay-controls/polish-model-panel";
 import type { NotificationMode } from "@/features/overlay-controls/recording-overlay-state";
-import {
-  ActivityIsland,
-  type ActivityIslandAction,
-} from "@/features/overlay-notification/activity-island";
+import type { ActivityIslandAction } from "@/features/overlay-notification/activity/activity-action";
+import { ActivityIsland } from "@/features/overlay-notification/activity-island";
 import { TranscriptPanel } from "@/features/overlay-notification/transcript-panel";
 import type { NotificationController } from "@/features/overlay-notification/use-notification-controller";
 
@@ -78,8 +76,9 @@ export const NotificationSurface = ({
   return (
     <ActivityIsland
       action={islandAction(controller)}
+      content={presentation.activityContent}
       decoration={presentation.activityDecoration}
-      dismissLabel={presentation.activityDismissal?.label ?? null}
+      dismissal={presentation.activityDismissal}
       hasFlanks={hasFlanks}
       isHovered={isIslandHovered}
       onDismiss={controller.dismissActivity}

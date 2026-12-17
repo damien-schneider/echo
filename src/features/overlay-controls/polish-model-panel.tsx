@@ -1,11 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import {
-  ArrowCounterClockwiseIcon,
-  CheckCircleIcon,
-  DownloadSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
-import ProgressBar from "@/components/shared/progress-bar";
+import { DotIcon } from "@/components/ui/dot-icon";
+import { IslandCloseButton } from "@/features/overlay-notification/activity/island-buttons";
+import { IslandProgress } from "@/features/overlay-notification/activity/island-progress";
 import type { PolishModelProgress } from "@/features/polish/polish-model-state";
 import { polishStatusCopy } from "@/features/polish/polish-status-copy";
 import type { PolishStatus } from "@/lib/types";
@@ -19,133 +15,98 @@ interface PolishModelPanelProps {
   progress?: PolishModelProgress;
   status: PolishStatus;
 }
-const polishActionClassName =
-  "echo-island-panel-control bg-white px-4 text-black hover:bg-white/88";
-const StatusIcon = ({ state }: Pick<PolishStatus, "state">) => {
-  if (state === "ready") {
-    return (
-      <CheckCircleIcon aria-hidden="true" className="size-4 text-emerald-300" />
-    );
-  }
-  if (state === "not_downloaded") {
-    return (
-      <DownloadSimpleIcon aria-hidden="true" className="size-4 text-white/55" />
-    );
-  }
-  if (state === "repair") {
-    return (
-      <ArrowCounterClockwiseIcon
-        aria-hidden="true"
-        className="size-4 text-red-300"
-      />
-    );
-  }
-  return <span aria-hidden="true" className="echo-polish-phase-indicator" />;
-};
-const isBusyState = (state: PolishStatus["state"]) =>
+
+type PolishState = PolishStatus["state"];
+
+const isBusyState = (state: PolishState) =>
   state === "preparing" ||
   state === "downloading" ||
   state === "verifying" ||
   state === "loading";
-interface PolishPanelHeaderProps {
-  onClose: () => void;
-  status: PolishStatus;
-}
-const PolishPanelHeader = ({ onClose, status }: PolishPanelHeaderProps) => {
-  const copy = polishStatusCopy[status.state];
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex size-(--echo-panel-control) shrink-0 items-center justify-center rounded-full bg-white/8">
-          <StatusIcon state={status.state} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-medium text-[13px] text-white">{copy.title}</h2>
-          <p className="mt-1 max-w-[30ch] text-[12px] text-white/58 leading-relaxed">
-            {status.state === "ready"
-              ? "Select text, reopen the controls, and click Polish."
-              : copy.description}
-          </p>
-        </div>
-      </div>
-      <Button
-        aria-label="Close Polish model panel"
-        className="echo-island-panel-control text-white/55 hover:bg-white/10 hover:text-white"
-        iconOnly
-        onClick={onClose}
-        size="xs"
-        variant="ghost"
-      >
-        <XIcon aria-hidden="true" />
-      </Button>
-    </div>
-  );
-};
+
+const STATUS_GLYPH = {
+  not_downloaded: "download",
+  ready: "check",
+  repair: "warning",
+} as const;
+
+const StatusGlyph = ({ state }: { state: PolishState }) =>
+  state === "not_downloaded" || state === "ready" || state === "repair" ? (
+    <DotIcon className="text-e-fg-1" name={STATUS_GLYPH[state]} size={15} />
+  ) : null;
+
 interface PolishProgressProps {
   progress?: PolishModelProgress;
-  state: PolishStatus["state"];
+  state: PolishState;
 }
-const determinateProgress = ({ progress, state }: PolishProgressProps) => {
+
+const PROGRESS_LABEL: Partial<Record<PolishState, string>> = {
+  downloading: "Polish model download",
+  loading: "Polish model loading",
+  preparing: "Polish model preparation",
+  verifying: "Polish model verification",
+};
+
+// a figure only once Rust reports bytes for this phase; until then the bead wanders
+const reportedPercentage = ({ progress, state }: PolishProgressProps) => {
   if (state === "downloading" && progress?.phase === "download") {
-    return {
-      ariaLabel: "Polish model download",
-      percentage: progress.percentage,
-    };
+    return progress.percentage;
   }
   if (state === "verifying" && progress?.phase === "verification") {
-    return {
-      ariaLabel: "Polish model verification",
-      percentage: progress.percentage,
-    };
+    return progress.percentage;
   }
   return null;
 };
-const indeterminateProgressLabel = (state: PolishStatus["state"]) => {
-  if (state === "downloading") {
-    return "Polish model download";
-  }
-  if (state === "verifying") {
-    return "Polish model verification";
-  }
-  if (state === "loading") {
-    return "Polish model loading";
-  }
-  return state === "preparing" ? "Polish model preparation" : null;
-};
+
 const PolishProgress = ({ progress, state }: PolishProgressProps) => {
-  const determinate = determinateProgress({ progress, state });
-  if (determinate) {
-    return (
-      <ProgressBar
-        ariaLabel={determinate.ariaLabel}
-        className="echo-island-progress mt-4"
-        fullWidth={true}
-        progress={[
-          {
-            id: state,
-            label: `${Math.round(determinate.percentage)}%`,
-            percentage: determinate.percentage,
-          },
-        ]}
-        showLabel={true}
-        size="small"
-      />
-    );
-  }
-  const ariaLabel = indeterminateProgressLabel(state);
-  if (!ariaLabel) {
-    return null;
-  }
+  const label = PROGRESS_LABEL[state];
+  return label ? (
+    <IslandProgress
+      label={label}
+      percentage={reportedPercentage({ progress, state })}
+    />
+  ) : null;
+};
+
+interface PolishPanelHeaderProps extends PolishProgressProps {
+  onClose: () => void;
+}
+
+const PolishPanelHeader = ({
+  onClose,
+  progress,
+  state,
+}: PolishPanelHeaderProps) => {
+  const percentage = reportedPercentage({ progress, state });
+  const isBusy = isBusyState(state);
   return (
-    <div
-      aria-label={ariaLabel}
-      className="echo-polish-indeterminate-progress mt-4"
-      role="progressbar"
-    >
-      <span aria-hidden="true" />
+    <div className="flex items-center gap-2.5">
+      <StatusGlyph state={state} />
+      <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+        <h2
+          className={
+            isBusy
+              ? "truncate font-normal text-[13px] text-e-fg-2"
+              : "truncate font-medium text-[14px] text-e-fg-1"
+          }
+        >
+          {polishStatusCopy[state].title}
+        </h2>
+        {percentage === null ? null : (
+          <span className="font-mono text-[11.5px] text-e-fg-3 tabular-nums">
+            {Math.round(percentage)}%
+          </span>
+        )}
+      </div>
+      <IslandCloseButton
+        label="Close Polish model panel"
+        onClose={onClose}
+        tone={isBusy ? "raised" : "ghost"}
+      />
     </div>
   );
 };
+
 const PolishPanelAction = ({
   onClose,
   onDownload,
@@ -157,14 +118,8 @@ const PolishPanelAction = ({
 >) => {
   if (status.state === "not_downloaded") {
     return (
-      <Button
-        className={polishActionClassName}
-        onClick={onDownload}
-        size="sm"
-        tone="primary"
-        variant="solid"
-      >
-        <DownloadSimpleIcon aria-hidden="true" />
+      <Button onClick={onDownload} size="sm" variant="solid">
+        <DotIcon name="download" />
         {status.model
           ? `Download ${formatModelSize(status.model.download_size_mb)}`
           : "Download"}
@@ -173,33 +128,27 @@ const PolishPanelAction = ({
   }
   if (status.state === "repair") {
     return (
-      <Button
-        className={polishActionClassName}
-        onClick={onRepair}
-        size="sm"
-        tone="primary"
-        variant="solid"
-      >
-        <ArrowCounterClockwiseIcon aria-hidden="true" />
+      <Button onClick={onRepair} size="sm" variant="solid">
         Repair Polish
       </Button>
     );
   }
   if (status.state === "ready") {
     return (
-      <Button
-        className={polishActionClassName}
-        onClick={onClose}
-        size="sm"
-        tone="primary"
-        variant="solid"
-      >
+      <Button onClick={onClose} size="sm" variant="surface">
         Done
       </Button>
     );
   }
   return null;
 };
+
+const panelDescription = (state: PolishState) =>
+  state === "ready"
+    ? "Select text, reopen the controls, and click Polish."
+    : polishStatusCopy[state].description;
+
+/// The Polish model's own island: what it needs, how far along it is, the one thing to press.
 export const PolishModelPanel = ({
   error,
   onClose,
@@ -209,33 +158,43 @@ export const PolishModelPanel = ({
   status,
 }: PolishModelPanelProps) => {
   const problem = error ?? (status.state === "repair" ? status.message : null);
+  const isBusy = isBusyState(status.state);
   return (
     <dialog
-      aria-busy={isBusyState(status.state)}
+      aria-busy={isBusy}
       aria-label="Local Polish model"
-      className="echo-island-panel m-0 border-0"
+      className="echo-island-panel m-0 flex flex-col gap-2.5 border-0"
+      data-compact={isBusy}
       data-polish-status-layer={status.state}
       data-state={status.state}
       open={true}
     >
-      <PolishPanelHeader onClose={onClose} status={status} />
-
+      <PolishPanelHeader
+        onClose={onClose}
+        progress={progress}
+        state={status.state}
+      />
+      {isBusy ? null : (
+        <p className="text-[13px] text-e-fg-2 leading-normal">
+          {panelDescription(status.state)}
+        </p>
+      )}
       <PolishProgress progress={progress} state={status.state} />
-
-      <div className="mt-4 flex justify-end">
-        <PolishPanelAction
-          onClose={onClose}
-          onDownload={onDownload}
-          onRepair={onRepair}
-          status={status}
-        />
-      </div>
-
       {problem ? (
-        <p className="mt-3 text-[11px] text-red-200" role="alert">
+        <p className="text-[12px] text-e-rec-text" role="alert">
           {problem}
         </p>
       ) : null}
+      {isBusy ? null : (
+        <div className="flex justify-end">
+          <PolishPanelAction
+            onClose={onClose}
+            onDownload={onDownload}
+            onRepair={onRepair}
+            status={status}
+          />
+        </div>
+      )}
     </dialog>
   );
 };

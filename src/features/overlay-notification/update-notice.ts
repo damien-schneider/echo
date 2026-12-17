@@ -3,6 +3,11 @@ import type {
   ActivityVisualState,
 } from "@/features/overlay-controls/recording-overlay-state";
 import {
+  type ActivityContent,
+  lineContent,
+  progressContent,
+} from "@/features/overlay-notification/message/island-activity";
+import {
   type UpdateSnapshot,
   updateActionLabel,
   updateStatusText,
@@ -10,6 +15,7 @@ import {
 
 export interface UpdateNotice {
   actionLabel: string | null;
+  content: ActivityContent;
   decoration: ActivityDecoration;
   isDismissible: boolean;
   text: string;
@@ -48,6 +54,27 @@ const visualStateFor = (
   return running ? "processing" : "steady";
 };
 
+const contentFor = (snapshot: UpdateSnapshot): ActivityContent => {
+  if (snapshot.phase === "downloading") {
+    return progressContent("Downloading update…", snapshot.progress);
+  }
+  if (snapshot.phase === "installing") {
+    return lineContent("pending", "Installing update…");
+  }
+  if (snapshot.phase === "error") {
+    return {
+      layout: "notice",
+      message: {
+        glyph: "warning",
+        hint: snapshot.error,
+        title: "The update failed.",
+      },
+      progress: null,
+    };
+  }
+  return lineContent("notice", `Update available · v${snapshot.version}`);
+};
+
 export const updateNoticeFor = (
   options: UpdateNoticeOptions
 ): UpdateNotice | null => {
@@ -58,6 +85,7 @@ export const updateNoticeFor = (
   const running = isRunning(snapshot.phase);
   return {
     actionLabel: updateActionLabel(snapshot),
+    content: contentFor(snapshot),
     decoration: running ? "progress" : "none",
     isDismissible: !running,
     text: updateStatusText(snapshot),

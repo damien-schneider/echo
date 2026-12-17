@@ -1,10 +1,9 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { ChatTextIcon, MagicWandIcon } from "@phosphor-icons/react";
 import { type MotionValue, m, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { RecordGlyph } from "@/features/overlay-controls/glyph/record-glyph";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
-import { cn } from "@/lib/utils";
 
 interface IslandActionsProps {
   actionState: IslandActionState;
@@ -16,8 +15,7 @@ interface IslandActionsProps {
   orientation: "horizontal" | "vertical";
   voice: MotionValue<number>;
 }
-const actionClassName =
-  "echo-island-action p-0 text-white/72 hover:text-white focus-visible:ring-1 focus-visible:ring-white/45 [&_svg]:size-4";
+const actionClassName = "echo-island-action p-0";
 const ACTION_TOOLBAR_VARIANTS = {
   hidden: {
     transition: { staggerChildren: 0.02, staggerDirection: -1 },
@@ -58,11 +56,12 @@ const IslandActionButton = ({
     <Button
       aria-label={label}
       aria-pressed={isActive || undefined}
-      className={cn(actionClassName, isActive && "text-white")}
+      className={actionClassName}
+      data-active={isActive}
       disabled={disabled}
       iconOnly
       onClick={onAction}
-      size="xs"
+      size="sm"
       title={title}
       variant="ghost"
     >
@@ -111,14 +110,14 @@ export const IslandActions = ({
       />
       <IslandActionButton
         disabled={actionState !== "idle"}
-        icon={<ChatTextIcon aria-hidden="true" />}
+        icon={<DotIcon name="chat" />}
         label="Open Echo chat"
         onAction={onChat}
         title="Open Echo chat (Option/Alt+2)"
       />
       <IslandActionButton
         disabled={actionState !== "idle"}
-        icon={<MagicWandIcon aria-hidden="true" />}
+        icon={<DotIcon name="wand" />}
         label="Polish selected text"
         onAction={onPolish}
         title="Polish selected text (Option/Alt+1)"

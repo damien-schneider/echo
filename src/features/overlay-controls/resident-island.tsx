@@ -1,5 +1,4 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotsSixIcon, GearSixIcon } from "@phosphor-icons/react";
 import type { MotionValue } from "motion/react";
 import {
   type CSSProperties,
@@ -10,6 +9,7 @@ import {
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { IslandActions } from "@/features/overlay-controls/island-actions";
 import {
   DOCK_GEAR_DIAMETER,
@@ -139,7 +139,7 @@ const DockGrip = ({ drag, isLive }: DockGripProps) => (
     title="Move Echo control"
     type="button"
   >
-    <DotsSixIcon aria-hidden="true" className="echo-island-dock-grip-icon" />
+    <DotIcon className="echo-island-dock-grip-icon" name="grip" size={14} />
   </button>
 );
 
@@ -160,7 +160,7 @@ const DockGear = ({ isRevealed, onOpenSettings }: DockGearProps) => (
     title="Open Echo settings"
     variant="ghost"
   >
-    <GearSixIcon aria-hidden="true" />
+    <DotIcon name="gear" />
   </Button>
 );
 

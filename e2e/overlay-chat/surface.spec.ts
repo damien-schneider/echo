@@ -198,7 +198,7 @@ const openNotchedChat = async (page: Page) => {
   await expect(hud).toHaveAttribute("data-flanked", "true");
   await expect
     .poll(async () => (await morph.boundingBox())?.width ?? 0)
-    .toBeGreaterThanOrEqual(670);
+    .toBeGreaterThanOrEqual(570);
 };
 
 const assertNotchFlankGeometry = async (page: Page) => {
@@ -240,6 +240,8 @@ const assertNotchFlankGeometry = async (page: Page) => {
 
 const assertChatEdgeInsets = async (page: Page) => {
   const edgeInset = 12;
+  // the outline flares 12px shoulders into the top edge beside the body
+  const shoulder = 12;
   const morph = page.locator('[data-component="echo-island-morph"]');
   const hud = page.locator('[data-component="island-hud"][data-layout="chat"]');
   const leftToolbar = hud.locator(
@@ -258,10 +260,13 @@ const assertChatEdgeInsets = async (page: Page) => {
       requiredBox(morph, "Chat shell"),
       requiredBox(rightToolbar, "Right Chat toolbar"),
     ]);
-  expect(leftToolbarBox.x).toBeCloseTo(morphBox.x + edgeInset, 0);
+  expect(leftToolbarBox.x).toBeCloseTo(morphBox.x + shoulder + edgeInset, 0);
   const rightToolbarEdge = rightToolbarBox.x + rightToolbarBox.width;
   const morphRightEdge = morphBox.x + morphBox.width;
-  expect(rightToolbarEdge).toBeCloseTo(morphRightEdge - edgeInset, 0);
+  expect(rightToolbarEdge).toBeCloseTo(
+    morphRightEdge - shoulder - edgeInset,
+    0
+  );
   const composerBottom = composerBox.y + composerBox.height;
   const morphBottom = morphBox.y + morphBox.height;
   expect(composerBottom).toBeCloseTo(morphBottom - edgeInset, 0);

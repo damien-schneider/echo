@@ -206,15 +206,19 @@
   background-image: linear-gradient(
     90deg,
     transparent,
-    rgb(255 255 255 / 0.7) 40%,
-    #fff,
-    rgb(255 255 255 / 0.7) 60%,
+    color-mix(in oklab, var(--e-lit) 70%, transparent) 40%,
+    var(--e-lit),
+    color-mix(in oklab, var(--e-lit) 70%, transparent) 60%,
     transparent
   );
 }
 
 .echo-island-edge-haze > span {
-  background-image: radial-gradient(50% 24px at 50% 100%, #fff, transparent);
+  background-image: radial-gradient(
+    50% 24px at 50% 100%,
+    var(--e-haze-3),
+    transparent
+  );
 }
 
 .echo-island-edge-trace {
@@ -228,7 +232,7 @@
     transparent calc(363deg - var(--echo-trace, 0deg))
   );
   padding: 0 1px 1px;
-  background: #fff;
+  background: var(--e-lit);
   opacity: 0;
   -webkit-mask:
     var(--echo-trace-heads),

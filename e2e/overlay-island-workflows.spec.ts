@@ -97,7 +97,7 @@ test("missing Polish opens download progress, failure, and retry states", async 
   });
   await expect(
     page.getByRole("progressbar", { name: "Polish model download" })
-  ).toHaveAttribute("value", "25");
+  ).toHaveAttribute("aria-valuenow", "25");
 
   await emitTauriEvent(
     page,

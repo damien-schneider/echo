@@ -7,7 +7,7 @@
   width: 116px;
   height: var(--echo-toolbar-thickness);
   contain: layout paint;
-  color: white;
+  color: var(--e-fg-2);
   pointer-events: auto;
 }
 
@@ -81,7 +81,7 @@
 }
 
 .echo-island-handle-hitbox:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline: 2px solid var(--e-lit);
   outline-offset: 2px;
 }
 
@@ -106,7 +106,7 @@
   width: 32px;
   height: 16px;
   padding: 0;
-  color: rgb(255, 255, 255);
+  color: var(--e-fg-3);
   pointer-events: auto;
   cursor: grab;
   background: transparent;
@@ -122,13 +122,13 @@
 }
 
 .echo-island-dock-grip[data-live="true"] {
-  opacity: 0.5;
+  opacity: 1;
 }
 
 :where(:root:not([data-native-hover]))
   .echo-island-dock-grip[data-live="true"]:hover,
 .echo-island-dock-grip[data-live="true"][data-hovered] {
-  opacity: 0.9;
+  color: var(--e-fg-1);
   transition-property: none;
 }
 
@@ -136,7 +136,6 @@
   width: 14px;
   height: 14px;
   pointer-events: none;
-  stroke-width: 2;
 }
 
 .echo-island-resident[data-orientation="horizontal"]
@@ -145,13 +144,13 @@
 }
 
 .echo-island-dock-grip:focus-visible {
-  outline: 1px solid rgba(255, 255, 255, 0.72);
+  outline: 1px solid var(--e-lit);
   outline-offset: 1px;
 }
 
 .recording-overlay-root[data-dragging="true"] .echo-island-dock-grip {
+  color: var(--e-fg-1);
   cursor: grabbing;
-  opacity: 0.9;
 }
 
 .echo-island-action-toolbar {
@@ -169,13 +168,20 @@
   display: block;
   width: 32px;
   height: 32px;
+  padding: 2px;
   line-height: 0;
 }
 
 .echo-island .echo-island-action {
-  --cui-button-height: 32px;
+  --cui-button-height: 28px;
   --cui-button-radius: 999px;
-  --cui-button-icon: 16px;
+  --cui-button-icon: 14px;
+  /* pressed reads through the voice wave, not a filled disc */
+  --cui-button-active-background: var(--cui-button-background, transparent);
+  --cui-button-active-hover-background: var(
+    --cui-button-background,
+    transparent
+  );
   --cui-button-shadow: none;
   --cui-button-hover-shadow: none;
   --cui-button-press-shadow: none;
@@ -189,9 +195,19 @@
 /* fill and color land at once; only leaving fades */
 :where(:root:not([data-native-hover])) .echo-island-action:hover,
 .echo-island-action[data-hovered] {
-  --cui-button-background: rgba(255, 255, 255, 0.14);
+  --cui-button-background: var(--e-fill-2);
+  --cui-button-foreground: var(--e-fg-1);
   scale: 1.06;
   transition-property: scale;
+}
+
+.echo-island-action[data-active="true"] {
+  --cui-button-foreground: var(--e-fg-1);
+}
+
+.echo-island-action:focus-visible {
+  outline: 1px solid var(--e-lit);
+  outline-offset: 1px;
 }
 
 .echo-island-action:active {
@@ -203,14 +219,14 @@
   --echo-gear-button: calc(var(--echo-dock-gear-size) - 8px);
   --cui-button-height: var(--echo-gear-button);
   --cui-button-radius: 999px;
-  --cui-button-icon: 16px;
+  --cui-button-icon: 14px;
   --cui-button-background: transparent;
   --cui-button-shadow: none;
   --cui-button-hover-shadow: none;
   --cui-button-press-shadow: none;
+  --cui-button-foreground: var(--e-fg-2);
   position: absolute;
   z-index: 2;
-  color: rgba(255, 255, 255, 0.72);
   opacity: 0;
   filter: blur(2px);
   scale: 0.6;
@@ -257,8 +273,8 @@
 
 :where(:root:not([data-native-hover])) .echo-island-gear:hover,
 .echo-island-gear[data-hovered] {
-  --cui-button-background: rgba(255, 255, 255, 0.12);
-  color: white;
+  --cui-button-background: var(--e-fill-2);
+  --cui-button-foreground: var(--e-fg-1);
   transition-property: opacity, filter, scale;
 }
 
@@ -267,7 +283,7 @@
 }
 
 .echo-island-gear:focus-visible {
-  outline: 1px solid rgba(255, 255, 255, 0.72);
+  outline: 1px solid var(--e-lit);
   outline-offset: 1px;
 }
 

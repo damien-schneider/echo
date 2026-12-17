@@ -1,21 +1,3 @@
-@keyframes echo-polish-phase-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-
-@keyframes echo-polish-progress-travel {
-  0% {
-    transform: translateX(-120%) scaleX(0.72);
-  }
-  55% {
-    transform: translateX(105%) scaleX(1);
-  }
-  100% {
-    transform: translateX(270%) scaleX(0.72);
-  }
-}
-
 .echo-island-morph {
   position: absolute;
   top: 0;
@@ -38,15 +20,22 @@
 
 /* the cut-out is a hole, not a surface — a bridged island bleeds nothing and rims only its free sides */
 .echo-island-morph[data-notch-bridge="true"] {
-  background: rgb(5, 5, 5);
-  box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.12),
-    inset -1px 0 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+  background: var(--e-island);
+}
+
+/* a hanging island is one flat fill: no rim, no highlight — the outline alone draws it */
+.echo-island-morph[data-hanging="true"] {
+  box-shadow: none;
+}
+
+/* the voice light follows the body, inside the shoulders, round its own corners */
+.echo-island-morph[data-hanging="true"] > .echo-island-edge {
+  inset: 0 var(--echo-island-shoulder);
+  border-radius: 0 0 var(--echo-island-corner) var(--echo-island-corner);
 }
 
 .echo-island-morph[data-mode="compact"] {
-  background: rgba(5, 5, 5, 0.01);
+  background: transparent;
   box-shadow: none;
 }
 
@@ -54,7 +43,7 @@
   [data-anchor="left"],
   [data-anchor="right"]
 ) {
-  background: rgba(5, 5, 5, 0.97);
+  background: var(--e-island);
   box-shadow: none;
 }
 
@@ -156,9 +145,10 @@
 .echo-island-morph::before {
   width: 48px;
   height: 8px;
-  background: rgba(5, 5, 5, 0.97);
+  background: var(--e-island);
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.56);
+  /* a faint rim keeps the resting sliver findable on a black wallpaper */
+  box-shadow: inset 0 0 0 1px var(--e-fill-3);
   opacity: 0;
   transition:
     opacity 110ms ease-out,
@@ -201,58 +191,21 @@
 
 .echo-island-morph[data-mode="compact"]:hover::before {
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
-    0 0 8px rgba(255, 255, 255, 0.12);
+    inset 0 0 0 1px var(--e-edge-strong),
+    0 0 8px var(--e-glow-1);
 }
 
 .echo-island-morph::after {
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: none;
   transition: opacity 140ms ease-out;
 }
 
 .echo-island-morph[data-mode="compact"]::after,
+.echo-island-morph[data-hanging="true"]::after,
 .echo-island-morph[data-notch-bridge="true"]::after {
   opacity: 0;
-}
-
-.echo-polish-phase-indicator {
-  width: 16px;
-  height: 16px;
-  background: conic-gradient(
-    from 30deg,
-    rgba(255, 255, 255, 0.08),
-    rgba(255, 255, 255, 0.72),
-    rgba(255, 255, 255, 0.08) 62%
-  );
-  border-radius: 999px;
-  mask: radial-gradient(circle, transparent 54%, black 58%);
-  animation: echo-polish-phase-spin 1.8s linear infinite;
-}
-
-.echo-polish-indeterminate-progress {
-  position: relative;
-  width: 100%;
-  height: 3px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
-}
-
-.echo-polish-indeterminate-progress > span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 42%;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.08),
-    rgba(255, 255, 255, 0.78),
-    rgba(255, 255, 255, 0.12)
-  );
-  border-radius: inherit;
-  transform-origin: center;
-  animation: echo-polish-progress-travel 1.65s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -263,14 +216,5 @@
   .recording-overlay-root[data-handoff="arriving"] .echo-island-morph {
     transition: none;
     animation: none;
-  }
-
-  .echo-polish-phase-indicator,
-  .echo-polish-indeterminate-progress > span {
-    animation: none;
-  }
-
-  .echo-polish-indeterminate-progress > span {
-    transform: translateX(72%);
   }
 }

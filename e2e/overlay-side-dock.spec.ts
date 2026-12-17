@@ -76,7 +76,8 @@ test("a side dock stacks round, separated actions across its full width", async 
   const boxes = await actionBoxes(page);
   for (const [index, box] of boxes.entries()) {
     expect(box.width, `${actionNames[index]} is round`).toBe(box.height);
-    expect(box.width / panel.width).toBeGreaterThanOrEqual(0.75);
+    // the design's 28px icon buttons in the 40px dock
+    expect(box.width / panel.width).toBeGreaterThanOrEqual(0.7);
     expect(Math.abs(box.x + box.width / 2 - panelMiddle)).toBeLessThanOrEqual(
       0.5
     );

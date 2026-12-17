@@ -211,7 +211,7 @@ interface GearOptions {
 }
 
 interface DockSilhouetteOptions extends SilhouetteBox {
-  /// A lifted panel rounds its own corners — border-radius cannot reach a panel ending mid-frame.
+  /// Body rounding off the edge — a lifted panel needs it, border-radius cannot reach a panel ending mid-frame.
   corner?: number;
   gear?: GearOptions;
   /// Shoulders retract into the body instead of stretching it — the ends stay where they sat docked.
@@ -244,11 +244,13 @@ export const dockSilhouettePath = ({
   const inset = isLifted ? fittedShoulder : 0;
   const flare = isLifted ? 0 : fittedShoulder;
   const bodySpan = panelSpan - 2 * inset;
+  // a flared body may round wider than its shoulders, as long as the flank between them stays straight
+  const roundness =
+    flare > 0
+      ? Math.max(flare, Math.min(corner, depth - flare, bodySpan / 2 - flare))
+      : Math.min(corner, depth / 2, bodySpan / 2);
   const edge: PanelEdge = {
-    corner:
-      flare > 0
-        ? flare
-        : Math.max(0, Math.min(corner, depth / 2, bodySpan / 2)),
+    corner: Math.max(0, roundness),
     depth,
     shoulder: flare,
     span: bodySpan,

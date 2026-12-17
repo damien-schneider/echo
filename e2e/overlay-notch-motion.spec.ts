@@ -78,15 +78,12 @@ test("opens active work at the notch instead of travelling there", async ({
   await page.setViewportSize({ height: 620, width: 680 });
   await page.goto(`${NOTIFICATION_URL}?polish=ready`);
   await waitForTauriListener(page, "show-overlay");
-  await emitTauriEvent(page, "show-overlay", {
-    message: "Polishing…",
-    state: "processing",
-  });
-  await expect(page.locator(".recording-overlay-root")).toHaveAttribute(
-    "data-anchor",
-    "top"
-  );
+  // emit in the sampling frame: the design's band is narrow, so a late first sample would miss the growth
   const trajectory = await page.evaluate(async () => {
+    window.__ECHO_TEST__.emit("show-overlay", {
+      message: "Polishing…",
+      state: "processing",
+    });
     const samples: Array<{ width: number; x: number; y: number }> = [];
     for (let frame = 0; frame < 50; frame += 1) {
       await new Promise<void>((resolve) => {
@@ -106,6 +103,10 @@ test("opens active work at the notch instead of travelling there", async ({
     }
     return samples;
   });
+  await expect(page.locator(".recording-overlay-root")).toHaveAttribute(
+    "data-anchor",
+    "top"
+  );
   const start = trajectory[0];
   if (!start) {
     throw new Error("Entry recorded no samples");
@@ -142,8 +143,12 @@ test("hangs active work off the hardware notch with no daylight beside it", asyn
   await expect(morph).toHaveAttribute("data-notch-bridge", "true");
   await expect(morph).toHaveCSS("border-top-left-radius", "0px");
   await expect(morph).toHaveCSS("border-top-right-radius", "0px");
-  // half the 52px band under the cut-out — the curve grows from the notch, not the panel default
-  await expect(morph).toHaveCSS("border-bottom-left-radius", "26px");
+  // the outline hangs the band off the edge; the band's own 20px corner rounds it under the cut-out
+  await expect(morph).toHaveAttribute("data-hanging", "true");
+  await expect(page.locator(".echo-island-hud")).toHaveCSS(
+    "border-bottom-left-radius",
+    "20px"
+  );
   await page.waitForTimeout(400);
 
   const bridged = await page.evaluate(() => {

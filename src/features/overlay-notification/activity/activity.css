@@ -1,0 +1,270 @@
+/* The island's transient faces: one band for a line, a taller one for two, a panel for live words. */
+
+.echo-island-hud[data-layout="activity"] {
+  --echo-activity-control: 28px;
+  border-radius: 0 0 20px 20px;
+}
+
+.echo-island-hud[data-layout="activity"][data-shape="tall"] {
+  border-radius: 0 0 32px 32px;
+}
+
+/* the ears round the cut-out the way the design's notch does: 12 under an 8 shoulder */
+.echo-island-hud[data-layout="activity"][data-shape="ears"] {
+  border-radius: 0 0 12px 12px;
+}
+
+.echo-island-activity {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 230px;
+  max-width: calc(100vw - 40px);
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--e-fg-1);
+}
+
+.echo-island-activity-action {
+  display: inline-flex;
+}
+
+.echo-island-activity[data-has-hint="true"] {
+  min-height: 60px;
+}
+
+.echo-island-activity[data-layout="dictation"] {
+  gap: 16px;
+  min-width: 0;
+  min-height: 50px;
+  padding-inline: 18px;
+}
+
+.echo-island-activity[data-layout="progress"] {
+  width: 300px;
+  min-height: 56px;
+}
+
+.echo-island-activity[data-layout="meeting"] {
+  gap: 8px;
+  padding-left: 18px;
+}
+
+/* live words: cancel at the top left, the lit check at the top right, the words wide below */
+.echo-island-activity[data-layout="live"] {
+  display: grid;
+  grid-template-areas:
+    "dismiss . submit"
+    "words words words";
+  grid-template-rows: 28px 1fr;
+  grid-template-columns: 28px 1fr 28px;
+  row-gap: 10px;
+  width: min(560px, calc(100vw - 40px));
+  height: min(112px, calc(100vh - 4px));
+  padding: 12px 14px 18px;
+}
+
+.echo-island-activity[data-layout="live"] > .echo-island-activity-action {
+  grid-area: submit;
+}
+
+.echo-island-activity[data-layout="live"] > .echo-island-close {
+  grid-area: dismiss;
+}
+
+.echo-island-activity-words {
+  grid-area: words;
+  align-self: center;
+  min-width: 0;
+  overflow-x: auto;
+  font-size: 19px;
+  line-height: 40px;
+  color: var(--e-fg-1);
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+/* under a notch the band sits below the cut-out, and the words read in from the right */
+.echo-island-activity[data-flanked="true"][data-layout="live"] {
+  grid-template-areas: "words";
+  grid-template-rows: 1fr;
+  grid-template-columns: 1fr;
+  width: min(
+    max(516px, calc(var(--echo-island-notch-span, 0px) + 160px)),
+    calc(100vw - 24px)
+  );
+  height: auto;
+  min-height: 64px;
+  padding: 6px 20px 22px;
+}
+
+.echo-island-activity[data-flanked="true"][data-layout="live"]
+  .echo-island-activity-words {
+  font-size: 17px;
+  line-height: 36px;
+}
+
+/* the voice and its cancel sit on the notch's flanks: nothing hangs below it */
+.echo-island-activity[data-flanked="true"][data-layout="dictation"] {
+  width: calc(var(--echo-island-notch-span, 0px) + 124px);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+.echo-island-hud[data-layout="activity"] .echo-island-hud-flank {
+  --echo-activity-control: 26px;
+}
+
+.echo-island-activity-line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--e-fg-2);
+  white-space: nowrap;
+}
+
+.echo-island-activity-line > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.echo-island-activity-figure,
+.echo-island-activity-timer {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.echo-island-activity-figure {
+  font-size: 11.5px;
+  color: var(--e-fg-3);
+}
+
+.echo-island-activity-timer {
+  flex: 1;
+  min-width: 56px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.echo-island-activity-progress {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.echo-island-rec-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--e-rec);
+  border-radius: 999px;
+  box-shadow: 0 0 8px var(--e-rec-glow);
+}
+
+.echo-island-activity
+  :is(.echo-island-close, .echo-island-activity-action, .echo-island-labeled) {
+  z-index: 4;
+  flex: none;
+}
+
+:is(.echo-island-close, .echo-island-activity-submit, .echo-island-labeled) {
+  --cui-button-height: var(--echo-activity-control, 28px);
+  --cui-button-radius: 999px;
+}
+
+.echo-island-labeled {
+  --cui-button-padding-x: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+}
+
+/* a progress bar: the lit thread up to its glowing head, then a dotted track still to go */
+.echo-island-progress {
+  position: relative;
+  width: 100%;
+  height: 6px;
+}
+
+.echo-island-progress-track {
+  position: absolute;
+  inset: 1.8px 0 1.8px calc(var(--echo-progress) + 12.8px);
+  background:
+    radial-gradient(circle, var(--e-fill-3) 1.2px, transparent 1.3px) 0 50% /
+    7.3px 2.4px repeat-x;
+}
+
+.echo-island-progress-done {
+  position: absolute;
+  top: 2.25px;
+  left: 0;
+  width: var(--echo-progress);
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--e-haze-3), var(--e-lit));
+  border-radius: 999px;
+  box-shadow: 0 0 8px var(--e-glow-3);
+}
+
+.echo-island-progress-head {
+  position: absolute;
+  top: 0;
+  left: calc(var(--echo-progress) - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--e-lit);
+  border-radius: 999px;
+  box-shadow: 0 0 8px var(--e-glow-3);
+}
+
+@keyframes echo-island-progress-wander {
+  0%,
+  100% {
+    left: 0;
+  }
+
+  50% {
+    left: calc(100% - 6px);
+  }
+}
+
+.echo-island-progress[data-indeterminate="true"] .echo-island-progress-done {
+  display: none;
+}
+
+.echo-island-progress[data-indeterminate="true"] .echo-island-progress-track {
+  left: 0;
+}
+
+.echo-island-progress[data-indeterminate="true"] .echo-island-progress-head {
+  animation: echo-island-progress-wander 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-island-progress[data-indeterminate="true"] .echo-island-progress-head {
+    left: 0;
+    animation: none;
+  }
+}
+
+/* the timer's own controls come first; Stop closes the row */
+.echo-island-activity[data-layout="meeting"] > .echo-island-close {
+  order: 1;
+}
+
+.echo-island-activity[data-layout="meeting"] > .echo-island-activity-action {
+  order: 2;
+}
+
+/* the newest words stay sharp at the right; older ones fade out to the left */
+.echo-island-activity-words.notch-transcript-text-overflowing {
+  -webkit-mask-image: -webkit-linear-gradient(left, transparent, black 32%);
+  mask-image: linear-gradient(to right, transparent, black 32%);
+}

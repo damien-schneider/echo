@@ -19,11 +19,16 @@ import { tellsDownloadFailure } from "@/features/overlay-controls/runtime/overla
 import type { NotificationRequest } from "@/features/overlay-controls/runtime/overlay-windows";
 import type { useOverlayEvents } from "@/features/overlay-controls/use-overlay-events";
 import type { MeetingNotice } from "@/features/overlay-notification/meeting-notice";
+import {
+  type ActivityContent,
+  activityContentFor,
+} from "@/features/overlay-notification/message/island-activity";
 import type { UpdateNotice } from "@/features/overlay-notification/update-notice";
 import type { ModelState } from "@/lib/model-state";
 
 export interface NotificationPresentation {
   activityAction: ActivityAction | null;
+  activityContent: ActivityContent;
   activityDecoration: ActivityDecoration;
   activityDismissal: ReturnType<typeof activityDismissalFor>;
   activityText: string;
@@ -42,6 +47,7 @@ interface NotificationPresentationOptions {
 }
 
 interface ActivityShape {
+  content: ActivityContent;
   decoration: ActivityDecoration;
   text: string;
   visualState: ActivityVisualState;
@@ -64,6 +70,7 @@ const activityActionFor = ({
 }: ActivityActionOptions): ActivityAction | null => {
   if (isPreparing || isRecording) {
     return {
+      face: null,
       intent: "finish_recording",
       isPending: isPreparing,
       title: isPreparing ? PREPARING_LABEL : "Finish recording and transcribe",
@@ -71,6 +78,7 @@ const activityActionFor = ({
   }
   if (remedy !== null) {
     return {
+      face: { label: "Download", tone: "lit" },
       intent: remedy,
       isPending: false,
       title: "Download the transcription model",
@@ -78,6 +86,7 @@ const activityActionFor = ({
   }
   if (meeting?.actionLabel) {
     return {
+      face: { label: "Stop", tone: "raised" },
       intent: "stop_meeting",
       isPending: false,
       title: "Stop the meeting and transcribe it",
@@ -85,6 +94,10 @@ const activityActionFor = ({
   }
   if (notice?.actionLabel) {
     return {
+      face: {
+        label: notice.actionLabel,
+        tone: notice.actionLabel === "Update" ? "lit" : "raised",
+      },
       intent: "install_update",
       isPending: false,
       title: "Install the update and restart Echo",
@@ -132,8 +145,25 @@ export const createNotificationPresentation = ({
       isVisible || hasPassiveActivity || meeting !== null || notice !== null,
     request,
   });
+  const activityText = overlayActivityText({
+    activityError,
+    download: events.download,
+    isVisible,
+    modelBadge: modelStateLabel({ modelState, overlayState: events.state }),
+    state: events.state,
+    streamingText: events.streamingText,
+    warningMessage: events.warningMessage,
+  });
   const activity: ActivityShape = meeting ??
     notice ?? {
+      content: activityContentFor({
+        activityError,
+        download: events.download,
+        isVisible,
+        state: events.state,
+        streamingText: events.streamingText,
+        text: activityText,
+      }),
       decoration: activityDecorationFor({
         hasError: activityError !== null,
         isPolishing,
@@ -142,15 +172,7 @@ export const createNotificationPresentation = ({
         isTranscribing,
         showsDownload: showsBackgroundDownload,
       }),
-      text: overlayActivityText({
-        activityError,
-        download: events.download,
-        isVisible,
-        modelBadge: modelStateLabel({ modelState, overlayState: events.state }),
-        state: events.state,
-        streamingText: events.streamingText,
-        warningMessage: events.warningMessage,
-      }),
+      text: activityText,
       visualState: activityVisualStateFor({
         hasError: activityError !== null,
         isProcessing:
@@ -169,6 +191,7 @@ export const createNotificationPresentation = ({
       notice,
       remedy: isVisible ? events.remedy : null,
     }),
+    activityContent: activity.content,
     activityDecoration: activity.decoration,
     activityDismissal: activityDismissalFor({
       hasActiveOperation,

@@ -7,6 +7,7 @@ import {
   visibleMessages,
 } from "@/features/overlay-chat/chat";
 import { useStickToBottom } from "@/features/overlay-chat/conversation/use-stick-to-bottom";
+import { PendingDots } from "@/features/overlay-notification/activity/pending-dots";
 import { cn } from "@/lib/utils";
 
 const AssistantMarkdown = lazy(async () => ({
@@ -28,8 +29,11 @@ const PlainText = ({ text }: { text: string }) => (
   </span>
 );
 const PendingAnswer = ({ isThinking }: { isThinking: boolean }) => (
-  <output className="echo-chat-shimmer shimmer-text">
-    {isThinking ? "Thinking…" : "Answering…"}
+  <output className="flex items-center gap-2.5 text-[13.5px] text-e-fg-2">
+    <PendingDots />
+    <span className="echo-chat-shimmer shimmer-text">
+      {isThinking ? "Thinking…" : "Answering…"}
+    </span>
   </output>
 );
 interface MessageBodyProps {
@@ -97,10 +101,10 @@ export const MessageList = ({
             <EnteringRow
               chatRole={message.role}
               className={cn(
-                "min-w-0 break-words text-[13px] leading-relaxed [overflow-wrap:anywhere]",
+                "min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]",
                 message.role === CHAT_ROLES.user
-                  ? "ml-auto w-fit max-w-[82%] rounded-2xl bg-white px-3 py-2 text-black selection:bg-black/20"
-                  : "mr-auto max-w-full px-1 py-1 text-white/88 selection:bg-white/20"
+                  ? "echo-chat-question ml-auto w-fit max-w-[82%] text-right text-[14px] text-e-fg-2"
+                  : "mr-auto max-w-full py-1 text-[14.5px] text-e-fg-1"
               )}
               key={message.id}
             >
@@ -113,7 +117,7 @@ export const MessageList = ({
           ))}
           {error ? (
             <EnteringRow
-              className="break-words rounded-xl bg-red-500/15 px-3 py-2 text-[13px] text-red-100 [overflow-wrap:anywhere]"
+              className="flex items-start gap-2.5 break-words text-[13px] text-e-fg-1 [overflow-wrap:anywhere]"
               key="error"
             >
               {error}

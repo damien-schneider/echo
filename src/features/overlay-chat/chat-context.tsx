@@ -1,14 +1,10 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import {
-  ArrowCounterClockwiseIcon,
-  CircleNotchIcon,
-  DownloadSimpleIcon,
-  QuotesIcon,
-} from "@phosphor-icons/react";
+import { DotIcon } from "@/components/ui/dot-icon";
 import type {
   ChatContextEvent,
   ChatTextContext,
 } from "@/features/overlay-controls/runtime/overlay-windows";
+import { PendingDots } from "@/features/overlay-notification/activity/pending-dots";
 import type { PolishModelProgress } from "@/features/polish/polish-model-state";
 import type { PolishStatus } from "@/lib/types";
 import { formatModelSize } from "@/lib/utils/format";
@@ -26,13 +22,10 @@ interface ChatReferenceProps {
   state: ChatContextEvent["state"];
 }
 const STATUS_ROW_CLASS =
-  "m-0 flex min-h-7 min-w-0 items-center gap-2 border-0 p-0 px-1 text-[12px] text-white/45 leading-4";
+  "m-0 flex min-h-7 min-w-0 items-center gap-2.5 border-0 p-0 px-1 text-[12.5px] text-e-fg-2 leading-4";
 const LoadingChatReference = () => (
   <output aria-label="Selected text context" className={STATUS_ROW_CLASS}>
-    <CircleNotchIcon
-      aria-hidden="true"
-      className="size-3.5 shrink-0 animate-spin"
-    />
+    <PendingDots />
     <span className="echo-chat-shimmer shimmer-text">
       Checking selected text…
     </span>
@@ -42,15 +35,14 @@ const AccessibilityChatReference = ({
   onRequestAccessibility,
 }: Pick<ChatReferenceProps, "onRequestAccessibility">) => (
   <fieldset aria-label="Selected text context" className={STATUS_ROW_CLASS}>
-    <QuotesIcon aria-hidden="true" className="size-3.5 shrink-0" />
-    <span className="min-w-0 flex-1 truncate">
+    <DotIcon className="text-e-fg-1" name="warning" size={14} />
+    <span className="min-w-0 flex-1 truncate text-e-fg-1">
       Accessibility access needed to read selected text
     </span>
     <Button
-      className="echo-chat-control echo-chat-cta shrink-0"
+      className="echo-chat-cta shrink-0"
       onClick={onRequestAccessibility}
       size="sm"
-      tone="primary"
       type="button"
       variant="solid"
     >
@@ -60,8 +52,8 @@ const AccessibilityChatReference = ({
 );
 const EmptyChatReference = () => (
   <fieldset aria-label="Selected text context" className={STATUS_ROW_CLASS}>
-    <QuotesIcon aria-hidden="true" className="size-3.5 shrink-0" />
-    <span>No text selected</span>
+    <span className="echo-chat-quote-bar self-stretch" />
+    <span className="text-e-fg-3">No text selected</span>
   </fieldset>
 );
 const SelectedChatReference = ({ context }: { context: ChatTextContext }) => {
@@ -70,17 +62,14 @@ const SelectedChatReference = ({ context }: { context: ChatTextContext }) => {
   return (
     <fieldset
       aria-label="Selected text context"
-      className="m-0 flex min-w-0 items-start gap-2 rounded-xl border-0 bg-white/7 px-3 py-2"
+      className="m-0 flex min-w-0 items-stretch gap-3 border-0 p-0"
     >
-      <QuotesIcon
-        aria-hidden="true"
-        className="mt-0.5 size-3.5 shrink-0 text-white/48"
-      />
-      <div className="min-w-0 flex-1">
-        <div className="font-medium text-[11px] text-white/55 leading-4">
+      <span className="echo-chat-quote-bar" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="echo-chat-tag">
           {context.truncated ? `${referenceLabel} · shortened` : referenceLabel}
         </div>
-        <blockquote className="line-clamp-3 break-words text-[12px] text-white/85 leading-4 [overflow-wrap:anywhere]">
+        <blockquote className="line-clamp-3 break-words text-[13px] text-e-fg-2 leading-[1.45] [overflow-wrap:anywhere]">
           {context.text}
         </blockquote>
       </div>
@@ -139,25 +128,24 @@ const DownloadBundledModel = ({
       ? `Download ${formatModelSize(sizeMb)}`
       : "Download model";
   return (
-    <div className="echo-chat-callout flex min-w-0 items-center justify-between gap-3 bg-white/7">
+    <div className="echo-chat-callout flex min-w-0 items-center justify-between gap-3">
       {error ? (
-        <span className="min-w-0 text-[12px] text-red-100" role="alert">
+        <span className="min-w-0 text-[12.5px] text-e-rec-text" role="alert">
           {error}
         </span>
       ) : (
-        <span className="min-w-0 text-[12px] text-white/62">
+        <span className="echo-chat-tag min-w-0">
           {model ? `${model.name} · Private, on-device` : "Private, on-device"}
         </span>
       )}
       <Button
-        className="echo-chat-control echo-chat-cta shrink-0"
+        className="echo-chat-cta shrink-0"
         onClick={download}
         size="sm"
-        tone="primary"
         type="button"
         variant="solid"
       >
-        <DownloadSimpleIcon aria-hidden="true" className="size-3.5" />
+        <DotIcon name="download" />
         {downloadLabel}
       </Button>
     </div>
@@ -169,22 +157,21 @@ const RepairBundledModel = ({
   status,
 }: Pick<BundledChatModel, "error" | "repair" | "status">) => (
   <div
-    className="echo-chat-callout flex min-w-0 items-center justify-between gap-3 bg-red-400/10"
+    className="echo-chat-callout flex min-w-0 items-center justify-between gap-3"
     role="alert"
   >
-    <span className="min-w-0 truncate text-[12px] text-red-100">
+    <DotIcon className="text-e-fg-1" name="warning" size={14} />
+    <span className="min-w-0 flex-1 truncate text-[12.5px] text-e-fg-1">
       {error ?? status.message}
     </span>
     <Button
       aria-label={`Repair ${status.model?.name ?? "language model"}`}
-      className="echo-chat-control echo-chat-cta shrink-0"
+      className="echo-chat-cta shrink-0"
       onClick={repair}
       size="sm"
-      tone="primary"
       type="button"
       variant="solid"
     >
-      <ArrowCounterClockwiseIcon aria-hidden="true" className="size-3.5" />
       Repair
     </Button>
   </div>
@@ -213,10 +200,7 @@ export const BundledModelSetup = ({ model }: BundledModelSetupProps) => {
   }
   return (
     <output className={STATUS_ROW_CLASS}>
-      <CircleNotchIcon
-        aria-hidden="true"
-        className="size-3.5 shrink-0 animate-spin"
-      />
+      <PendingDots />
       <span className="echo-chat-shimmer shimmer-text">
         {bundledModelProgressLabel(model)}
       </span>

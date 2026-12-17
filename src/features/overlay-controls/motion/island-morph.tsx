@@ -11,37 +11,20 @@ import {
   useEffect,
   useEffectEvent,
 } from "react";
-import {
-  dockShoulder,
-  dockSilhouettePath,
-} from "@/features/overlay-controls/motion/dock-silhouette";
-import {
-  type IslandCornerRadii,
-  type IslandShape,
-  islandCornerRadii,
-  PILL_RADIUS,
-} from "@/features/overlay-controls/motion/island-corners";
 import { useMeasuredIsland } from "@/features/overlay-controls/motion/island-measurement";
 import type { IslandEntry } from "@/features/overlay-controls/motion/notch-entry";
 import { useIslandLanding } from "@/features/overlay-controls/motion/use-island-landing";
 import {
-  hasDockGearSlot,
-  isSideDockedSurface,
-} from "@/features/overlay-controls/overlay-presentation";
+  islandMorphTarget,
+  isResidentMode,
+  morphFrame,
+} from "@/features/overlay-controls/outline/island-morph-target";
 import type { OverlayMode } from "@/features/overlay-controls/recording-overlay-state";
-import {
-  bridgeToNotch,
-  type IslandSize,
-  islandFrame,
-  type OverlayAnchor,
-  type OverlayBox,
-  type OverlaySurface,
-  spanTheNotch,
-  toScreenBox,
+import type {
+  OverlayAnchor,
+  OverlaySurface,
 } from "@/features/overlay-controls/runtime/overlay-surface";
 import "@/features/overlay-controls/motion/island-morph.css";
-
-const DRAG_LIFT_SCALE = 0.985;
 
 // opacity and blur ride a curve, not a spring: an overshoot there flickers
 const ISLAND_CONTENT_FADE = {
@@ -75,9 +58,6 @@ const ISLAND_FADE_OUT = {
 
 const islandExit = (entry: IslandEntry, reduceMotion: boolean): IslandEntry =>
   reduceMotion ? ISLAND_FADE_OUT : { ...entry, transition: ISLAND_COLLAPSE };
-
-const isResidentMode = (mode: OverlayMode) =>
-  mode === "compact" || mode === "actions";
 
 interface IslandContentLayerProps {
   anchor: OverlayAnchor;
@@ -156,122 +136,11 @@ interface ScreenOriginStyle extends CSSProperties {
 }
 
 interface NotchStripStyle extends CSSProperties {
+  "--echo-island-corner": string;
   "--echo-island-notch-span": string;
   "--echo-island-notch-strip": string;
+  "--echo-island-shoulder": string;
 }
-
-interface MorphFrameOptions {
-  mode: OverlayMode;
-  size: IslandSize | null;
-  surface: OverlaySurface;
-}
-
-interface MorphFrame {
-  bridgesNotch: boolean;
-  frame: OverlayBox;
-  isMeasured: boolean;
-  shoulder: number;
-  strip: number;
-}
-
-// content-sized, then stretched up over the notch — the bridged box reads as the cut-out itself, widened
-const morphFrame = ({ mode, size, surface }: MorphFrameOptions): MorphFrame => {
-  const box = toScreenBox(surface.island, surface.window);
-  const isResident = isResidentMode(mode);
-  // unmeasured surface keeps its frame — the island expands from the pill, not the reserved box
-  const measured =
-    isResident || size !== null
-      ? toScreenBox(
-          islandFrame({
-            anchor: surface.anchor,
-            box: surface.island,
-            size: isResident ? null : size,
-          }),
-          surface.window
-        )
-      : null;
-  const content = measured ?? box;
-  const bridged = bridgeToNotch(
-    isResident ? content : spanTheNotch(content, box, surface),
-    surface
-  );
-  const bridgesNotch = bridged.strip > 0;
-  const shoulder = dockShoulder(surface);
-  return {
-    bridgesNotch,
-    frame: bridged.frame,
-    isMeasured: measured !== null,
-    shoulder,
-    strip: bridged.strip,
-  };
-};
-
-const islandShape = (
-  mode: OverlayMode,
-  surface: OverlaySurface,
-  corners: IslandCornerRadii | null
-): IslandShape => {
-  if (isResidentMode(mode)) {
-    return isSideDockedSurface(surface) ? "surface" : "pill";
-  }
-  return corners ?? "surface";
-};
-
-interface MorphTargetOptions {
-  bridgesNotch: boolean;
-  corners: IslandCornerRadii | null;
-  frame: OverlayBox;
-  isDragging: boolean;
-  isMeasured: boolean;
-  mode: OverlayMode;
-  revealsGear: boolean;
-  shoulder: number;
-  strip: number;
-  surface: OverlaySurface;
-}
-
-// silhouette rides the same spring as the box, so the shoulders never sit off the edge mid-morph
-const islandMorphTarget = ({
-  bridgesNotch,
-  corners,
-  frame,
-  isDragging,
-  isMeasured,
-  mode,
-  revealsGear,
-  shoulder,
-  strip,
-  surface,
-}: MorphTargetOptions) => ({
-  ...islandCornerRadii({
-    anchor: surface.anchor,
-    bridgeBand: bridgesNotch ? frame.height - strip : null,
-    isDragging,
-    presentation: surface.presentation,
-    shape: islandShape(mode, surface, corners),
-  }),
-  // never "none": motion interpolates path to path, and a swap would snap the silhouette
-  clipPath: dockSilhouettePath({
-    anchor: surface.anchor,
-    // round buttons sit in a pill whenever the toolbar floats free of the edge
-    corner:
-      isSideDockedSurface(surface) || mode === "actions" ? PILL_RADIUS : 0,
-    gear: hasDockGearSlot(surface, mode)
-      ? { revealed: revealsGear }
-      : undefined,
-    height: frame.height,
-    isLifted: isDragging,
-    shoulder,
-    width: frame.width,
-  }),
-  scale: isDragging ? DRAG_LIFT_SCALE : 1,
-  ...(isMeasured && {
-    height: frame.height,
-    width: frame.width,
-    x: frame.x,
-    y: frame.y,
-  }),
-});
 
 interface IslandMorphProps {
   children: ReactNode;
@@ -314,11 +183,14 @@ export const IslandMorph = ({
     surface,
   });
   const { measurement, measurementRef } = useMeasuredIsland();
-  const { bridgesNotch, frame, isMeasured, shoulder, strip } = morphFrame({
-    mode,
-    size: measurement?.size ?? null,
-    surface,
-  });
+  const { bridgesNotch, frame, hang, isMeasured, shoulder, strip } = morphFrame(
+    {
+      corners: measurement?.corners ?? null,
+      mode,
+      size: measurement?.size ?? null,
+      surface,
+    }
+  );
   const notifyComplete = useEffectEvent(onMorphComplete);
   const reducedMotionKey = reduceMotion ? `${mode}:${contentKey}` : null;
   useEffect(() => {
@@ -332,8 +204,10 @@ export const IslandMorph = ({
   };
   // The flanks either side of the cut-out are the only part of the strip content may use.
   const notchStrip: NotchStripStyle = {
+    "--echo-island-corner": `${hang?.corner ?? 0}px`,
     "--echo-island-notch-span": `${bridgesNotch ? (surface.notch?.width ?? 0) : 0}px`,
     "--echo-island-notch-strip": `${strip}px`,
+    "--echo-island-shoulder": `${hang?.shoulder ?? 0}px`,
   };
 
   return (
@@ -343,6 +217,7 @@ export const IslandMorph = ({
           bridgesNotch,
           corners: measurement?.corners ?? null,
           frame: toCanvas(frame),
+          hang,
           isDragging: isDragging === true,
           isMeasured,
           mode,
@@ -351,11 +226,12 @@ export const IslandMorph = ({
           strip,
           surface,
         })}
-        className="echo-island echo-island-morph"
+        className="dark echo-island echo-island-morph"
         data-anchor={surface.anchor}
         data-component="echo-island-morph"
         data-content-key={contentKey}
         data-dragging={isDragging}
+        data-hanging={hang !== null}
         data-mode={mode}
         data-notch-bridge={bridgesNotch}
         data-presence={isPresent ? "active" : "exiting"}

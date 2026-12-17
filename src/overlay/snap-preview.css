@@ -1,3 +1,5 @@
+@import "@echo/ui/palette.css";
+
 html,
 body {
   width: 100%;
@@ -40,11 +42,13 @@ body {
     height 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The frame arrives as the exact island box; the ghost is the docked silhouette, lobe tucked. */
+/* The frame arrives as the exact island box; the ghost is the docked silhouette, lobe tucked, lit where it will land. */
 .echo-snap-preview-shape {
   width: 100%;
   height: 100%;
-  background: rgba(5, 5, 5, 0.42);
+  background:
+    linear-gradient(var(--e-haze-2), var(--e-haze-2)),
+    color-mix(in oklab, var(--e-island) 55%, transparent);
   clip-path: var(--preview-clip, none);
 }
 

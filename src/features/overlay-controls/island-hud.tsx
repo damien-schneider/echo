@@ -11,6 +11,8 @@ interface IslandHudProps {
   layout: IslandHudLayout;
   leftFlank: ReactNode;
   rightFlank: ReactNode;
+  /// Sets how wide the island rounds: a one-line band, a tall panel, or ears round a notch.
+  shape?: "band" | "ears" | "tall";
 }
 
 interface IslandHudFlankProps {
@@ -37,12 +39,14 @@ export const IslandHud = ({
   layout,
   leftFlank,
   rightFlank,
+  shape,
 }: IslandHudProps) => (
   <div
     className={cn("echo-island-hud", className)}
     data-component="island-hud"
     data-flanked={hasFlanks}
     data-layout={layout}
+    data-shape={shape}
   >
     <IslandHudFlank side="left">{leftFlank}</IslandHudFlank>
     <IslandHudFlank side="right">{rightFlank}</IslandHudFlank>

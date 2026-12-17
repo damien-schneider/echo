@@ -1,5 +1,5 @@
-import { MicrophoneIcon } from "@phosphor-icons/react";
 import type { MotionValue } from "motion/react";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { GlyphSwap } from "@/features/overlay-controls/glyph/glyph-swap";
 import { FinishMark } from "@/features/overlay-notification/finish-mark/finish-mark";
 
@@ -23,7 +23,7 @@ export const RecordGlyph = ({
         voice={voice}
       />
     ) : (
-      <MicrophoneIcon aria-hidden="true" />
+      <DotIcon name="microphone" />
     )}
   </GlyphSwap>
 );

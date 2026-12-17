@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import type { MotionValue } from "motion/react";
 import type { ReactNode } from "react";
+import { DotIcon } from "@/components/ui/dot-icon";
 import {
   type BundledChatModel,
   BundledModelSetup,
@@ -53,16 +53,16 @@ const ChatPromptPill = ({
     aria-controls={menu.isOpen ? PROMPT_MENU_ID : undefined}
     aria-expanded={menu.isOpen}
     aria-haspopup="listbox"
-    className="echo-chat-control echo-chat-pill shrink-0 gap-1"
+    className="echo-chat-control echo-chat-pill shrink-0"
     onClick={menu.toggle}
     onMouseDown={(event) => event.preventDefault()}
-    size="xs"
+    size="sm"
     title="Choose a prompt, or type / in the message"
     type="button"
     variant="ghost"
   >
     {label}
-    <CaretDownIcon aria-hidden="true" className="size-3" />
+    <DotIcon name="chevron-down" size={12} />
   </Button>
 );
 const CloseChatButton = ({ onClose }: { onClose: () => void }) => (
@@ -71,12 +71,11 @@ const CloseChatButton = ({ onClose }: { onClose: () => void }) => (
     className="echo-chat-control echo-chat-close shrink-0"
     iconOnly
     onClick={onClose}
-    size="xs"
-    tone="primary"
+    size="sm"
     type="button"
-    variant="solid"
+    variant="ghost"
   >
-    <XIcon aria-hidden="true" className="size-3.5" />
+    <DotIcon name="close" />
   </Button>
 );
 const ChatHeaderEnd = ({
@@ -94,6 +93,7 @@ const ChatHeaderEnd = ({
       >
         <span className="sr-only">Answering with </span>
         {modelName}
+        <span aria-hidden="true"> · Private, on-device</span>
       </p>
     ) : null}
     <CloseChatButton onClose={onClose} />
@@ -228,7 +228,12 @@ export const ChatPanel = ({
     <ChatPanelShell
       hasFlanks={hasFlanks}
       leftFlank={<ChatPromptPill label={chatPrompt.label} menu={menu} />}
-      modelName={bundledModel.status.model?.name}
+      // the setup row names a model still on its way; the head tags only the one answering
+      modelName={
+        bundledModel.status.state === "ready"
+          ? bundledModel.status.model?.name
+          : undefined
+      }
       onClose={onClose}
     >
       <ChatPanelContent

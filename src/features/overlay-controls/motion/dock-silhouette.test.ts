@@ -283,6 +283,30 @@ describe("dock silhouette", () => {
     expect(path).toBe(sliver);
   });
 
+  test("a hanging island flares into the edge, then rounds its body by its own corner", () => {
+    const outline = outlineOf(
+      dockSilhouettePath({
+        anchor: "top",
+        corner: 20,
+        height: 44,
+        shoulder: 10,
+        width: 250,
+      })
+    ).map(({ x, y }) => `${x},${y}`);
+    expect(outline).toEqual(
+      expect.arrayContaining([
+        "0,0",
+        "10,10",
+        "10,24",
+        "30,44",
+        "220,44",
+        "240,24",
+        "240,10",
+        "250,0",
+      ])
+    );
+  });
+
   test("an unlaid-out surface is left unclipped", () => {
     expect(
       dockSilhouettePath({ anchor: "top", height: 0, shoulder: 10, width: 128 })

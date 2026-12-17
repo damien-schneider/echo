@@ -8,9 +8,9 @@ import {
 } from "@ctrl-ui/react/chat-composer";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
-import { ArrowUpIcon, LightbulbIcon, SquareIcon } from "@phosphor-icons/react";
 import type { MotionValue } from "motion/react";
 import { useEffect, useState } from "react";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { withDictationPreview } from "@/features/overlay-chat/chat";
 import {
   PROMPT_MENU_ID,
@@ -50,7 +50,7 @@ const DictateButton = ({ dictation, voice }: DictateButtonProps) => {
       size="sm"
       title={DICTATION_LABEL[dictation.state]}
       type="button"
-      variant="ghost"
+      variant={isRecording ? "surface" : "ghost"}
     >
       <RecordGlyph
         isHovered={isHovered}
@@ -84,11 +84,7 @@ export const MessageComposer = ({
   const highlighted = menu.isOpen ? menu.visible.at(menu.highlight) : undefined;
   const submitGlyph = (
     <GlyphSwap glyph={chat.isResponding ? "stop" : "send"}>
-      {chat.isResponding ? (
-        <SquareIcon aria-hidden="true" className="size-3" weight="fill" />
-      ) : (
-        <ArrowUpIcon aria-hidden="true" className="size-4" />
-      )}
+      {chat.isResponding ? <DotIcon name="stop" /> : <DotIcon name="send" />}
     </GlyphSwap>
   );
   return (
@@ -129,10 +125,7 @@ export const MessageComposer = ({
                 size="sm"
                 variant="ghost"
               >
-                <LightbulbIcon
-                  aria-hidden="true"
-                  weight={thinkingMode.selected ? "fill" : "regular"}
-                />
+                <DotIcon name="sparkle" />
                 Think
               </Toggle>
             )}
@@ -146,6 +139,7 @@ export const MessageComposer = ({
             onStop={chat.stop}
             size="sm"
             stopIcon={submitGlyph}
+            variant="solid"
           >
             {submitGlyph}
           </ChatComposerSubmit>

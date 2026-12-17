@@ -1,23 +1,30 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { ArrowLineDownIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
-import { AnimatePresence, type MotionValue, m } from "motion/react";
+import type { MotionValue } from "motion/react";
 import { type RefObject, useLayoutEffect } from "react";
 import { IslandHud } from "@/features/overlay-controls/island-hud";
 import {
-  type ActivityAction,
   type ActivityDecoration,
   type ActivityVisualState,
   hasHorizontalOverflow,
 } from "@/features/overlay-controls/recording-overlay-state";
-import { FinishMark } from "@/features/overlay-notification/finish-mark/finish-mark";
-import { cn } from "@/lib/utils";
-export interface ActivityIslandAction extends ActivityAction {
-  onAction: () => void;
+import {
+  ActivityActionSlot,
+  type ActivityIslandAction,
+} from "@/features/overlay-notification/activity/activity-action";
+import { ActivityBody } from "@/features/overlay-notification/activity/activity-body";
+import { IslandCloseButton } from "@/features/overlay-notification/activity/island-buttons";
+import type { ActivityContent } from "@/features/overlay-notification/message/island-activity";
+import "@/features/overlay-notification/activity/activity.css";
+
+export interface ActivityDismissal {
+  intent: string;
+  label: string;
 }
+
 interface ActivityIslandProps {
   action: ActivityIslandAction | null;
+  content: ActivityContent;
   decoration: ActivityDecoration;
-  dismissLabel: string | null;
+  dismissal: ActivityDismissal | null;
   hasFlanks: boolean;
   isHovered: boolean;
   onDismiss: () => void;
@@ -26,10 +33,12 @@ interface ActivityIslandProps {
   visualState: ActivityVisualState;
   voice: MotionValue<number>;
 }
+
 interface ActivityTextOverflowOptions {
   text: string;
   textScrollRef: RefObject<HTMLOutputElement | null>;
 }
+
 const useActivityTextOverflow = ({
   text,
   textScrollRef,
@@ -54,111 +63,45 @@ const useActivityTextOverflow = ({
     };
   }, [text, textScrollRef]);
 };
-interface ActivityDismissButtonProps {
-  label: string;
+
+// panels round wide like the design's tall islands; one-line bands stay tighter
+const hudShape = (content: ActivityContent, hasFlanks: boolean) => {
+  if (content.layout === "live") {
+    return "tall";
+  }
+  return hasFlanks && content.layout === "dictation" ? "ears" : "band";
+};
+
+interface DismissOptions {
+  dismissal: ActivityDismissal | null;
+  isFlanked: boolean;
   onDismiss: () => void;
 }
-const ActivityDismissButton = ({
-  label,
-  onDismiss,
-}: ActivityDismissButtonProps) => (
-  <Button
-    aria-label={label}
-    className="echo-island-activity-dismiss text-white/50 hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white/45"
-    iconOnly
-    onClick={onDismiss}
-    size="xs"
-    title={label}
-    variant="ghost"
-  >
-    <XIcon aria-hidden="true" />
-  </Button>
-);
-interface ActivityActionButtonProps {
-  action: ActivityIslandAction;
-  hasText: boolean;
-  isHovered: boolean;
-  voice: MotionValue<number>;
-}
-const actionGlyph = ({
-  action,
-  hasText,
-  isHovered,
-  voice,
-}: ActivityActionButtonProps) => {
-  if (action.intent === "finish_recording") {
-    return (
-      <FinishMark
-        hasText={hasText}
-        isHovered={isHovered}
-        isLoading={action.isPending}
-        voice={voice}
-      />
-    );
-  }
-  if (action.intent === "stop_meeting") {
-    return <SquareIcon aria-hidden="true" className="size-3" />;
-  }
-  return <ArrowLineDownIcon aria-hidden="true" className="size-3.5" />;
-};
-const ActivityActionButton = (props: ActivityActionButtonProps) => {
-  const { action } = props;
-  const isFinish = action.intent === "finish_recording";
-  return (
-    <Button
-      aria-label={action.title}
-      className={cn(
-        "echo-island-activity-submit focus-visible:ring-1 focus-visible:ring-white/60",
-        isFinish
-          ? "text-white hover:bg-white/10 disabled:opacity-100"
-          : "bg-white/90 text-black shadow-none hover:bg-white"
-      )}
-      disabled={action.isPending}
-      iconOnly
-      onClick={action.onAction}
-      size="xs"
-      title={action.title}
-      variant={isFinish ? "ghost" : "surface"}
-    >
-      {actionGlyph(props)}
-    </Button>
-  );
-};
-const ACTION_HIDDEN = {
-  filter: "blur(2px)",
-  opacity: 0,
-  transform: "scale(0.8)",
-} as const;
-const ACTION_SHOWN = {
-  filter: "none",
-  opacity: 1,
-  transform: "scale(1)",
-} as const;
-const ACTION_SWAP = { duration: 0.18, ease: [0.22, 1, 0.36, 1] } as const;
-interface ActivityActionSlotProps
-  extends Omit<ActivityActionButtonProps, "action"> {
-  action: ActivityIslandAction | null;
-}
-const ActivityActionSlot = ({ action, ...glyph }: ActivityActionSlotProps) => (
-  <AnimatePresence initial={false}>
-    {action ? (
-      <m.span
-        animate={ACTION_SHOWN}
-        className="echo-island-activity-action"
-        exit={ACTION_HIDDEN}
-        initial={ACTION_HIDDEN}
-        key="action"
-        transition={ACTION_SWAP}
-      >
-        <ActivityActionButton action={action} {...glyph} />
-      </m.span>
-    ) : null}
-  </AnimatePresence>
-);
+
+// raised stops work in flight; on the notch's flank, and for anything finished, it stays ghost
+const dismissButton = ({ dismissal, isFlanked, onDismiss }: DismissOptions) =>
+  dismissal ? (
+    <IslandCloseButton
+      glyph={dismissal.intent === "dismiss_meeting" ? "minus" : "close"}
+      label={dismissal.label}
+      onClose={onDismiss}
+      tone={
+        dismissal.intent === "cancel_operation" && !isFlanked
+          ? "raised"
+          : "ghost"
+      }
+    />
+  ) : null;
+
+// only the voice and its finish ride the notch's flanks; a message reads under it
+const flanksTheNotch = (content: ActivityContent, hasFlanks: boolean) =>
+  hasFlanks && (content.layout === "dictation" || content.layout === "live");
+
 export const ActivityIsland = ({
   action,
+  content,
   decoration,
-  dismissLabel,
+  dismissal,
   hasFlanks,
   isHovered,
   onDismiss,
@@ -167,48 +110,45 @@ export const ActivityIsland = ({
   visualState,
   voice,
 }: ActivityIslandProps) => {
-  const isError = visualState === "error";
-  const isProcessing = visualState === "processing";
-  useActivityTextOverflow({ text, textScrollRef });
-  const dismiss = dismissLabel ? (
-    <ActivityDismissButton label={dismissLabel} onDismiss={onDismiss} />
-  ) : null;
+  const isFlanked = flanksTheNotch(content, hasFlanks);
+  const hasText = content.layout === "live";
+  useActivityTextOverflow({ text: hasText ? text : "", textScrollRef });
+  const dismiss = dismissButton({ dismissal, isFlanked, onDismiss });
   const submit = (
     <ActivityActionSlot
       action={action}
-      hasText={Boolean(text)}
+      hasText={hasText}
       isHovered={isHovered}
       voice={voice}
     />
   );
   return (
     <IslandHud
-      hasFlanks={hasFlanks}
+      hasFlanks={isFlanked}
       layout="activity"
-      leftFlank={hasFlanks ? dismiss : null}
-      rightFlank={hasFlanks ? submit : null}
+      leftFlank={isFlanked ? dismiss : null}
+      rightFlank={isFlanked ? submit : null}
+      shape={hudShape(content, isFlanked)}
     >
       <section
-        aria-busy={isProcessing}
+        aria-busy={visualState === "processing"}
         aria-label="Echo activity"
         className="echo-island-activity"
         data-decoration={decoration}
-        data-flanked={hasFlanks}
-        data-has-text={Boolean(text)}
+        data-flanked={isFlanked}
+        data-has-hint={content.message.hint !== null}
+        data-has-text={hasText}
+        data-layout={content.layout}
         data-state={visualState}
       >
-        {text ? (
-          <output
-            aria-live={isError ? "assertive" : "polite"}
-            className="scrollbar-hide relative z-1 overflow-x-auto whitespace-nowrap text-[12px] text-white/68"
-            ref={textScrollRef}
-            role={isError ? "alert" : undefined}
-          >
-            {text}
-          </output>
-        ) : null}
-        {hasFlanks ? null : submit}
-        {hasFlanks ? null : dismiss}
+        <ActivityBody
+          content={content}
+          isAlert={visualState === "error"}
+          text={text}
+          textScrollRef={textScrollRef}
+        />
+        {isFlanked ? null : submit}
+        {isFlanked ? null : dismiss}
       </section>
     </IslandHud>
   );

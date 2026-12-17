@@ -6,11 +6,16 @@ import type {
   ActivityDecoration,
   ActivityVisualState,
 } from "@/features/overlay-controls/recording-overlay-state";
+import {
+  type ActivityContent,
+  lineContent,
+} from "@/features/overlay-notification/message/island-activity";
 import { listenCancellable } from "@/lib/tauri-listener";
 import { type ActiveMeeting, ActiveMeetingSchema } from "@/lib/types";
 
 export interface MeetingNotice {
   actionLabel: string | null;
+  content: ActivityContent;
   decoration: ActivityDecoration;
   isDismissible: boolean;
   key: string;
@@ -42,6 +47,7 @@ export const meetingNoticeFor = ({
   if (active.state === "processing") {
     return {
       actionLabel: null,
+      content: lineContent("status", "Transcribing the meeting…"),
       decoration: "progress",
       isDismissible: true,
       key,
@@ -49,12 +55,14 @@ export const meetingNoticeFor = ({
       visualState: "processing",
     };
   }
+  const elapsed = formatElapsed(Math.max(0, now - active.start_time * 1000));
   return {
     actionLabel: "Stop the meeting",
+    content: lineContent("meeting", elapsed),
     decoration: "microphone",
     isDismissible: true,
     key,
-    text: formatElapsed(Math.max(0, now - active.start_time * 1000)),
+    text: elapsed,
     visualState: "steady",
   };
 };

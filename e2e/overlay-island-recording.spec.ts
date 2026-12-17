@@ -56,7 +56,8 @@ test("recording offers explicit transcribe and cancel actions", async ({
     "Speech before a long pause remains visible."
   );
   await expect(activity).toHaveAttribute("data-has-text", "true");
-  await expect(activity).toHaveCSS("width", "310px");
+  await expect(activity).toHaveAttribute("data-layout", "live");
+  await expect(activity).toHaveCSS("width", "560px");
   await expect(
     page.getByText("Speech before a long pause remains visible.")
   ).toBeVisible();
@@ -109,10 +110,9 @@ test("a recording keeps to the notch's sides until the first word arrives", asyn
   expect(Math.abs(rightBox.y - ears.y)).toBeLessThanOrEqual(0.5);
   expect(leftBox.x + leftBox.width).toBeLessThanOrEqual(notchLeft + 0.5);
   expect(rightBox.x).toBeGreaterThanOrEqual(notchRight - 0.5);
-  await expect(morph).toHaveCSS(
-    "border-bottom-left-radius",
-    `${leftBox.height / 2}px`
-  );
+  // the outline hangs the ears off the edge and rounds them by the design's notch radius
+  await expect(morph).toHaveAttribute("data-hanging", "true");
+  await expect(hud).toHaveCSS("border-bottom-left-radius", "12px");
 
   await emitTauriEvent(page, "transcription-progress", "First words");
   await expect(page.getByText("First words")).toBeVisible();
