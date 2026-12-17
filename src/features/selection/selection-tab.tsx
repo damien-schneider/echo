@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
-import { PolishModelsSettings } from "@/components/settings/models/models-settings";
 import { PromptsSettings } from "@/components/settings/prompts/prompts-settings";
 import type { SubPageId } from "@/features/navigation/navigation";
 import { useActivePage } from "@/features/navigation/navigation-store";
+import { KeysPage } from "@/features/selection/keys/keys-page";
+import { ModelPage } from "@/features/selection/model/model-page";
 import { TabPage } from "@/features/shell/tab-page";
 
-// Keys and Prompts share PromptsSettings until the Selection redesign splits it.
 const SELECTION_PAGES: Record<SubPageId<"selection">, () => ReactNode> = {
-  keys: () => <PromptsSettings />,
+  keys: () => <KeysPage />,
   prompts: () => <PromptsSettings />,
-  model: () => <PolishModelsSettings />,
+  model: () => <ModelPage />,
 };
 
 export function SelectionTab() {

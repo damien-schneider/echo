@@ -25,7 +25,7 @@ test("notch tabs and the rail move between pages at Echo's default window size",
     page.getByRole("heading", { name: "General", exact: true, level: 1 })
   ).toBeVisible();
   await expect(
-    page.getByRole("switch", { name: "Start hidden", exact: true })
+    page.getByRole("switch", { name: "Open the window at launch", exact: true })
   ).toBeVisible();
 
   // Each tab keeps its own sub-page.
@@ -85,7 +85,7 @@ test("settings rows sit in one group without dividers", async ({ page }) => {
   const rows = page
     .getByRole("region", { name: "Startup", exact: true })
     .locator('[data-field-kind="field"][data-slot="group"] > *');
-  await expect(rows).toHaveCount(3);
+  await expect(rows).toHaveCount(2);
   const bounds = await rows.evaluateAll((elements) =>
     elements.map((element) => {
       const { top, bottom } = element.getBoundingClientRect();

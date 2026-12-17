@@ -24,7 +24,7 @@ await mockExports("@tauri-apps/api/core", {
 });
 
 // a static import would load the store before the Tauri mock exists
-const { meetingPageView, useMeetingStore } = await import(
+const { pastPageView, useMeetingStore } = await import(
   "@/stores/meeting-store"
 );
 
@@ -49,7 +49,7 @@ const streamingFinal = (meetingId: number) => ({
 
 const store = () => useMeetingStore.getState();
 
-const pageView = () => meetingPageView(store());
+const pageView = () => pastPageView(store());
 
 const backendStartsRecording = (meetingId: number) => {
   store().applyMeetingStatus("recording");
@@ -95,33 +95,26 @@ describe("meeting store", () => {
   });
 });
 
-describe("meeting page while the backend records", () => {
-  it("keeps the recording with its Stop button when the summary of the past meeting on screen lands", async () => {
+describe("meeting pages while the backend records", () => {
+  it("keeps the recording live when the summary of the past meeting on screen lands", async () => {
     await store().selectMeeting(1);
-    expect(pageView()).toBe("detail");
 
     backendStartsRecording(2);
     await store().applySummaryGenerated(1);
 
-    expect(pageView()).toBe("live");
+    expect(store().activity).toBe("recording");
+    expect(store().currentMeetingId).toBe(2);
+    expect(pageView()).toBe("detail");
   });
 
-  it("keeps the recording with its Stop button when the user goes back from a past meeting", async () => {
-    await store().selectMeeting(1);
-
-    backendStartsRecording(2);
-    store().unselectMeeting();
-
-    expect(pageView()).toBe("live");
-  });
-
-  it("keeps the recording with its Stop button when the past meeting on screen is deleted", async () => {
+  it("keeps the recording live when the past meeting on screen is deleted", async () => {
     await store().selectMeeting(1);
 
     backendStartsRecording(2);
     await store().deleteMeeting(1);
 
-    expect(pageView()).toBe("live");
+    expect(store().activity).toBe("recording");
+    expect(pageView()).toBe("list");
   });
 
   it("keeps a recording that starts while the meeting that just ended is still loading", async () => {
@@ -131,7 +124,8 @@ describe("meeting page while the backend records", () => {
     backendStartsRecording(2);
     await ended;
 
-    expect(pageView()).toBe("live");
+    expect(store().activity).toBe("recording");
+    expect(store().currentMeetingId).toBe(2);
   });
 
   it("opens the meeting that just ended once nothing is recording", async () => {
@@ -139,8 +133,29 @@ describe("meeting page while the backend records", () => {
 
     await store().applyMeetingStatus("complete");
 
+    expect(store().activity).toBe("idle");
     expect(pageView()).toBe("detail");
     expect(store().selectedMeeting?.id).toBe(1);
+  });
+});
+
+describe("past meetings list", () => {
+  it("is loading until the list arrives, then ready", async () => {
+    expect(store().meetingsLoad).toBe("loading");
+
+    await store().loadMeetings();
+
+    expect(store().meetingsLoad).toBe("ready");
+  });
+
+  it("shows a meeting being retranscribed as in progress right away", async () => {
+    useMeetingStore.setState({ meetings: [pastMeeting(4)] });
+
+    const retranscribing = store().retranscribeMeeting(4);
+
+    expect(store().meetings[0]?.status).toBe("processing");
+    expect(store().currentMeetingId).toBe(4);
+    await retranscribing;
   });
 });
 

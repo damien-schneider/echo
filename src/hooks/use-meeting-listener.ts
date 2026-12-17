@@ -6,6 +6,7 @@ import {
   OPEN_MODELS_LABEL,
   openModelsPage,
 } from "@/features/meeting/open-models-page";
+import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { MeetingSummaryError } from "@/lib/llm/meeting-summary";
 import {
   ActiveMeetingSchema,
@@ -17,9 +18,71 @@ import {
   type StreamingInterim,
 } from "@/lib/types";
 import { errorMessage } from "@/lib/utils";
-import { useMeetingStore } from "@/stores/meeting-store";
+import {
+  type MeetingActivity,
+  refreshMeetings,
+  useMeetingStore,
+} from "@/stores/meeting-store";
 
 const store = useMeetingStore;
+
+const FINISHED_STATUSES = new Set<MeetingStatus>([
+  "complete",
+  "partial",
+  "error",
+  "recorded",
+]);
+
+// Someone watching the live page sees where the meeting went once it is transcribed.
+const followFinishedMeeting = (status: MeetingStatus) => {
+  const navigation = useNavigationStore.getState();
+  if (
+    FINISHED_STATUSES.has(status) &&
+    navigation.tab === "meetings" &&
+    navigation.pages.meetings === "live"
+  ) {
+    navigation.openPage("meetings", "past");
+  }
+};
+
+interface MeetingRailState {
+  activity: MeetingActivity;
+  pastCount: number;
+}
+
+const meetingRailState = (): MeetingRailState => {
+  const { activity, meetings } = store.getState();
+  return {
+    activity,
+    pastCount: meetings.filter((meeting) => meeting.status !== "recording")
+      .length,
+  };
+};
+
+const applyMeetingRailBadges = ({ activity, pastCount }: MeetingRailState) => {
+  const { setRailBadge } = useNavigationStore.getState();
+  setRailBadge(
+    "meetings",
+    "live",
+    activity === "recording" ? { alert: true } : null
+  );
+  setRailBadge("meetings", "past", pastCount > 0 ? { count: pastCount } : null);
+};
+
+const syncMeetingRailBadges = () => {
+  let shown = meetingRailState();
+  applyMeetingRailBadges(shown);
+  return store.subscribe(() => {
+    const next = meetingRailState();
+    if (
+      next.activity !== shown.activity ||
+      next.pastCount !== shown.pastCount
+    ) {
+      shown = next;
+      applyMeetingRailBadges(next);
+    }
+  });
+};
 
 const onStatusChanged = async (status: MeetingStatus) => {
   const applied = store.getState().applyMeetingStatus(status);
@@ -44,6 +107,7 @@ const onStatusChanged = async (status: MeetingStatus) => {
     });
   }
   await applied;
+  followFinishedMeeting(status);
 };
 
 const onAudioWarning = ({ source, reason }: MeetingAudioWarning) => {
@@ -95,10 +159,41 @@ const onAutoSummaryRequested = (meetingId: number) => {
     });
 };
 
+const listenToMeetingEvents = () =>
+  Promise.all([
+    listen<MeetingSegment>("meeting-segment-added", (e) =>
+      store.getState().addLiveSegment(e.payload)
+    ),
+    listen<StreamingInterim>("meeting-streaming-interim", (e) =>
+      store.getState().applyStreamingInterim(e.payload)
+    ),
+    listen<StreamingFinal>("meeting-streaming-final", (e) =>
+      store.getState().applyStreamingFinal(e.payload)
+    ),
+    listen<MeetingBatchProgress>("meeting-batch-progress", (e) =>
+      store.getState().applyBatchProgress(e.payload)
+    ),
+    listen<MeetingStatus>("meeting-status-changed", (e) => {
+      onStatusChanged(e.payload).catch(() => undefined);
+    }),
+    listen<unknown>("meeting-active", (e) => onActiveMeeting(e.payload)),
+    listen<MeetingAudioWarning>("meeting-audio-warning", (e) =>
+      onAudioWarning(e.payload)
+    ),
+    listen<number>("meeting-summary-generated", (e) => {
+      store.getState().applySummaryGenerated(e.payload);
+    }),
+    listen<number>("meeting-auto-summary-requested", (e) =>
+      onAutoSummaryRequested(e.payload)
+    ),
+  ]);
+
 export function useMeetingListener() {
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void)[] = [];
+    const stopRailBadges = syncMeetingRailBadges();
+    refreshMeetings();
 
     const release = () => {
       for (const fn of unlisten) {
@@ -107,33 +202,7 @@ export function useMeetingListener() {
       unlisten = [];
     };
 
-    Promise.all([
-      listen<MeetingSegment>("meeting-segment-added", (e) =>
-        store.getState().addLiveSegment(e.payload)
-      ),
-      listen<StreamingInterim>("meeting-streaming-interim", (e) =>
-        store.getState().applyStreamingInterim(e.payload)
-      ),
-      listen<StreamingFinal>("meeting-streaming-final", (e) =>
-        store.getState().applyStreamingFinal(e.payload)
-      ),
-      listen<MeetingBatchProgress>("meeting-batch-progress", (e) =>
-        store.getState().applyBatchProgress(e.payload)
-      ),
-      listen<MeetingStatus>("meeting-status-changed", (e) => {
-        onStatusChanged(e.payload).catch(() => undefined);
-      }),
-      listen<unknown>("meeting-active", (e) => onActiveMeeting(e.payload)),
-      listen<MeetingAudioWarning>("meeting-audio-warning", (e) =>
-        onAudioWarning(e.payload)
-      ),
-      listen<number>("meeting-summary-generated", (e) => {
-        store.getState().applySummaryGenerated(e.payload);
-      }),
-      listen<number>("meeting-auto-summary-requested", (e) =>
-        onAutoSummaryRequested(e.payload)
-      ),
-    ]).then((fns) => {
+    listenToMeetingEvents().then((fns) => {
       unlisten = fns;
       // Unmounted mid-registration: drop listeners that resolved after teardown.
       if (cancelled) {
@@ -146,6 +215,7 @@ export function useMeetingListener() {
 
     return () => {
       cancelled = true;
+      stopRailBadges();
       release();
     };
   }, []);

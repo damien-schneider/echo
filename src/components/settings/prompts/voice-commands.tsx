@@ -1,15 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import {
-  AppWindowIcon,
-  FileTextIcon,
-  MusicNotesIcon,
-} from "@phosphor-icons/react";
-import {
-  OPEN_MODELS_LABEL,
-  openModelsPage,
-} from "@/features/meeting/open-models-page";
-import { SettingRow } from "@/features/settings/setting-row";
+import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { InfoList, InfoRow, RowTag } from "@/features/selection/info-list";
 import { SettingsSection } from "@/features/settings/settings-section";
 import {
   useIsSettingUpdating,
@@ -18,24 +10,20 @@ import {
 } from "@/stores/settings-store";
 
 const VOICE_COMMANDS = [
+  { description: "Opens an app.", example: "“Open Safari”", kind: "Open app" },
   {
-    example: '"Open Safari"',
-    icon: AppWindowIcon,
-    name: "Open Application",
+    description: "Adds a note in Notes.",
+    example: "“Create a note called grocery list with milk and eggs”",
+    kind: "Create note",
   },
   {
-    example: '"Create a note called grocery list with milk and eggs"',
-    icon: FileTextIcon,
-    name: "Create Note",
-  },
-  {
-    example: '"Change the sound theme"',
-    icon: MusicNotesIcon,
-    name: "Change Sound Theme",
+    description: "Switches the recording sounds.",
+    example: "“Change the sound theme”",
+    kind: "Sound theme",
   },
 ] as const;
 
-const VoiceCommandsToggle = ({
+const VoiceCommandsAction = ({
   enabled,
   supported,
 }: {
@@ -44,77 +32,47 @@ const VoiceCommandsToggle = ({
 }) => {
   const isUpdating = useIsSettingUpdating("voice_commands");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const openPage = useNavigationStore((s) => s.openPage);
+  if (!supported) {
+    return (
+      <Button
+        onClick={() => openPage("selection", "model")}
+        size="sm"
+        variant="surface"
+      >
+        Choose model
+      </Button>
+    );
+  }
   return (
-    <SettingRow
-      description={
-        supported
-          ? "When no text field has focus, what you say runs as a command."
-          : "Select Qwen3 4B in Models to use voice commands."
-      }
-      title="Voice commands"
-    >
-      {supported ? (
-        <Switch
-          checked={enabled}
-          disabled={isUpdating}
-          onCheckedChange={(value) => updateSetting("voice_commands", value)}
-        />
-      ) : (
-        <Button onClick={openModelsPage} size="sm" variant="surface">
-          {OPEN_MODELS_LABEL}
-        </Button>
-      )}
-    </SettingRow>
+    <Switch
+      aria-label="Voice commands"
+      checked={enabled}
+      disabled={isUpdating}
+      onCheckedChange={(value) => updateSetting("voice_commands", value)}
+    />
   );
 };
 
-const SpeakRepliesToggle = ({
-  commandsEnabled,
-}: {
-  commandsEnabled: boolean;
-}) => {
+const SpeakRepliesRow = ({ commandsEnabled }: { commandsEnabled: boolean }) => {
   const speakReplies = useSetting("tts_enabled") ?? false;
   const isUpdating = useIsSettingUpdating("tts_enabled");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
-    <SettingRow
-      description="Say what a command did out loud."
+    <InfoRow
+      description="Echo says out loud what a command did."
       disabled={!commandsEnabled}
       title="Speak replies"
     >
       <Switch
+        aria-label="Speak replies"
         checked={speakReplies}
         disabled={isUpdating || !commandsEnabled}
         onCheckedChange={(value) => updateSetting("tts_enabled", value)}
       />
-    </SettingRow>
+    </InfoRow>
   );
 };
-
-const AvailableCommands = ({
-  commandsEnabled,
-}: {
-  commandsEnabled: boolean;
-}) => (
-  <SettingRow disabled={!commandsEnabled} layout="stacked" title="Commands">
-    <ul className="flex flex-col gap-1">
-      {VOICE_COMMANDS.map(({ icon: Icon, name, example }) => (
-        <li
-          className="flex items-center gap-3 rounded-control bg-muted/40 px-3 py-2 text-label"
-          key={name}
-        >
-          <Icon className="size-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0 flex-1">
-            <span>{name}</span>
-            <span className="ml-2 text-caption text-muted-foreground/60">
-              e.g. {example}
-            </span>
-          </div>
-        </li>
-      ))}
-    </ul>
-  </SettingRow>
-);
 
 export const VoiceCommandsSettings = ({
   supported,
@@ -123,10 +81,34 @@ export const VoiceCommandsSettings = ({
 }) => {
   const commandsEnabled = (useSetting("voice_commands") ?? true) && supported;
   return (
-    <SettingsSection title="Voice commands">
-      <VoiceCommandsToggle enabled={commandsEnabled} supported={supported} />
-      <SpeakRepliesToggle commandsEnabled={commandsEnabled} />
-      <AvailableCommands commandsEnabled={commandsEnabled} />
-    </SettingsSection>
+    <div className="flex flex-col gap-3">
+      <SettingsSection
+        action={
+          <VoiceCommandsAction
+            enabled={commandsEnabled}
+            supported={supported}
+          />
+        }
+        description={
+          supported
+            ? "When no text field has focus, what you say runs as a command."
+            : "Voice commands need Qwen3 4B. Choose it in Model."
+        }
+        title="Voice commands"
+      />
+      <InfoList label="Voice command examples">
+        {VOICE_COMMANDS.map(({ description, example, kind }) => (
+          <InfoRow
+            description={description}
+            disabled={!commandsEnabled}
+            key={kind}
+            title={example}
+          >
+            <RowTag>{kind}</RowTag>
+          </InfoRow>
+        ))}
+        <SpeakRepliesRow commandsEnabled={commandsEnabled} />
+      </InfoList>
+    </div>
   );
 };

@@ -15,8 +15,8 @@ export function AppearanceSetting() {
   const { theme, setTheme } = useTheme();
   return (
     <SettingRow
-      description="Follow the system, or pick one."
-      title="Appearance"
+      description="The island stays dark on any wallpaper."
+      title="Theme"
     >
       <Tabs
         onValueChange={(value) => {
@@ -26,7 +26,7 @@ export function AppearanceSetting() {
         }}
         value={theme ?? "system"}
       >
-        <TabsList aria-label="Appearance" size="sm">
+        <TabsList aria-label="Appearance" size="md">
           {THEMES.map(({ label, value }) => (
             <TabsTab key={value} value={value}>
               {label}

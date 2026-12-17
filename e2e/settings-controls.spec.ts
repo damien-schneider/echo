@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => {
             audio_feedback: true,
             audio_feedback_volume: 1,
             start_hidden: false,
+            polish_prompt: "natural",
             push_to_talk: true,
             bindings: {
               transcribe: {
@@ -48,14 +49,15 @@ test("settings controls have labels and save keyboard changes", async ({
 }) => {
   await page.goto("/?accessibility=granted");
   await openSettingsPage(page, "General", "Startup");
-  const startHidden = page.getByRole("switch", {
-    name: "Start hidden",
+  // "Open the window at launch" is start_hidden inverted.
+  const openWindow = page.getByRole("switch", {
+    name: "Open the window at launch",
     exact: true,
   });
-  await expect(startHidden).toBeVisible();
-  await startHidden.focus();
+  await expect(openWindow).toBeChecked();
+  await openWindow.focus();
   await page.keyboard.press("Space");
-  await expect(startHidden).toBeChecked();
+  await expect(openWindow).not.toBeChecked();
   expect(
     await invokedCommandPayloads(page, "change_start_hidden_setting")
   ).toContain('{"enabled":true}');
@@ -76,22 +78,21 @@ test("settings controls have labels and save keyboard changes", async ({
 test("failed setting saves roll back the switch", async ({ page }) => {
   await page.goto("/?accessibility=granted&reject=change_start_hidden_setting");
   await openSettingsPage(page, "General", "Startup");
-  const startHidden = page.getByRole("switch", {
-    name: "Start hidden",
+  const openWindow = page.getByRole("switch", {
+    name: "Open the window at launch",
     exact: true,
   });
-  await startHidden.click();
-  await expect(startHidden).not.toBeChecked();
+  await openWindow.click();
+  await expect(openWindow).toBeChecked();
 });
 
 test("select portals retain the Echo skin and close back to their trigger", async ({
   page,
 }) => {
   await page.goto("/?accessibility=granted");
-  const microphone = page.getByRole("combobox", {
-    name: "Microphone",
-    exact: true,
-  });
+  const microphone = page
+    .getByRole("region", { name: "Microphone", exact: true })
+    .getByRole("combobox", { name: "Main", exact: true });
   await microphone.focus();
   await page.keyboard.press("Space");
   const options = page.getByRole("listbox");
@@ -103,52 +104,107 @@ test("select portals retain the Echo skin and close back to their trigger", asyn
   await expect(microphone).toBeFocused();
 });
 
-test("selecting a saved prompt loads its text into the editor", async ({
-  page,
-}) => {
+test("editing a prompt saves its text and where it runs", async ({ page }) => {
   await page.addInitScript(() => {
     const state = window.__ECHO_TEST_STATE__;
-    const respond = state.respond;
-    state.respond = (command, args) => {
-      if (command === "plugin:store|get") {
-        return [
-          {
-            audio_feedback: true,
-            bindings: {},
-            post_process_enabled: true,
-            post_process_selected_prompt_id: "prompt-1",
-            post_process_prompts: [
-              {
-                id: "prompt-1",
-                name: "Concise",
-                prompt: "Keep this concise: @output",
-              },
-              {
-                id: "prompt-2",
-                name: "Formal",
-                prompt: "Use a formal tone: @output",
-              },
-            ],
-          },
-          true,
-        ];
-      }
-      return respond(command, args);
+    state.invokeDefaults.list_prompts = [
+      {
+        id: "natural",
+        instruction: "Fix spelling and grammar.",
+        locked: true,
+        name: "Natural",
+      },
+      {
+        id: "translate",
+        instruction: "Translate into French.",
+        locked: false,
+        name: "Translate",
+      },
+    ];
+  });
+  await page.goto("/?accessibility=granted");
+  await openSettingsPage(page, "Selection", "Prompts");
+  const prompts = page.getByRole("list", { name: "Prompts" });
+  await expect(prompts.getByText("Translate into French.")).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Edit Translate", exact: true })
+    .click();
+  const editor = page.getByRole("group", { name: "Edit Translate" });
+  await expect(editor.getByLabel("Name")).toHaveValue("Translate");
+  await editor.getByLabel("Instruction").fill("Translate into German.");
+  await editor.getByRole("button", { name: "Chat", exact: true }).click();
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect
+    .poll(() => invokedCommandPayloads(page, "update_prompt"))
+    .toEqual([
+      '{"id":"translate","instruction":"Translate into German.","name":"Translate"}',
+    ]);
+  await expect
+    .poll(() => invokedCommandPayloads(page, "set_chat_prompt"))
+    .toEqual(['{"prompt":"translate"}']);
+  await expect(editor).toHaveCount(0);
+});
+
+test("a new prompt is created and can run in Chat", async ({ page }) => {
+  await page.addInitScript(() => {
+    const defaults = window.__ECHO_TEST_STATE__.invokeDefaults;
+    defaults.list_prompts = [];
+    defaults.add_prompt = {
+      id: "prompt_9",
+      instruction: "Reply kindly.",
+      name: "Reply",
     };
   });
   await page.goto("/?accessibility=granted");
-  await page
-    .getByRole("button", { name: "Post-processing", exact: true })
-    .click();
-  const editor = page.locator('[contenteditable="true"]');
-  await expect(editor).toContainText("Keep this concise:");
-  const prompt = page.getByRole("combobox", {
-    name: "Saved prompt",
-    exact: true,
+  await openSettingsPage(page, "Selection", "Prompts");
+  await page.getByRole("button", { name: "New prompt", exact: true }).click();
+  const editor = page.getByRole("group", { name: "New prompt" });
+  const create = editor.getByRole("button", { name: "Create prompt" });
+  await expect(create).toBeDisabled();
+  await editor.getByLabel("Name").fill("Reply");
+  await editor.getByLabel("Instruction").fill("Reply kindly.");
+  await editor.getByRole("button", { name: "Chat", exact: true }).click();
+  await create.click();
+  await expect
+    .poll(() => invokedCommandPayloads(page, "add_prompt"))
+    .toEqual(['{"instruction":"Reply kindly.","name":"Reply"}']);
+  await expect
+    .poll(() => invokedCommandPayloads(page, "set_chat_prompt"))
+    .toEqual(['{"prompt":"prompt_9"}']);
+});
+
+test("built-in prompts keep their wording but can change where they run", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__ECHO_TEST_STATE__.invokeDefaults.list_prompts = [
+      {
+        id: "natural",
+        instruction: "Fix spelling and grammar.",
+        locked: true,
+        name: "Natural",
+      },
+    ];
   });
-  await prompt.click();
-  await page.getByRole("option", { name: "Formal", exact: true }).click();
-  await expect(editor).toContainText("Use a formal tone:");
+  await page.goto("/?accessibility=granted");
+  await openSettingsPage(page, "Selection", "Prompts");
+  await page.getByRole("button", { name: "Open Natural", exact: true }).click();
+  const editor = page.getByRole("group", { name: "Edit Natural" });
+  await expect(editor.getByLabel("Instruction")).toHaveAttribute("readonly");
+  await expect(
+    editor.getByRole("button", { name: "Polish", exact: true })
+  ).toBeDisabled();
+  await expect(
+    editor.getByRole("button", { name: "Delete prompt" })
+  ).toHaveCount(0);
+  await editor.getByRole("button", { name: "Dictation", exact: true }).click();
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(() => invokedCommandPayloads(page, "set_dictation_prompt"))
+    .toEqual(['{"prompt":"natural"}']);
+  expect(await invokedCommandPayloads(page, "update_prompt")).toEqual([]);
 });
 
 test("Echo settings remain readable in light and dark modes", async ({
@@ -183,7 +239,7 @@ test("settings fit Echo's minimum window with reduced motion", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?accessibility=granted");
   await expect(
-    page.getByRole("switch", { name: "Push to talk", exact: true })
+    page.getByRole("switch", { name: "Hold to talk", exact: true })
   ).toBeVisible();
   expect(
     await page.evaluate(() =>

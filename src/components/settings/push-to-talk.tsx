@@ -11,8 +11,8 @@ export const PushToTalk = () => {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <SettingRow
-      description="Hold the shortcut to record; release to stop."
-      title="Push to talk"
+      description="Speak while you hold the keys. Let go to stop."
+      title="Hold to talk"
     >
       <Switch
         checked={pttEnabled === true}

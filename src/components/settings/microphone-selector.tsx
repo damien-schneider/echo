@@ -1,4 +1,3 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Select,
   SelectContent,
@@ -6,7 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import { InputLevelDots } from "@/features/dictate/record/input-level-dots";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -14,58 +13,66 @@ import {
   useSettingsActions,
   useSettingsStore,
 } from "@/stores/settings-store";
-export const MicrophoneSelector = () => {
-  const selectedMicrophoneRaw = useSetting("selected_microphone");
-  const isUpdatingMic = useIsSettingUpdating("selected_microphone");
+
+type MicrophoneSetting = "selected_microphone" | "clamshell_microphone";
+
+interface MicrophonePickerProps {
+  label: string;
+  setting: MicrophoneSetting;
+}
+
+const shownDevice = (stored: string | null | undefined) =>
+  !stored || stored === "default" ? "Default" : stored;
+
+/** Device picker for a microphone setting; the list refreshes each time it opens. */
+export function MicrophonePicker({ label, setting }: MicrophonePickerProps) {
+  const stored = useSetting(setting);
+  const isUpdating = useIsSettingUpdating(setting);
   const isLoading = useSettingsStore((s) => s.isLoading);
   const audioDevices = useSettingsStore((s) => s.audioDevices);
-  const { updateSetting, resetSetting } = useSettingsActions();
-  const selectedMicrophone =
-    selectedMicrophoneRaw === "default"
-      ? "Default"
-      : selectedMicrophoneRaw || "Default";
-  const handleMicrophoneSelect = async (deviceName: string) => {
-    await updateSetting("selected_microphone", deviceName);
-  };
-  const handleReset = async () => {
-    await resetSetting("selected_microphone");
-  };
+  const refreshAudioDevices = useSettingsStore((s) => s.refreshAudioDevices);
+  const { updateSetting } = useSettingsActions();
   return (
-    <SettingRow title="Microphone">
-      <div className="flex items-center gap-1">
-        <Select
-          disabled={isUpdatingMic || isLoading || audioDevices.length === 0}
-          onValueChange={handleMicrophoneSelect}
-          value={selectedMicrophone}
-        >
-          <SelectTrigger className="min-w-0 flex-1">
-            <SelectValue
-              placeholder={
-                isLoading || audioDevices.length === 0
-                  ? "Loading..."
-                  : "Select microphone..."
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {audioDevices.map((device) => (
-              <SelectItem key={device.name} value={device.name}>
-                {device.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          aria-label="Reset microphone"
-          disabled={isUpdatingMic || isLoading}
-          iconOnly
-          onClick={handleReset}
-          size="md"
-          variant="ghost"
-        >
-          <ArrowCounterClockwiseIcon className="h-5 w-5" />
-        </Button>
-      </div>
-    </SettingRow>
+    <Select
+      disabled={isUpdating || isLoading || audioDevices.length === 0}
+      onOpenChange={(open) => {
+        if (open) {
+          refreshAudioDevices();
+        }
+      }}
+      onValueChange={(device) => updateSetting(setting, device)}
+      value={shownDevice(stored)}
+    >
+      <SelectTrigger aria-label={label} className="min-w-0 max-w-64">
+        <SelectValue placeholder="Loading…" />
+      </SelectTrigger>
+      <SelectContent>
+        {audioDevices.map((device) => (
+          <SelectItem key={device.name} value={device.name}>
+            {device.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
-};
+}
+
+interface MicrophoneSelectorProps {
+  description?: string;
+  /** Live input dots beside the picker (they move while the microphone is open). */
+  showLevel?: boolean;
+  title?: string;
+}
+
+export const MicrophoneSelector = ({
+  title = "Microphone",
+  description,
+  showLevel = false,
+}: MicrophoneSelectorProps) => (
+  <SettingRow description={description} title={title}>
+    <div className="flex items-center gap-4">
+      {showLevel ? <InputLevelDots /> : null}
+      <MicrophonePicker label="Microphone" setting="selected_microphone" />
+    </div>
+  </SettingRow>
+);

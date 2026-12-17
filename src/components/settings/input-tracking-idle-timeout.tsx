@@ -5,44 +5,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import type React from "react";
 import { SettingRow } from "@/features/settings/setting-row";
 import { useSetting, useSettingsStore } from "@/stores/settings-store";
 
-const timeoutOptions = [
-  { label: "Disabled (app switch/click only)", value: "0" },
-  { label: "2 seconds", value: "2" },
-  { label: "5 seconds", value: "5" },
-  { label: "10 seconds", value: "10" },
-];
-export const InputTrackingIdleTimeout: React.FC = () => {
-  const currentValue = useSetting("input_tracking_idle_timeout");
+const PAUSE_OPTIONS = [
+  { label: "After 2 seconds", value: "2" },
+  { label: "After 5 seconds", value: "5" },
+  { label: "After 10 seconds", value: "10" },
+  { label: "Never", value: "0" },
+] as const;
+
+export const InputTrackingIdleTimeout = () => {
+  const timeout = useSetting("input_tracking_idle_timeout");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const handleChange = (value: string) => {
-    updateSetting(
-      "input_tracking_idle_timeout",
-      value === "0" ? null : Number(value)
-    );
-  };
-  const selectValue =
-    currentValue === null || currentValue === undefined || currentValue === 0
-      ? "0"
-      : String(currentValue);
+  const value = timeout ? String(timeout) : "0";
   return (
     <SettingRow
-      description="Save input entries after being idle for this duration. Set to disabled to only save on app switch or click."
-      title="Idle Timeout"
+      description="Otherwise Echo saves when you switch apps or click."
+      title="Save after a pause"
     >
       <Select
-        items={timeoutOptions}
-        onValueChange={handleChange}
-        value={selectValue}
+        items={PAUSE_OPTIONS}
+        onValueChange={(next: string) =>
+          updateSetting(
+            "input_tracking_idle_timeout",
+            next === "0" ? null : Number(next)
+          )
+        }
+        value={value}
       >
-        <SelectTrigger className="w-[200px]">
+        <SelectTrigger aria-label="Save after a pause">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {timeoutOptions.map((option) => (
+          {PAUSE_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>

@@ -12,7 +12,7 @@ export const DebugLoggingToggle = () => {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <SettingRow
-      description="Increase backend log verbosity to help diagnose issues. Logs remain local but may include sensitive snippets."
+      description="Writes every step to the log file."
       title="Debug logging"
     >
       <Switch

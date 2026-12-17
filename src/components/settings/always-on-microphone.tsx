@@ -11,8 +11,8 @@ export const AlwaysOnMicrophone = () => {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <SettingRow
-      description="Keep microphone active for low latency recording. This may prevent your computer from sleeping."
-      title="Always-On Microphone"
+      description="Recording starts with no delay. Your Mac may stay awake."
+      title="Keep it ready"
     >
       <Switch
         checked={alwaysOnMode === true}

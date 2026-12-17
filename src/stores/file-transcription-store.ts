@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { create } from "zustand";
 
 export interface FileTranscriptionItem {
@@ -11,25 +12,30 @@ export interface FileTranscriptionItem {
   timestamp: number;
 }
 
-interface FileJobEvent {
-  fileName: string | null;
-  jobId: number;
-}
+const FileJobEventSchema = z.object({
+  fileName: z.string().nullable(),
+  jobId: z.number(),
+});
 
-export interface FileJobProgress extends FileJobEvent {
-  message: string;
-  progress: number;
-  status: string;
-}
+export const FileJobProgressSchema = FileJobEventSchema.extend({
+  message: z.string(),
+  progress: z.number(),
+  status: z.string(),
+});
 
-export interface FileJobCompletion extends FileJobEvent {
-  text: string;
-  warning: string | null;
-}
+export const FileJobCompletionSchema = FileJobEventSchema.extend({
+  text: z.string(),
+  warning: z.string().nullable(),
+});
 
-export interface FileJobFailure extends FileJobEvent {
-  message: string;
-}
+export const FileJobFailureSchema = FileJobEventSchema.extend({
+  message: z.string(),
+});
+
+type FileJobEvent = z.infer<typeof FileJobEventSchema>;
+export type FileJobProgress = z.infer<typeof FileJobProgressSchema>;
+export type FileJobCompletion = z.infer<typeof FileJobCompletionSchema>;
+export type FileJobFailure = z.infer<typeof FileJobFailureSchema>;
 
 interface FileJobsState {
   items: FileTranscriptionItem[];
@@ -47,7 +53,7 @@ interface FileTranscriptionStore extends FileJobsState {
 type JobUpdate = Partial<FileTranscriptionItem> &
   Pick<FileTranscriptionItem, "message" | "status">;
 
-const isFinished = (item: FileTranscriptionItem) =>
+export const isFinishedJob = (item: FileTranscriptionItem) =>
   item.status === "complete" || item.status === "error";
 
 function itemStatusFor(phase: string): FileTranscriptionItem["status"] {
@@ -79,7 +85,7 @@ function applyToJob(
   }
   return {
     items: state.items.map((item) =>
-      item.id === id && !isFinished(item) ? { ...item, ...update } : item
+      item.id === id && !isFinishedJob(item) ? { ...item, ...update } : item
     ),
     latestJobId: state.latestJobId,
   };
@@ -121,7 +127,7 @@ export const useFileTranscriptionStore = create<FileTranscriptionStore>(
 
     clearCompleted: () => {
       set((state) => ({
-        items: state.items.filter((item) => !isFinished(item)),
+        items: state.items.filter((item) => !isFinishedJob(item)),
       }));
     },
     items: [],

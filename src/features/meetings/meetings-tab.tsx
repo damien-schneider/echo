@@ -1,21 +1,15 @@
 import type { ReactNode } from "react";
-import { MeetingPage } from "@/components/meeting/meeting-page";
-import { MeetingSettings } from "@/components/meeting/meeting-settings";
-import { MeetingModelsSection } from "@/components/settings/models/meeting-model-rows";
+import { LivePage } from "@/features/meetings/live/live-page";
+import { PastPage } from "@/features/meetings/past/past-page";
+import { MeetingSettingsPage } from "@/features/meetings/settings/meeting-settings-page";
 import type { SubPageId } from "@/features/navigation/navigation";
 import { useActivePage } from "@/features/navigation/navigation-store";
 import { TabPage } from "@/features/shell/tab-page";
 
-// MeetingPage switches between idle, live and detail views on its own.
 const MEETINGS_PAGES: Record<SubPageId<"meetings">, () => ReactNode> = {
-  live: () => <MeetingPage />,
-  past: () => <MeetingPage />,
-  settings: () => (
-    <>
-      <MeetingSettings />
-      <MeetingModelsSection />
-    </>
-  ),
+  live: () => <LivePage />,
+  past: () => <PastPage />,
+  settings: () => <MeetingSettingsPage />,
 };
 
 export function MeetingsTab() {

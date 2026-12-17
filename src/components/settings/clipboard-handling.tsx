@@ -1,10 +1,4 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ctrl-ui/react/ui/select";
+import { Tabs, TabsList, TabsTab } from "@ctrl-ui/react/ui/tabs";
 import { SettingRow } from "@/features/settings/setting-row";
 import type { ClipboardHandling } from "@/lib/types";
 import {
@@ -13,36 +7,41 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-const clipboardHandlingOptions = [
-  { label: "Keep existing content", value: "dont_modify" },
-  { label: "Keep transcription", value: "copy_to_clipboard" },
-] satisfies { value: ClipboardHandling; label: string }[];
+const CLIPBOARD_CHOICES = [
+  { label: "What I copied", value: "dont_modify" },
+  { label: "The dictation", value: "copy_to_clipboard" },
+] as const satisfies readonly { label: string; value: ClipboardHandling }[];
+
+const isClipboardHandling = (value: unknown) =>
+  CLIPBOARD_CHOICES.find((choice) => choice.value === value)?.value;
+
+/** What stays on the clipboard once the text is pasted. */
 export const ClipboardHandlingSetting = () => {
-  const selectedHandling = useSetting("clipboard_handling") || "dont_modify";
+  const selected = useSetting("clipboard_handling") ?? "dont_modify";
   const updating = useIsSettingUpdating("clipboard_handling");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <SettingRow
-      description="Choose what stays on the clipboard after pasting."
-      title="Clipboard"
+      description="What stays on the clipboard once the text is in."
+      title="Keep"
     >
-      <Select<ClipboardHandling>
-        disabled={updating}
-        items={clipboardHandlingOptions}
-        onValueChange={(val) => updateSetting("clipboard_handling", val)}
-        value={selectedHandling}
+      <Tabs
+        onValueChange={(value) => {
+          const handling = isClipboardHandling(value);
+          if (handling && !updating) {
+            updateSetting("clipboard_handling", handling);
+          }
+        }}
+        value={selected}
       >
-        <SelectTrigger>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {clipboardHandlingOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
+        <TabsList aria-label="Clipboard after pasting" size="sm">
+          {CLIPBOARD_CHOICES.map(({ label, value }) => (
+            <TabsTab key={value} value={value}>
+              {label}
+            </TabsTab>
           ))}
-        </SelectContent>
-      </Select>
+        </TabsList>
+      </Tabs>
     </SettingRow>
   );
 };

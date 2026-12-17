@@ -12,13 +12,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
-import {
-  ArrowCounterClockwiseIcon,
-  CaretUpDownIcon,
-  GlobeIcon,
-} from "@phosphor-icons/react";
 import { useId, useState } from "react";
-import { SettingRow } from "@/features/settings/setting-row";
+import { DotIcon } from "@/components/ui/dot-icon";
 import {
   LANGUAGES,
   type TranscriptionLanguage,
@@ -28,93 +23,66 @@ import {
   useSetting,
   useSettingsStore,
 } from "@/stores/settings-store";
+/** "Language  Auto ⌄": the label, then a quiet trigger that opens a searchable list. */
 export const LanguageSelector = () => {
   const id = useId();
   const selectedLanguage = useSetting("selected_language") || "auto";
   const isLanguageUpdating = useIsSettingUpdating("selected_language");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const resetSetting = useSettingsStore((s) => s.resetSetting);
   const [isOpen, setIsOpen] = useState(false);
-  const selectedLanguageData = LANGUAGES.find(
-    (lang) => lang.value === selectedLanguage
-  );
-  const selectedLanguageName = selectedLanguageData?.label || "Auto";
+  const selectedLanguageName =
+    selectedLanguage === "auto"
+      ? "Auto"
+      : (LANGUAGES.find((lang) => lang.value === selectedLanguage)?.label ??
+        "Auto");
   const handleLanguageSelect = async (language: TranscriptionLanguage) => {
-    await updateSetting("selected_language", language);
     setIsOpen(false);
-  };
-  const handleReset = async () => {
-    await resetSetting("selected_language");
+    await updateSetting("selected_language", language);
   };
   return (
-    <SettingRow
-      description="Choose a language for better accuracy, or let Echo detect it."
-      title="Language"
-    >
-      <div className="flex items-center space-x-1">
-        <Popover onOpenChange={setIsOpen} open={isOpen}>
-          <PopoverTrigger
-            render={
-              <Button
-                aria-expanded={isOpen}
-                aria-label="Language"
-                className="w-44 max-w-full justify-between"
-                disabled={isLanguageUpdating}
-                id={id}
-                role="combobox"
-                variant="surface"
-              />
-            }
-          >
-            {selectedLanguage ? (
-              <span className="flex min-w-0 items-center gap-2">
-                <GlobeIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{selectedLanguageName}</span>
-              </span>
-            ) : (
-              <span className="text-muted-foreground">Select language</span>
-            )}
-            <CaretUpDownIcon
-              aria-hidden="true"
-              className="shrink-0 text-muted-foreground/80"
-              size={16}
+    <div className="flex items-center gap-2.5">
+      <label className="text-[13px] text-e-fg-3" htmlFor={id}>
+        Language
+      </label>
+      <Popover onOpenChange={setIsOpen} open={isOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              aria-expanded={isOpen}
+              aria-label="Language"
+              disabled={isLanguageUpdating}
+              id={id}
+              role="combobox"
+              size="sm"
+              variant="ghost"
             />
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-64" padding="none">
-            <Command>
-              <CommandInput placeholder="Search languages…" />
-              <CommandList>
-                <CommandEmpty>No language found.</CommandEmpty>
-                <CommandGroup>
-                  {LANGUAGES.map((language) => (
-                    <CommandItem
-                      className="flex items-center justify-between"
-                      key={language.value}
-                      onSelect={() => handleLanguageSelect(language.value)}
-                      value={language.value}
-                    >
-                      <div className="flex items-center gap-2">
-                        <GlobeIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        {language.label}
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-        <Button
-          aria-label="Reset language"
-          disabled={isLanguageUpdating}
-          iconOnly
-          onClick={handleReset}
-          size="md"
-          variant="ghost"
+          }
         >
-          <ArrowCounterClockwiseIcon className="h-5 w-5" />
-        </Button>
-      </div>
-    </SettingRow>
+          <span className="font-medium text-e-fg-1">
+            {selectedLanguageName}
+          </span>
+          <DotIcon className="text-e-fg-3" name="chevron-down" size={12} />
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-64" padding="none">
+          <Command>
+            <CommandInput placeholder="Search languages…" />
+            <CommandList>
+              <CommandEmpty>No language found.</CommandEmpty>
+              <CommandGroup>
+                {LANGUAGES.map((language) => (
+                  <CommandItem
+                    key={language.value}
+                    onSelect={() => handleLanguageSelect(language.value)}
+                    value={language.label}
+                  >
+                    {language.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 };

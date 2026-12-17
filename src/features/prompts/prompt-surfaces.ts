@@ -44,3 +44,42 @@ export const choiceFromPromptRef = (prompt: string | null | undefined) =>
 
 export const promptRefFromChoice = (choice: string) =>
   choice === NO_PROMPT ? null : choice;
+
+export const PROMPT_SURFACE_IDS = ["dictation", "polish", "chat"] as const;
+
+export type SurfacePromptRefs = Record<PromptSurface, string | null>;
+
+export const canLeaveSurface = (surface: PromptSurface) =>
+  PROMPT_SURFACES[surface].emptyLabel !== null;
+
+export const surfacesUsing = (promptId: string, refs: SurfacePromptRefs) =>
+  PROMPT_SURFACE_IDS.filter((surface) => refs[surface] === promptId);
+
+interface SurfaceChangesOptions {
+  picked: readonly PromptSurface[];
+  promptId: string;
+  refs: SurfacePromptRefs;
+}
+
+export interface SurfaceChange {
+  prompt: string | null;
+  surface: PromptSurface;
+}
+
+/** Setting writes that make exactly the picked surfaces run the prompt. */
+export const surfaceChanges = ({
+  picked,
+  promptId,
+  refs,
+}: SurfaceChangesOptions): SurfaceChange[] =>
+  PROMPT_SURFACE_IDS.flatMap((surface): SurfaceChange[] => {
+    const isPicked = picked.includes(surface);
+    const isUsed = refs[surface] === promptId;
+    if (isPicked && !isUsed) {
+      return [{ prompt: promptId, surface }];
+    }
+    if (!isPicked && isUsed && canLeaveSurface(surface)) {
+      return [{ prompt: null, surface }];
+    }
+    return [];
+  });

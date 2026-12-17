@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
 import {
+  canLeaveSurface,
   promptRefFromChoice,
+  surfaceChanges,
   surfaceChoices,
+  surfacesUsing,
 } from "@/features/prompts/prompt-surfaces";
 
 const library: PromptEntry[] = [
@@ -41,5 +44,49 @@ describe("choosing the prompt a surface uses", () => {
   it("stores the empty choice as no prompt", () => {
     expect(promptRefFromChoice("none")).toBeNull();
     expect(promptRefFromChoice("translate")).toBe("translate");
+  });
+});
+
+describe("where a prompt is used", () => {
+  const refs = { chat: null, dictation: "natural", polish: "natural" };
+
+  it("lists the surfaces that run it, in Dictation, Polish, Chat order", () => {
+    expect(surfacesUsing("natural", refs)).toEqual(["dictation", "polish"]);
+    expect(surfacesUsing("translate", refs)).toEqual([]);
+  });
+
+  it("points newly picked surfaces at the prompt", () => {
+    expect(
+      surfaceChanges({
+        picked: ["dictation", "polish", "chat"],
+        promptId: "translate",
+        refs,
+      })
+    ).toEqual([
+      { prompt: "translate", surface: "dictation" },
+      { prompt: "translate", surface: "polish" },
+      { prompt: "translate", surface: "chat" },
+    ]);
+  });
+
+  it("turns off surfaces that no longer use it, except Polish", () => {
+    expect(surfaceChanges({ picked: [], promptId: "natural", refs })).toEqual([
+      { prompt: null, surface: "dictation" },
+    ]);
+  });
+
+  it("changes nothing when the picks match the settings", () => {
+    expect(
+      surfaceChanges({
+        picked: ["dictation", "polish"],
+        promptId: "natural",
+        refs,
+      })
+    ).toEqual([]);
+  });
+
+  it("knows Polish always runs a prompt", () => {
+    expect(canLeaveSurface("polish")).toBe(false);
+    expect(canLeaveSurface("chat")).toBe(true);
   });
 });

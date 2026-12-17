@@ -1,21 +1,20 @@
-import { Badge } from "@ctrl-ui/react/ui/badge";
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteInputGroup,
+  AutocompleteItem,
+  AutocompleteList,
+} from "@ctrl-ui/react/ui/autocomplete";
 import { Button } from "@ctrl-ui/react/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@ctrl-ui/react/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@ctrl-ui/react/ui/popover";
-import { CircleNotchIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
-import { invoke } from "@tauri-apps/api/core";
+import { InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { useState } from "react";
+import {
+  type InstalledApp,
+  useInstalledApps,
+} from "@/components/settings/keyboard-tracking/use-installed-apps";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -23,141 +22,104 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-type InstalledApp = [name: string, bundleId: string];
+const AddAppField = ({
+  apps,
+  disabled,
+  onAdd,
+}: {
+  apps: ReturnType<typeof useInstalledApps>;
+  disabled: boolean;
+  onAdd: (app: InstalledApp) => void;
+}) => {
+  const [query, setQuery] = useState("");
+  const emptyText =
+    apps.status === "loading" ? "Loading apps…" : "No app found.";
+  return (
+    <Autocomplete
+      disabled={disabled}
+      items={apps.status === "ready" ? apps.choices : []}
+      itemToStringValue={(app: InstalledApp) => app.name}
+      onValueChange={setQuery}
+      value={query}
+    >
+      <AutocompleteInputGroup className="h-[34px] w-[220px]">
+        <InputGroupAddon>
+          <DotIcon className="text-e-fg-3" name="search" size={14} />
+        </InputGroupAddon>
+        <AutocompleteInput aria-label="Add an app" placeholder="Add an app" />
+      </AutocompleteInputGroup>
+      <AutocompleteContent align="end">
+        <AutocompleteEmpty>
+          {apps.status === "error" ? "Couldn't list your apps." : emptyText}
+        </AutocompleteEmpty>
+        <AutocompleteList>
+          {(app: InstalledApp) => (
+            <AutocompleteItem
+              key={app.bundleId}
+              onClick={() => {
+                onAdd(app);
+                setQuery("");
+              }}
+              value={app}
+            >
+              {app.name}
+            </AutocompleteItem>
+          )}
+        </AutocompleteList>
+      </AutocompleteContent>
+    </Autocomplete>
+  );
+};
+
 export const InputTrackingExcludedApps = () => {
   const excludedApps = useSetting("input_tracking_excluded_apps") ?? [];
-  const inputTrackingEnabled = useSetting("input_tracking_enabled") ?? false;
-  const isUpdatingExcluded = useIsSettingUpdating(
-    "input_tracking_excluded_apps"
-  );
+  const isUpdating = useIsSettingUpdating("input_tracking_excluded_apps");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
-  const [open, setOpen] = useState(false);
-  const [loadingApps, setLoadingApps] = useState(false);
-  const [appsLoaded, setAppsLoaded] = useState(false);
-  const fetchApps = async () => {
-    if (appsLoaded || loadingApps) {
-      return;
-    }
-    setLoadingApps(true);
-    try {
-      const apps = await invoke<InstalledApp[]>("get_installed_apps");
-      setInstalledApps(apps);
-      setAppsLoaded(true);
-    } catch (error) {
-      console.error("Failed to fetch installed apps:", error);
-    } finally {
-      setLoadingApps(false);
-    }
-  };
-  const handleOpenChange = (isOpen: boolean) => {
-    setOpen(isOpen);
-    if (isOpen && !appsLoaded) {
-      fetchApps();
-    }
-  };
-  const addApp = (bundleId: string) => {
-    if (!excludedApps.includes(bundleId)) {
-      updateSetting("input_tracking_excluded_apps", [
-        ...excludedApps,
-        bundleId,
-      ]);
-    }
-    setOpen(false);
-  };
-  const removeApp = (bundleId: string) => {
-    updateSetting(
-      "input_tracking_excluded_apps",
-      excludedApps.filter((id) => id !== bundleId)
-    );
-  };
-  const getAppName = (bundleId: string) => {
-    const app = installedApps.find(([, id]) => id === bundleId);
-    return app ? app[0] : bundleId;
-  };
-  if (!inputTrackingEnabled) {
-    return null;
-  }
+  const apps = useInstalledApps(excludedApps);
+  const save = (bundleIds: string[]) =>
+    updateSetting("input_tracking_excluded_apps", bundleIds);
   return (
     <>
       <SettingRow
-        description="Select applications where input tracking should be disabled (e.g., code editors, password managers)"
-        title="Excluded Applications"
+        description="Echo never saves what you type in them."
+        title="Skip these apps"
       >
-        <Popover onOpenChange={handleOpenChange} open={open}>
-          <PopoverTrigger
-            render={<Button disabled={isUpdatingExcluded} variant="surface" />}
-          >
-            <PlusIcon className="mr-1.5 h-4 w-4" />
-            Add App
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-[300px]" padding="none">
-            <Command>
-              <CommandInput placeholder="Search applications..." />
-              <CommandList>
-                {loadingApps ? (
-                  <div className="flex items-center justify-center py-6">
-                    <CircleNotchIcon className="h-4 w-4 animate-spin text-muted-foreground" />
-                    <span className="ml-2 text-muted-foreground text-sm">
-                      Loading apps...
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    <CommandEmpty>No applications found.</CommandEmpty>
-                    <CommandGroup>
-                      {installedApps
-                        .filter(
-                          ([, bundleId]) => !excludedApps.includes(bundleId)
-                        )
-                        .map(([name, bundleId]) => (
-                          <CommandItem
-                            key={bundleId}
-                            onSelect={() => addApp(bundleId)}
-                            value={`${name} ${bundleId}`}
-                          >
-                            <div className="flex flex-col">
-                              <span>{name}</span>
-                              <span className="text-muted-foreground text-xs">
-                                {bundleId}
-                              </span>
-                            </div>
-                          </CommandItem>
-                        ))}
-                    </CommandGroup>
-                  </>
-                )}
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <AddAppField
+          apps={apps}
+          disabled={isUpdating}
+          onAdd={(app) => save([...excludedApps, app.bundleId])}
+        />
       </SettingRow>
-      {excludedApps.length > 0 && (
-        <div>
-          <div className="flex flex-wrap gap-1.5">
-            {excludedApps.map((bundleId) => (
-              <Badge
-                className="removable-badge gap-1"
+      {excludedApps.length > 0 ? (
+        <ul
+          aria-label="Skipped apps"
+          className="flex flex-wrap gap-2 px-6 pb-2.5"
+        >
+          {excludedApps.map((bundleId) => {
+            const name = apps.nameOf(bundleId);
+            return (
+              <li
+                className="flex h-[30px] items-center gap-0.5 rounded-full bg-e-fill-1 pr-1 pl-3 text-[13px] text-e-fg-1"
                 key={bundleId}
-                variant="default"
               >
-                <span className="max-w-[150px] truncate">
-                  {getAppName(bundleId)}
-                </span>
-                <button
-                  aria-label={`Remove ${getAppName(bundleId)}`}
-                  className="ml-0.5 rounded-full p-0.5 hover:bg-muted-foreground/20"
-                  disabled={isUpdatingExcluded}
-                  onClick={() => removeApp(bundleId)}
-                  type="button"
+                <span className="max-w-40 truncate">{name}</span>
+                <Button
+                  aria-label={`Stop skipping ${name}`}
+                  disabled={isUpdating}
+                  iconOnly
+                  onClick={() =>
+                    save(excludedApps.filter((id) => id !== bundleId))
+                  }
+                  size="sm"
+                  variant="ghost"
                 >
-                  <XIcon className="h-3 w-3" />
-                </button>
-              </Badge>
-            ))}
-          </div>
-        </div>
-      )}
+                  <DotIcon name="close" size={13} />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </>
   );
 };

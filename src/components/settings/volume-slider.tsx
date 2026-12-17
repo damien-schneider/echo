@@ -1,23 +1,19 @@
-import type React from "react";
-import { SettingSlider } from "@/features/settings/setting-slider";
+import { ReadoutSlider } from "@/features/general/controls/readout-slider";
 import { useSetting, useSettingsStore } from "@/stores/settings-store";
-export const VolumeSlider: React.FC<{
-  disabled?: boolean;
-}> = ({ disabled = false }) => {
-  const audioFeedbackVolume = useSetting("audio_feedback_volume") ?? 0.5;
+
+export const VolumeSlider = ({ disabled = false }: { disabled?: boolean }) => {
+  const volume = useSetting("audio_feedback_volume") ?? 1;
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
-    <SettingSlider
+    <ReadoutSlider
       disabled={disabled}
       formatValue={(value) => `${Math.round(value * 100)}%`}
-      label="Volume"
       max={1}
       min={0}
-      onValueChange={(value: number) =>
-        updateSetting("audio_feedback_volume", value)
-      }
+      onValueChange={(value) => updateSetting("audio_feedback_volume", value)}
       step={0.1}
-      value={audioFeedbackVolume}
+      title="Volume"
+      value={volume}
     />
   );
 };

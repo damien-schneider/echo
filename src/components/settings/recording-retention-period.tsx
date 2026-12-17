@@ -12,46 +12,41 @@ import {
   useSetting,
   useSettingsStore,
 } from "@/stores/settings-store";
+
+const RETENTION_OPTIONS = [
+  { label: "Never", value: "never" },
+  { label: "Past the history size", value: "preserve_limit" },
+  { label: "After 3 days", value: "days3" },
+  { label: "After 2 weeks", value: "weeks2" },
+  { label: "After 3 months", value: "months3" },
+] as const satisfies readonly {
+  label: string;
+  value: RecordingRetentionPeriod;
+}[];
+
 export const RecordingRetentionPeriodSelector = () => {
-  const selectedRetentionPeriod =
+  const retention =
     useSetting("recording_retention_period") || "preserve_limit";
-  const historyLimit = useSetting("history_limit") ?? 5;
   const updating = useIsSettingUpdating("recording_retention_period");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const retentionOptions: {
-    value: RecordingRetentionPeriod;
-    label: string;
-  }[] = [
-    { label: "Never", value: "never" },
-    {
-      label: `Preserve ${historyLimit} Recording${historyLimit === 1 ? "" : "s"}`,
-      value: "preserve_limit",
-    },
-    { label: "After 3 Days", value: "days3" },
-    { label: "After 2 Weeks", value: "weeks2" },
-    { label: "After 3 Months", value: "months3" },
-  ];
-  const handleRetentionPeriodSelect = async (
-    period: RecordingRetentionPeriod
-  ) => {
-    await updateSetting("recording_retention_period", period);
-  };
   return (
     <SettingRow
-      description="Automatically delete recordings from the device"
-      title="Delete Recordings"
+      description="The transcript and its audio go together."
+      title="Delete entries"
     >
       <Select<RecordingRetentionPeriod>
         disabled={updating}
-        items={retentionOptions}
-        onValueChange={(val) => handleRetentionPeriodSelect(val)}
-        value={selectedRetentionPeriod}
+        items={RETENTION_OPTIONS}
+        onValueChange={(period) =>
+          updateSetting("recording_retention_period", period)
+        }
+        value={retention}
       >
-        <SelectTrigger className="w-full md:w-72">
+        <SelectTrigger aria-label="Delete entries">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {retentionOptions.map((option) => (
+          {RETENTION_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>

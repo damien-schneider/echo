@@ -1,57 +1,31 @@
 import type { ReactNode } from "react";
-import { AlwaysOnMicrophone } from "@/components/settings/always-on-microphone";
-import { ClamshellMicrophoneSelector } from "@/components/settings/clamshell-microphone-selector";
-import { CleanupSettings } from "@/components/settings/cleanup/cleanup-settings";
-import { ClipboardHandlingSetting } from "@/components/settings/clipboard-handling";
-import { CustomWords } from "@/components/settings/custom-words";
-import { WordCorrectionThreshold } from "@/components/settings/debug/word-correction-threshold";
-import { EchoShortcut } from "@/components/settings/echo-shortcut";
-import { LanguageSelector } from "@/components/settings/language-selector";
-import { MicrophoneSelector } from "@/components/settings/microphone-selector";
-import { PasteMethodSetting } from "@/components/settings/paste-method";
-import { PushToTalk } from "@/components/settings/push-to-talk";
-import { TranslateToEnglish } from "@/components/settings/translate-to-english";
+import { CleanUpPage } from "@/features/dictate/clean-up/clean-up-page";
+import { FixWordsPage } from "@/features/dictate/fix-words/fix-words-page";
+import { PastePage } from "@/features/dictate/paste/paste-page";
+import { RecordPage } from "@/features/dictate/record/record-page";
+import { DictateSetupSteps } from "@/features/dictate/setup/setup-state";
+import { useSetupState } from "@/features/dictate/setup/use-setup-state";
+import { TranscribePage } from "@/features/dictate/transcribe/transcribe-page";
 import type { SubPageId } from "@/features/navigation/navigation";
 import { useActivePage } from "@/features/navigation/navigation-store";
-import { SettingsSection } from "@/features/settings/settings-section";
 import { TabPage } from "@/features/shell/tab-page";
 
 const DICTATE_PAGES: Record<SubPageId<"dictate">, () => ReactNode> = {
-  record: () => (
-    <>
-      <SettingsSection title="Shortcut">
-        <EchoShortcut />
-        <PushToTalk />
-      </SettingsSection>
-      <SettingsSection title="Microphone">
-        <MicrophoneSelector />
-        <ClamshellMicrophoneSelector />
-        <AlwaysOnMicrophone />
-      </SettingsSection>
-    </>
-  ),
-  transcribe: () => (
-    <SettingsSection title="Language">
-      <LanguageSelector />
-      <TranslateToEnglish />
-    </SettingsSection>
-  ),
-  "fix-words": () => (
-    <SettingsSection title="Custom words">
-      <CustomWords />
-      <WordCorrectionThreshold />
-    </SettingsSection>
-  ),
-  "clean-up": () => <CleanupSettings />,
-  paste: () => (
-    <SettingsSection title="Paste">
-      <PasteMethodSetting />
-      <ClipboardHandlingSetting />
-    </SettingsSection>
-  ),
+  record: () => <RecordPage />,
+  transcribe: () => <TranscribePage />,
+  "fix-words": () => <FixWordsPage />,
+  "clean-up": () => <CleanUpPage />,
+  paste: () => <PastePage />,
 };
 
 export function DictateTab() {
   const page = useActivePage("dictate");
-  return <TabPage tab="dictate">{DICTATE_PAGES[page]()}</TabPage>;
+  const setup = useSetupState();
+  // Until Echo can dictate, Record (the first stage) walks through what is missing.
+  const showsSetup = page === "record" && setup.steps.length > 0;
+  return (
+    <TabPage tab="dictate">
+      {showsSetup ? <DictateSetupSteps setup={setup} /> : DICTATE_PAGES[page]()}
+    </TabPage>
+  );
 }

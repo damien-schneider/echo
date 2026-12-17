@@ -1,98 +1,93 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { ButtonGroup } from "@ctrl-ui/react/ui/button-group";
 import { Input } from "@ctrl-ui/react/ui/input";
-import { PlusIcon, XIcon } from "@phosphor-icons/react";
-import type React from "react";
+import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { useState } from "react";
-import { SettingRow } from "@/features/settings/setting-row";
+import { DotIcon } from "@/components/ui/dot-icon";
+import { cleanCustomWord } from "@/features/dictate/fix-words/custom-word";
+import { MonoLabel } from "@/features/settings/mono-label";
 import {
   useIsSettingUpdating,
   useSetting,
   useSettingsStore,
 } from "@/stores/settings-store";
+
+/** "YOUR WORDS · 20": an add field, then every word; hover one to remove it. */
 export const CustomWords = () => {
-  const customWords = useSetting("custom_words") || [];
+  const customWords = useSetting("custom_words") ?? [];
   const updating = useIsSettingUpdating("custom_words");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const [newWord, setNewWord] = useState("");
-  const handleAddWord = () => {
-    const trimmedWord = newWord.trim();
-    const sanitizedWord = trimmedWord.replace(/[<>"'&]/g, "");
-    if (
-      sanitizedWord &&
-      !sanitizedWord.includes(" ") &&
-      sanitizedWord.length <= 50 &&
-      !customWords.includes(sanitizedWord)
-    ) {
-      updateSetting("custom_words", [...customWords, sanitizedWord]);
-      setNewWord("");
+  const [draft, setDraft] = useState("");
+  const candidate = cleanCustomWord(draft, customWords);
+  const addWord = () => {
+    if (candidate) {
+      updateSetting("custom_words", [...customWords, candidate]);
+      setDraft("");
     }
   };
-  const handleRemoveWord = (wordToRemove: string) => {
+  const removeWord = (word: string) =>
     updateSetting(
       "custom_words",
-      customWords.filter((word) => word !== wordToRemove)
+      customWords.filter((existing) => existing !== word)
     );
-  };
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleAddWord();
-    }
-  };
   return (
-    <>
-      <SettingRow
-        description="Correct words Echo often mishears."
-        title="Custom words"
-      >
-        <ButtonGroup className="w-full">
-          <Input
-            className="min-w-0"
-            disabled={updating}
-            onChange={(e) => setNewWord(e.target.value)}
-            onKeyDown={handleKeyPress}
-            placeholder="Add a word"
-            type="text"
-            value={newWord}
-          />
+    <section aria-label="Your words" className="flex flex-col gap-3.5">
+      <MonoLabel className="px-6">{`Your words · ${customWords.length}`}</MonoLabel>
+      {/* margins pull the text to 24px and the button 5px from the edge */}
+      <InputGroup className="h-[46px] [--cui-field-radius:23px]">
+        <Input
+          aria-label="Add a word"
+          className="ml-2.5"
+          disabled={updating}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              addWord();
+            }
+          }}
+          placeholder="Add a name or term"
+          value={draft}
+        />
+        <InputGroupAddon className="-mr-[9px]">
           <Button
             aria-label="Add word"
-            disabled={
-              !newWord.trim() ||
-              newWord.includes(" ") ||
-              newWord.trim().length > 50 ||
-              updating
-            }
+            disabled={!candidate || updating}
             iconOnly
-            onClick={handleAddWord}
+            onClick={addWord}
             size="md"
-            tone="primary"
             variant="solid"
           >
-            <PlusIcon className="h-4 w-4" />
+            <DotIcon name="plus" />
           </Button>
-        </ButtonGroup>
-      </SettingRow>
-      {customWords.length > 0 && (
-        <div>
-          <ButtonGroup className="w-full flex-wrap gap-1">
-            {customWords.map((word) => (
+        </InputGroupAddon>
+      </InputGroup>
+      {customWords.length > 0 ? (
+        <ul className="flex flex-wrap gap-y-3 pr-6 pl-[13px]">
+          {customWords.map((word) => (
+            <li key={word}>
               <Button
                 aria-label={`Remove ${word}`}
+                className="group relative"
                 disabled={updating}
-                key={word}
-                onClick={() => handleRemoveWord(word)}
-                size="xs"
+                onClick={() => removeWord(word)}
+                size="sm"
                 variant="quiet"
               >
-                <span>{word}</span>
-                <XIcon className="h-3 w-3" />
+                {word}
+                <DotIcon
+                  className="absolute -right-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                  name="close"
+                  size={10}
+                />
               </Button>
-            ))}
-          </ButtonGroup>
-        </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="type-row-desc px-6 text-e-fg-3">
+          Add the names and terms you say often. Echo will spell them your way.
+        </p>
       )}
-    </>
+    </section>
   );
 };

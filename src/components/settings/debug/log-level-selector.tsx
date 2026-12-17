@@ -5,7 +5,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import type React from "react";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -20,49 +19,38 @@ const LOG_LEVEL_OPTIONS = [
   { label: "Info", value: "3" },
   { label: "Debug", value: "2" },
   { label: "Trace", value: "1" },
-];
-export const LogLevelSelector: React.FC = () => {
+] as const;
+
+export const LogLevelSelector = () => {
   const logLevel = useSetting("log_level");
-  const isLevelUpdating = useIsSettingUpdating("log_level");
+  const isUpdating = useIsSettingUpdating("log_level");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const currentLevel = logLevel ?? 3;
-  const selectedValue = currentLevel.toString();
-  const handleSelect = async (value: string) => {
-    const parsed = Number.parseInt(value, 10);
-    if (Number.isNaN(parsed) || parsed === currentLevel) {
-      return;
-    }
-    try {
-      await updateSetting("log_level", parsed);
-    } catch (error) {
-      console.error("Failed to update log level:", error);
+  const selectLevel = (value: string) => {
+    const level = Number.parseInt(value, 10);
+    if (!Number.isNaN(level) && level !== currentLevel) {
+      updateSetting("log_level", level);
     }
   };
   return (
-    <SettingRow
-      description="Choose how verbose Echo should be while logging to disk"
-      layout="horizontal"
-      title="Log Level"
-    >
-      <div className="space-y-1">
-        <Select
-          disabled={logLevel === undefined || isLevelUpdating}
-          items={LOG_LEVEL_OPTIONS}
-          onValueChange={handleSelect}
-          value={selectedValue}
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LOG_LEVEL_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <SettingRow title="Log level">
+      <Select
+        disabled={isUpdating}
+        items={LOG_LEVEL_OPTIONS}
+        onValueChange={selectLevel}
+        value={String(currentLevel)}
+      >
+        <SelectTrigger aria-label="Log level">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {LOG_LEVEL_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </SettingRow>
   );
 };

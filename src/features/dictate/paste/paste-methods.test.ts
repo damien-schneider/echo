@@ -1,0 +1,31 @@
+import { describe, expect, it } from "bun:test";
+import { pasteMethodOptions } from "@/features/dictate/paste/paste-methods";
+
+const values = (options: { value: string }[]) =>
+  options.map((option) => option.value);
+
+describe("how text arrives", () => {
+  it("offers paste and copy on a Mac, with Mac keys", () => {
+    const options = pasteMethodOptions("mac", false);
+    expect(values(options)).toEqual(["ctrl_v", "clipboard_only"]);
+    expect(options[0]?.label).toBe("Paste with ⌘V");
+  });
+
+  it("offers typing and Shift+Insert on Linux", () => {
+    expect(values(pasteMethodOptions("linux", false))).toEqual([
+      "ctrl_v",
+      "direct",
+      "shift_insert",
+      "clipboard_only",
+    ]);
+    expect(pasteMethodOptions("linux", false)[0]?.label).toBe(
+      "Paste with Ctrl+V"
+    );
+  });
+
+  it("only copies on Wayland", () => {
+    expect(values(pasteMethodOptions("linux", true))).toEqual([
+      "clipboard_only",
+    ]);
+  });
+});

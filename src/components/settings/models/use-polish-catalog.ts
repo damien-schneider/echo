@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { z } from "zod";
 import { DownloadProgressSchema } from "@/features/model-download/download-state";
 import { subscribeEventListeners } from "@/features/overlay-controls/runtime/event-subscription";
@@ -56,6 +56,7 @@ const PolishCatalogSchema = z
   .strict();
 
 export type PolishCatalogModel = z.infer<typeof PolishCatalogModelSchema>;
+export type PolishCatalog = z.infer<typeof PolishCatalogSchema>;
 
 export type ModelTransfer =
   | { phase: "downloading"; percentage: number }
@@ -70,137 +71,153 @@ type ModelCommand =
   | "repair_polish_model"
   | "delete_model";
 
-interface LocalModelAction {
+export interface LocalModelAction {
   command: ModelCommand;
   modelId: string;
 }
 
-interface LocalModelError {
+export interface LocalModelError {
   message: string;
   modelId: string;
 }
 
-export const usePolishCatalog = () => {
-  const [catalog, setCatalog] = useState<z.infer<typeof PolishCatalogSchema>>();
-  const [catalogError, setCatalogError] = useState<string>();
-  const [retrySignal, setRetrySignal] = useState(() => new AbortController());
-  const [transfers, setTransfers] = useState(
-    () => new Map<string, ModelTransfer>()
-  );
-  const [action, setAction] = useState<LocalModelAction>();
-  const [actionError, setActionError] = useState<LocalModelError>();
-  const latestRead = useRef<AbortController | null>(null);
+interface CatalogPorts {
+  setCatalog: (catalog: PolishCatalog) => void;
+  setCatalogError: (error: string | undefined) => void;
+  setTransfers: Dispatch<SetStateAction<Map<string, ModelTransfer>>>;
+}
 
-  const refresh = useCallback(async () => {
-    latestRead.current?.abort();
+const withTransfer = (
+  previous: Map<string, ModelTransfer>,
+  modelId: string,
+  transfer?: ModelTransfer
+) => {
+  if (previous.get(modelId) === transfer) {
+    return previous;
+  }
+  const next = new Map(previous);
+  if (transfer) {
+    next.set(modelId, transfer);
+  } else {
+    next.delete(modelId);
+  }
+  return next;
+};
+
+/** Reads the catalog; a newer read silences any older one still in flight. */
+const createCatalogStore = (ports: CatalogPorts) => {
+  let latestRead: AbortController | null = null;
+  const refresh = async () => {
+    latestRead?.abort();
     const read = new AbortController();
-    latestRead.current = read;
+    latestRead = read;
     try {
       const payload = await invoke<unknown>("get_polish_models");
       if (!read.signal.aborted) {
-        setCatalog(PolishCatalogSchema.parse(payload));
-        setCatalogError(undefined);
+        ports.setCatalog(PolishCatalogSchema.parse(payload));
+        ports.setCatalogError(undefined);
       }
     } catch (error) {
       if (!read.signal.aborted) {
         console.error("Couldn't load language models", error);
-        setCatalogError(CATALOG_ERROR);
+        ports.setCatalogError(CATALOG_ERROR);
       }
     }
-  }, []);
+  };
+  return {
+    abortRead: () => latestRead?.abort(),
+    refresh,
+    reportWatchFailure: () => ports.setCatalogError(CATALOG_ERROR),
+    updateTransfer: (modelId: string, transfer?: ModelTransfer) =>
+      ports.setTransfers((previous) =>
+        withTransfer(previous, modelId, transfer)
+      ),
+  };
+};
 
-  const updateTransfer = useCallback(
-    (modelId: string, transfer?: ModelTransfer) => {
-      setTransfers((previous) => {
-        if (previous.get(modelId) === transfer) {
-          return previous;
-        }
-        const next = new Map(previous);
-        if (transfer) {
-          next.set(modelId, transfer);
-        } else {
-          next.delete(modelId);
-        }
-        return next;
-      });
-    },
-    []
-  );
+type CatalogStore = ReturnType<typeof createCatalogStore>;
 
+const catalogRegistrations = (
+  store: CatalogStore,
+  isCancelled: () => boolean
+) => {
+  const setTransfer = (modelId: string, transfer?: ModelTransfer) => {
+    if (!isCancelled()) {
+      store.updateTransfer(modelId, transfer);
+    }
+  };
+  const progress = (event: string, phase: ModelTransfer["phase"]) =>
+    listen<unknown>(event, ({ payload }) => {
+      const parsed = DownloadProgressSchema.safeParse(payload);
+      if (parsed.success) {
+        setTransfer(
+          parsed.data.model_id,
+          phase === "downloading"
+            ? { percentage: parsed.data.percentage, phase }
+            : verifyingTransfer
+        );
+      }
+    });
+  const transferEnd = (event: string) =>
+    listen<unknown>(event, ({ payload }) => {
+      if (!isCancelled() && typeof payload === "string") {
+        setTransfer(payload);
+        store.refresh();
+      }
+    });
+  return [
+    () =>
+      listen("polish-models-changed", () => {
+        if (!isCancelled()) {
+          store.refresh();
+        }
+      }),
+    () => progress("model-download-progress", "downloading"),
+    () => progress("model-verification-progress", "verifying"),
+    () =>
+      listen<unknown>("model-verification-started", ({ payload }) => {
+        if (typeof payload === "string") {
+          setTransfer(payload, verifyingTransfer);
+        }
+      }),
+    () => transferEnd("model-download-complete"),
+    () => transferEnd("model-download-failed"),
+  ];
+};
+
+const useCatalogEvents = (store: CatalogStore, retrySignal: AbortSignal) => {
   useEffect(() => {
     const lifecycle = new AbortController();
-    const isCancelled = () =>
-      lifecycle.signal.aborted || retrySignal.signal.aborted;
-    const setTransfer = (modelId: string, transfer?: ModelTransfer) => {
-      if (!isCancelled()) {
-        updateTransfer(modelId, transfer);
-      }
-    };
-    const subscribeToProgress = (
-      event: string,
-      phase: ModelTransfer["phase"]
-    ) =>
-      listen<unknown>(event, ({ payload }) => {
-        const parsed = DownloadProgressSchema.safeParse(payload);
-        if (parsed.success) {
-          setTransfer(
-            parsed.data.model_id,
-            phase === "downloading"
-              ? { percentage: parsed.data.percentage, phase }
-              : verifyingTransfer
-          );
-        }
-      });
-    const subscribeToTransferEnd = (event: string) =>
-      listen<unknown>(event, ({ payload }) => {
-        if (!isCancelled() && typeof payload === "string") {
-          setTransfer(payload);
-          refresh();
-        }
-      });
-
+    const isCancelled = () => lifecycle.signal.aborted || retrySignal.aborted;
     const subscription = subscribeEventListeners({
-      afterSubscribe: refresh,
+      afterSubscribe: store.refresh,
       isCancelled,
-      registrations: [
-        () =>
-          listen("polish-models-changed", () => {
-            if (!isCancelled()) {
-              refresh();
-            }
-          }),
-        () => subscribeToProgress("model-download-progress", "downloading"),
-        () => subscribeToProgress("model-verification-progress", "verifying"),
-        () =>
-          listen<unknown>("model-verification-started", ({ payload }) => {
-            if (typeof payload === "string") {
-              setTransfer(payload, verifyingTransfer);
-            }
-          }),
-        () => subscribeToTransferEnd("model-download-complete"),
-        () => subscribeToTransferEnd("model-download-failed"),
-      ],
+      registrations: catalogRegistrations(store, isCancelled),
     });
     subscription.catch((error) => {
       if (!isCancelled()) {
         console.error("Couldn't watch language models", error);
-        setCatalogError(CATALOG_ERROR);
+        store.reportWatchFailure();
       }
     });
     return () => {
       lifecycle.abort();
-      latestRead.current?.abort();
+      store.abortRead();
       subscription.then(
         (stop) => stop(),
         () => undefined
       );
     };
-  }, [refresh, retrySignal, updateTransfer]);
+  }, [store, retrySignal]);
+};
 
+const useCatalogCommands = (store: CatalogStore) => {
+  const [action, setAction] = useState<LocalModelAction>();
+  const [actionError, setActionError] = useState<LocalModelError>();
   const run = async (command: ModelCommand, modelId: string) => {
     setAction({ command, modelId });
     setActionError(undefined);
-    updateTransfer(modelId);
+    store.updateTransfer(modelId);
     try {
       await invoke(
         command,
@@ -215,12 +232,26 @@ export const usePolishCatalog = () => {
         modelId,
       });
     } finally {
-      updateTransfer(modelId);
-      await refresh();
+      store.updateTransfer(modelId);
+      await store.refresh();
       setAction(undefined);
     }
   };
+  return { action, actionError, run };
+};
 
+export const usePolishCatalog = () => {
+  const [catalog, setCatalog] = useState<PolishCatalog>();
+  const [catalogError, setCatalogError] = useState<string>();
+  const [retrySignal, setRetrySignal] = useState(() => new AbortController());
+  const [transfers, setTransfers] = useState(
+    () => new Map<string, ModelTransfer>()
+  );
+  const [store] = useState(() =>
+    createCatalogStore({ setCatalog, setCatalogError, setTransfers })
+  );
+  useCatalogEvents(store, retrySignal.signal);
+  const { action, actionError, run } = useCatalogCommands(store);
   return {
     action,
     actionError,

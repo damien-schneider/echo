@@ -5,14 +5,15 @@ import {
   useSetting,
   useSettingsStore,
 } from "@/stores/settings-store";
+
 export const MuteWhileRecording = () => {
   const muteEnabled = useSetting("mute_while_recording") ?? false;
   const updating = useIsSettingUpdating("mute_while_recording");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <SettingRow
-      description="Automatically mute all sound output while Echo is recording, then restore it when finished."
-      title="Mute While Recording"
+      description="Silences music and videos while you speak, then brings the sound back."
+      title="Mute other audio"
     >
       <Switch
         checked={muteEnabled}

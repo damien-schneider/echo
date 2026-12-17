@@ -1,16 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
 import { generateMeetingSummary } from "@/lib/llm/meeting-summary";
-import type {
-  ActiveMeeting,
-  ExportFormat,
-  Meeting,
-  MeetingBatchProgress,
-  MeetingSegment,
-  MeetingStatus,
-  StreamingFinal,
-  StreamingInterim,
-  StreamingSource,
+import {
+  type ActiveMeeting,
+  type ExportFormat,
+  type Meeting,
+  type MeetingBatchProgress,
+  MeetingSchema,
+  type MeetingSegment,
+  type MeetingStatus,
+  type StreamingFinal,
+  type StreamingInterim,
+  type StreamingSource,
 } from "@/lib/types";
 
 export interface InterimSegmentState {
@@ -21,6 +22,8 @@ export interface InterimSegmentState {
 }
 
 export type MeetingActivity = "idle" | "recording" | "processing";
+
+export type MeetingsLoadState = "loading" | "ready" | "error";
 
 interface MeetingStore {
   // What the backend is doing, as it last pushed it; nothing on the page decides this.
@@ -42,6 +45,7 @@ interface MeetingStore {
   liveSegments: MeetingSegment[];
   loadMeetings: () => Promise<void>;
   meetings: Meeting[];
+  meetingsLoad: MeetingsLoadState;
   renameSpeaker: (
     meetingId: number,
     oldLabel: string,
@@ -89,6 +93,14 @@ const idleMeeting = (): Partial<MeetingStore> => ({
   streamingFinals: [],
 });
 
+// The live page reads the recording's title and start from the list; a failed load shows on Past.
+export const refreshMeetings = () => {
+  useMeetingStore
+    .getState()
+    .loadMeetings()
+    .catch(() => undefined);
+};
+
 export const useMeetingStore = create<MeetingStore>((set, get) => ({
   activity: "idle",
 
@@ -110,6 +122,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
           }
         : processingMeeting()
     );
+    refreshMeetings();
   },
 
   applyBatchProgress: (event) => {
@@ -128,6 +141,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
     }
     if (status === "processing") {
       set(processingMeeting());
+      refreshMeetings();
       return;
     }
     const finishedMeetingId = get().currentMeetingId;
@@ -225,10 +239,18 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   liveSegments: [],
 
   loadMeetings: async () => {
-    const meetings = await invoke<Meeting[]>("list_meetings");
-    set({ meetings });
+    try {
+      const meetings = MeetingSchema.array().parse(
+        await invoke<unknown>("list_meetings")
+      );
+      set({ meetings, meetingsLoad: "ready" });
+    } catch (error) {
+      set({ meetingsLoad: "error" });
+      throw error;
+    }
   },
   meetings: [],
+  meetingsLoad: "loading",
 
   renameSpeaker: async (meetingId, oldLabel, newLabel) => {
     await invoke("rename_meeting_speaker", {
@@ -243,13 +265,16 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   },
 
   retranscribeMeeting: async (id) => {
-    set({
+    set((state) => ({
       batchProgress: {},
       currentMeetingId: id,
       interimSegments: emptyInterimSegments(),
       liveSegments: [],
+      meetings: state.meetings.map((meeting) =>
+        meeting.id === id ? { ...meeting, status: "processing" } : meeting
+      ),
       streamingFinals: [],
-    });
+    }));
     try {
       return await invoke<MeetingStatus>("retranscribe_meeting", {
         meetingId: id,
@@ -293,6 +318,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
       liveSegments: [],
       streamingFinals: [],
     });
+    refreshMeetings();
     return id;
   },
 
@@ -311,18 +337,13 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   },
 }));
 
-export type MeetingPageView = "live" | "detail" | "list";
+export type PastPageView = "detail" | "list";
 
-export const meetingPageView = (
-  state: Pick<
-    MeetingStore,
-    "activity" | "selectedMeeting" | "selectedMeetingId"
-  >
-): MeetingPageView => {
-  if (state.activity !== "idle") {
-    return "live";
-  }
-  return state.selectedMeeting?.id === state.selectedMeetingId
+/** A past meeting shows once it has loaded; until then the list stays. */
+export const pastPageView = (
+  state: Pick<MeetingStore, "selectedMeeting" | "selectedMeetingId">
+): PastPageView =>
+  state.selectedMeetingId !== null &&
+  state.selectedMeeting?.id === state.selectedMeetingId
     ? "detail"
     : "list";
-};

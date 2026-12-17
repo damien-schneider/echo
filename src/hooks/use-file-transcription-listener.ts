@@ -1,33 +1,51 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
+import type { z } from "zod";
+import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { listenCancellable } from "@/lib/tauri-listener";
 import {
-  type FileJobCompletion,
-  type FileJobFailure,
+  FileJobCompletionSchema,
+  FileJobFailureSchema,
   type FileJobProgress,
+  FileJobProgressSchema,
   useFileTranscriptionStore,
 } from "@/stores/file-transcription-store";
 
+const listenParsed = <T>(
+  event: string,
+  schema: z.ZodType<T>,
+  handle: (payload: T) => void
+) =>
+  listenCancellable(() =>
+    listen<unknown>(event, ({ payload }) => {
+      const parsed = schema.safeParse(payload);
+      if (parsed.success) {
+        handle(parsed.data);
+      }
+    })
+  );
+
+const applyProgress = (payload: FileJobProgress) => {
+  const store = useFileTranscriptionStore.getState();
+  if (payload.jobId > store.latestJobId) {
+    useNavigationStore.getState().openPage("history", "files");
+  }
+  store.applyProgress(payload);
+};
+
 export function useFileTranscriptionListener() {
   useEffect(() => {
-    // getState() inside handlers avoids stale closures + drops deps.
-    const store = useFileTranscriptionStore;
-
     const unlistenFns = [
-      listenCancellable(() =>
-        listen<FileJobProgress>("file-transcription-progress", (event) =>
-          store.getState().applyProgress(event.payload)
-        )
+      listenParsed(
+        "file-transcription-progress",
+        FileJobProgressSchema,
+        applyProgress
       ),
-      listenCancellable(() =>
-        listen<FileJobCompletion>("transcription-complete", (event) =>
-          store.getState().applyCompletion(event.payload)
-        )
+      listenParsed("transcription-complete", FileJobCompletionSchema, (event) =>
+        useFileTranscriptionStore.getState().applyCompletion(event)
       ),
-      listenCancellable(() =>
-        listen<FileJobFailure>("file-transcription-error", (event) =>
-          store.getState().applyFailure(event.payload)
-        )
+      listenParsed("file-transcription-error", FileJobFailureSchema, (event) =>
+        useFileTranscriptionStore.getState().applyFailure(event)
       ),
     ];
 

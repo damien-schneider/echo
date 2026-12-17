@@ -1,260 +1,146 @@
+import { Button } from "@ctrl-ui/react/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@ctrl-ui/react/ui/tooltip";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { type } from "@tauri-apps/plugin-os";
-import type React from "react";
-import { useEffect, useRef, useState } from "react";
-import { createShortcutEditSession } from "@/components/settings/shortcut-edit-session";
-import { createShortcutKeyRecorder } from "@/components/settings/shortcut-key-recorder";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { DotIcon } from "@/components/ui/dot-icon";
+import { shortcutKeyLabels } from "@/features/dictate/record/shortcut-keys";
+import { useShortcutEditor } from "@/features/dictate/record/use-shortcut-editor";
+import { KeyCap, KeyCombo } from "@/features/settings/key-cap";
 import { SettingRow } from "@/features/settings/setting-row";
-import { ShortcutBindingRow } from "@/features/shortcuts/shortcut-binding-row";
-import { orderedShortcutBindings } from "@/features/shortcuts/shortcut-rows";
-import { getKeyName, type OSType } from "@/lib/utils/keyboard";
-import {
-  useSetting,
-  useSettingsActions,
-  useSettingsStore,
-} from "@/stores/settings-store";
+import { getNormalizedOsPlatform } from "@/lib/os";
+import { listenCancellable } from "@/lib/tauri-listener";
+import { useSetting, useSettingsStore } from "@/stores/settings-store";
 
-interface WaylandShortcutInfo {
-  has_printable_key: boolean;
-  id: string;
-  trigger: string;
-}
-export const EchoShortcut: React.FC = () => {
-  const bindings = useSetting("bindings") ?? {};
-  const isLoading = useSettingsStore((s) => s.isLoading);
-  const isUpdatingMap = useSettingsStore((s) => s.isUpdating);
-  const { updateBinding, resetBinding } = useSettingsActions();
-  const [recordedKeys, setRecordedKeys] = useState<string[]>([]);
-  const [keyRecorder] = useState(() =>
-    createShortcutKeyRecorder(setRecordedKeys)
-  );
-  const [editingShortcutId, setEditingShortcutId] = useState<string | null>(
-    null
-  );
-  const [editSession] = useState(() =>
-    createShortcutEditSession({
-      resume: () => invoke("resume_shortcuts").catch(console.error),
-      suspend: () => invoke("suspend_shortcuts").catch(console.error),
-    })
-  );
-  const [osType, setOsType] = useState<OSType>("unknown");
-  const [isWayland, setIsWayland] = useState(false);
-  const [waylandShortcuts, setWaylandShortcuts] = useState<
-    WaylandShortcutInfo[]
-  >([]);
-  const shortcutRefs = useRef<Map<string, HTMLDivElement | null>>(new Map());
+const WaylandShortcutsSchema = z.array(
+  z.object({ has_printable_key: z.boolean(), id: z.string() })
+);
+
+const typesOnWayland = (payload: unknown, bindingId: string) =>
+  WaylandShortcutsSchema.safeParse(payload).data?.some(
+    (shortcut) => shortcut.id === bindingId && shortcut.has_printable_key
+  ) ?? false;
+
+/** Wayland shortcuts don't swallow their keys: a printable key gets typed too. */
+const useTypesOnWayland = (bindingId: string) => {
+  const [types, setTypes] = useState(false);
   useEffect(() => {
-    const checkWayland = async () => {
-      try {
-        const wayland = await invoke<boolean>("is_wayland_session");
-        setIsWayland(wayland);
-        if (wayland) {
-          const shortcuts = await invoke<WaylandShortcutInfo[]>(
-            "get_wayland_shortcuts"
-          );
-          setWaylandShortcuts(shortcuts);
-        }
-      } catch (error) {
-        console.error("Failed to check Wayland session:", error);
-      }
-    };
-    checkWayland();
-  }, []);
-  useEffect(() => {
-    if (!isWayland) {
-      return;
-    }
-    const unlisten = listen<WaylandShortcutInfo[]>(
-      "wayland-shortcuts-ready",
-      (event) => {
-        setWaylandShortcuts(event.payload);
-      }
+    const update = (payload: unknown) =>
+      setTypes(typesOnWayland(payload, bindingId));
+    invoke<boolean>("is_wayland_session")
+      .then((wayland) => (wayland ? invoke("get_wayland_shortcuts") : []))
+      .then(update)
+      .catch(() => setTypes(false));
+    const stopReady = listenCancellable(() =>
+      listen("wayland-shortcuts-ready", (event) => update(event.payload))
+    );
+    const stopChanged = listenCancellable(() =>
+      listen("wayland-shortcuts-changed", (event) => update(event.payload))
     );
     return () => {
-      unlisten.then((fn) => fn());
+      stopReady();
+      stopChanged();
     };
-  }, [isWayland]);
-  useEffect(() => {
-    if (!isWayland) {
-      return;
-    }
-    const unlisten = listen<WaylandShortcutInfo[]>(
-      "wayland-shortcuts-changed",
-      (event) => {
-        setWaylandShortcuts(event.payload);
-      }
-    );
-    return () => {
-      unlisten.then((fn) => fn());
-    };
-  }, [isWayland]);
-  useEffect(() => {
-    const detectOsType = () => {
-      try {
-        const detectedType = type();
-        let normalizedType: OSType;
-        switch (detectedType) {
-          case "macos":
-            normalizedType = "macos";
-            break;
-          case "windows":
-            normalizedType = "windows";
-            break;
-          case "linux":
-            normalizedType = "linux";
-            break;
-          default:
-            normalizedType = "unknown";
-        }
-        setOsType(normalizedType);
-      } catch (error) {
-        console.error("Error detecting OS type:", error);
-        setOsType("unknown");
-      }
-    };
-    detectOsType();
-  }, []);
-  useEffect(() => {
-    const abandonEdit = () => {
-      setEditingShortcutId(null);
-      editSession.abandon();
-    };
-    window.addEventListener("blur", abandonEdit);
-    return () => {
-      window.removeEventListener("blur", abandonEdit);
-      editSession.abandon();
-    };
-  }, [editSession]);
-  useEffect(() => {
-    if (editingShortcutId === null) {
-      return;
-    }
-    const stopRecording = (change?: () => Promise<void>) => {
-      setEditingShortcutId(null);
-      editSession.end(editingShortcutId, change);
-    };
-    const finish = (combo: string | null) => {
-      if (combo && bindings[editingShortcutId]) {
-        stopRecording(() => updateBinding(editingShortcutId, combo));
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat) {
-        return;
-      }
-      if (e.key === "Escape") {
-        stopRecording();
-        return;
-      }
-      e.preventDefault();
-      const key = getKeyName(e, osType);
-      if (key) {
-        keyRecorder.press(key);
-      }
-    };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      e.preventDefault();
-      const key = getKeyName(e, osType);
-      if (key) {
-        finish(keyRecorder.release(key, e));
-      }
-    };
-    const handleClickOutside = (e: MouseEvent) => {
-      const activeElement = shortcutRefs.current.get(editingShortcutId);
-      if (
-        activeElement &&
-        e.target instanceof Node &&
-        !activeElement.contains(e.target)
-      ) {
-        stopRecording();
-      }
-    };
-    const unlistenFnKey =
-      osType === "macos"
-        ? listen<boolean>("fn-key", (event) => {
-            if (event.payload) {
-              keyRecorder.press("fn");
-            } else {
-              finish(keyRecorder.release("fn"));
-            }
-          })
-        : null;
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-    window.addEventListener("click", handleClickOutside);
-    return () => {
-      unlistenFnKey?.then((unlisten) => unlisten());
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-      window.removeEventListener("click", handleClickOutside);
-    };
-  }, [
-    editingShortcutId,
-    bindings,
-    updateBinding,
-    osType,
-    editSession,
-    keyRecorder,
-  ]);
-  const startRecording = async (id: string) => {
-    if (await editSession.begin(id)) {
-      keyRecorder.reset();
-      setEditingShortcutId(id);
-    }
-  };
-  const resetShortcut = async (id: string) => {
-    setEditingShortcutId(null);
-    await editSession.abandon();
-    await resetBinding(id);
-  };
-  const formatCurrentKeys = (): string => {
-    if (recordedKeys.length === 0) {
-      return "Press keys...";
-    }
-    return recordedKeys.join("+");
-  };
-  const setShortcutRef = (id: string, ref: HTMLDivElement | null) => {
-    shortcutRefs.current.set(id, ref);
-  };
-  if (isLoading) {
-    return (
-      <SettingRow description="Start and stop recording." title="Shortcuts">
-        <div className="text-caption text-muted-foreground">
-          Loading shortcuts…
-        </div>
-      </SettingRow>
-    );
-  }
-  if (Object.keys(bindings).length === 0) {
-    return (
-      <SettingRow description="Start and stop recording." title="Shortcuts">
-        <div className="text-caption text-muted-foreground">
-          No shortcuts configured
-        </div>
-      </SettingRow>
-    );
-  }
-  const getWaylandShortcut = (id: string): WaylandShortcutInfo | undefined =>
-    waylandShortcuts.find((s) => s.id === id);
-  const getWaylandWarning = (id: string): boolean => {
-    if (!isWayland) {
-      return false;
-    }
-    const info = getWaylandShortcut(id);
-    return info?.has_printable_key ?? false;
-  };
-  return orderedShortcutBindings(bindings).map((binding) => (
-    <ShortcutBindingRow
-      binding={binding}
-      currentKeys={formatCurrentKeys()}
-      isEditing={editingShortcutId === binding.id}
-      isUpdating={Boolean(isUpdatingMap[`binding_${binding.id}`])}
-      key={binding.id}
-      onEdit={startRecording}
-      onReset={resetShortcut}
-      setRef={setShortcutRef}
-      showWaylandWarning={isWayland && getWaylandWarning(binding.id)}
-    />
-  ));
+  }, [bindingId]);
+  return types;
 };
+
+const WaylandWarning = () => (
+  <Tooltip>
+    <TooltipTrigger render={<span className="inline-flex" />}>
+      <DotIcon
+        className="text-e-rec-text"
+        label="May type a character"
+        name="warning"
+        size={14}
+      />
+    </TooltipTrigger>
+    <TooltipContent className="max-w-xs" side="bottom">
+      On Wayland this shortcut may also type its character. Pick one without a
+      letter or digit.
+    </TooltipContent>
+  </Tooltip>
+);
+
+const RecordingKeys = ({ keys }: { keys: string[] }) =>
+  keys.length === 0 ? (
+    <KeyCap size="lg" state="ghost">
+      Press keys
+    </KeyCap>
+  ) : (
+    <KeyCombo keys={keys} size="lg" state="lit" />
+  );
+
+interface EchoShortcutProps {
+  bindingId: string;
+  description?: string;
+  title: string;
+}
+
+/** One global shortcut as keycaps, with Change to record new keys. */
+export function EchoShortcut({
+  bindingId,
+  title,
+  description,
+}: EchoShortcutProps) {
+  const binding = useSetting("bindings")?.[bindingId];
+  const isLoading = useSettingsStore((state) => state.isLoading);
+  const isUpdating = useSettingsStore((state) =>
+    Boolean(state.isUpdating[`binding_${bindingId}`])
+  );
+  const editor = useShortcutEditor(bindingId);
+  const typesOnWaylandKeys = useTypesOnWayland(bindingId);
+  const platform = getNormalizedOsPlatform();
+  if (!binding) {
+    return (
+      <SettingRow description={description} title={title}>
+        <span className="type-row-desc text-e-fg-3">
+          {isLoading ? "Loading…" : "No shortcut set"}
+        </span>
+      </SettingRow>
+    );
+  }
+  const recorded = editor.recordedKeys.flatMap((key) =>
+    shortcutKeyLabels(key, platform)
+  );
+  return (
+    <SettingRow description={description} title={title}>
+      <div className="flex items-center gap-1" ref={editor.containerRef}>
+        {typesOnWaylandKeys ? <WaylandWarning /> : null}
+        {editor.isRecording ? (
+          <RecordingKeys keys={recorded} />
+        ) : (
+          <KeyCombo
+            keys={shortcutKeyLabels(binding.current_binding, platform)}
+            size="lg"
+          />
+        )}
+        <Button
+          className="ml-3"
+          disabled={isUpdating}
+          onClick={editor.isRecording ? editor.cancel : editor.start}
+          size="md"
+          variant="ghost"
+        >
+          {editor.isRecording ? "Cancel" : "Change"}
+        </Button>
+        {binding.current_binding === binding.default_binding ||
+        editor.isRecording ? null : (
+          <Button
+            disabled={isUpdating}
+            onClick={editor.reset}
+            size="md"
+            variant="ghost"
+          >
+            Reset
+          </Button>
+        )}
+      </div>
+    </SettingRow>
+  );
+}

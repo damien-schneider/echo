@@ -8,71 +8,78 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
-import { CheckCircleIcon } from "@phosphor-icons/react";
 import { listen } from "@tauri-apps/api/event";
-import type React from "react";
 import { useEffect, useState } from "react";
+import { DotIcon } from "@/components/ui/dot-icon";
+import { copyText } from "@/features/history/feed/history-actions";
+import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { listenCancellable } from "@/lib/tauri-listener";
+import {
+  type FileJobCompletion,
+  FileJobCompletionSchema,
+} from "@/stores/file-transcription-store";
 
-interface TranscriptionResultDialogProps {
-  onClose?: () => void;
-}
-export const TranscriptionResultDialog: React.FC<
-  TranscriptionResultDialogProps
-> = ({ onClose }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [transcriptionText, setTranscriptionText] = useState("");
-  const [fileName, setFileName] = useState("");
-  useEffect(() => {
-    const unlisten = listen<{
-      text: string;
-      fileName: string;
-    }>("transcription-complete", (event) => {
-      setTranscriptionText(event.payload.text);
-      setFileName(event.payload.fileName);
-      setIsOpen(true);
-    });
-    return () => {
-      unlisten.then((u) => u());
-    };
-  }, []);
-  const handleClose = () => {
-    setIsOpen(false);
-    onClose?.();
-  };
-  const copyToClipboard = async () => {
-    await navigator.clipboard.writeText(transcriptionText);
+const isFilesPageOpen = () => {
+  const { tab, pages } = useNavigationStore.getState();
+  return tab === "history" && pages.history === "files";
+};
+
+/** Shows a finished file's transcript, unless History › Files already shows it. */
+export function TranscriptionResultDialog() {
+  const [result, setResult] = useState<FileJobCompletion | null>(null);
+  useEffect(
+    () =>
+      listenCancellable(() =>
+        listen<unknown>("transcription-complete", ({ payload }) => {
+          const parsed = FileJobCompletionSchema.safeParse(payload);
+          if (parsed.success && !isFilesPageOpen()) {
+            setResult(parsed.data);
+          }
+        })
+      ),
+    []
+  );
+  const openFiles = () => {
+    setResult(null);
+    useNavigationStore.getState().openPage("history", "files");
   };
   return (
     <Dialog
       onOpenChange={(open) => {
         if (!open) {
-          handleClose();
+          setResult(null);
         }
       }}
-      open={isOpen}
+      open={result !== null}
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CheckCircleIcon className="h-5 w-5 text-green-500" />
-            Transcription Complete
+            <DotIcon name="check" size={15} />
+            Transcribed
           </DialogTitle>
-          {fileName && <DialogDescription>File: {fileName}</DialogDescription>}
+          {result?.fileName ? (
+            <DialogDescription>{result.fileName}</DialogDescription>
+          ) : null}
         </DialogHeader>
         <DialogBody>
-          <div className="max-h-60 overflow-y-auto rounded-md border bg-muted/30 p-3">
-            <p className="whitespace-pre-wrap text-sm">{transcriptionText}</p>
-          </div>
+          <p className="max-h-60 overflow-y-auto whitespace-pre-wrap text-[14px] text-e-fg-1 leading-[1.5]">
+            {result?.text}
+          </p>
+          {result?.warning ? (
+            <p className="mt-3 text-[12px] text-e-fg-3">{result.warning}</p>
+          ) : null}
         </DialogBody>
         <DialogFooter>
-          <Button onClick={handleClose} variant="surface">
-            Close
+          <Button onClick={openFiles} variant="ghost">
+            Show in History
           </Button>
-          <Button onClick={copyToClipboard} tone="primary" variant="solid">
-            Copy to Clipboard
+          <Button onClick={() => copyText(result?.text ?? "")} variant="solid">
+            <DotIcon name="copy" />
+            Copy
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-};
+}

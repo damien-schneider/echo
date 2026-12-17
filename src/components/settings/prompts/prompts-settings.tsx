@@ -1,90 +1,72 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { Text } from "@ctrl-ui/react/ui/typography";
 import { useEffect } from "react";
-import { PromptList } from "@/components/settings/prompts/prompt-list";
-import { UsedBy } from "@/components/settings/prompts/used-by";
-import { VoiceCommandsSettings } from "@/components/settings/prompts/voice-commands";
 import {
-  OPEN_MODELS_LABEL,
-  openModelsPage,
-} from "@/features/meeting/open-models-page";
+  NewPromptButton,
+  PromptList,
+} from "@/components/settings/prompts/prompt-list";
+import { VoiceCommandsSettings } from "@/components/settings/prompts/voice-commands";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
-import { SettingRow } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { getNormalizedOsPlatform } from "@/lib/os";
-import type { PolishStatus } from "@/lib/types";
 import { useSettingsStore } from "@/stores/settings-store";
 
 // Linux has no focus probe, so Echo never learns that no text field has focus.
 const voiceCommandsAreAvailable = getNormalizedOsPlatform() !== "linux";
 
-const LocalModelSetup = ({ status }: { status: PolishStatus }) => {
-  if (status.state !== "not_downloaded" && status.state !== "repair") {
-    return null;
-  }
-  return (
-    <SettingsSection title="Model">
-      <SettingRow
-        description="Chat and Polish prompts run on the selected model."
-        title={`${status.state === "repair" ? "Repair" : "Download"} ${status.model?.name ?? "the language model"}`}
-      >
-        <Button onClick={openModelsPage} size="sm" variant="surface">
-          {OPEN_MODELS_LABEL}
-        </Button>
-      </SettingRow>
-    </SettingsSection>
-  );
-};
-
-const PromptLibrary = () => {
+/** Loads the prompt library and the settings that point at it; the island changes both. */
+export const useFreshPromptLibrary = () => {
   const library = usePromptLibraryStore((s) => s.library);
   const load = usePromptLibraryStore((s) => s.load);
   const refreshSettings = useSettingsStore((s) => s.refreshSettings);
-
-  // The island changes its chat prompt behind this window's back.
   useEffect(() => {
     load();
     refreshSettings();
   }, [load, refreshSettings]);
+  return { library, retry: load };
+};
 
+const PromptLibraryState = () => {
+  const { library, retry } = useFreshPromptLibrary();
   if (library.status === "loading") {
     return (
-      <Text size="caption" tone="muted">
+      <p className="type-row-desc px-6 text-e-fg-3" role="status">
         Loading prompts…
-      </Text>
+      </p>
     );
   }
   if (library.status === "error") {
     return (
-      <Text role="alert" size="caption" tone="danger">
-        Couldn't load prompts: {library.message}
-      </Text>
+      <div className="flex items-center gap-3 px-6">
+        <p className="type-row-desc flex-1 text-e-rec-text" role="alert">
+          Couldn't load prompts: {library.message}
+        </p>
+        <Button onClick={retry} size="sm" variant="surface">
+          Retry
+        </Button>
+      </div>
     );
   }
-  return (
-    <>
-      <SettingsSection title="Prompts">
-        <PromptList entries={library.entries} />
-      </SettingsSection>
-      <SettingsSection title="Used by">
-        <UsedBy entries={library.entries} />
-      </SettingsSection>
-    </>
-  );
+  return <PromptList entries={library.entries} />;
 };
 
 export const PromptsSettings = () => {
   const { status } = usePolishModel();
   return (
-    <div className="space-y-5">
-      <LocalModelSetup status={status} />
-      <PromptLibrary />
-      {voiceCommandsAreAvailable && (
+    <>
+      <div className="flex flex-col gap-3">
+        <SettingsSection
+          action={<NewPromptButton />}
+          description="Instructions you write once and reuse on any text."
+          title="Your prompts"
+        />
+        <PromptLibraryState />
+      </div>
+      {voiceCommandsAreAvailable ? (
         <VoiceCommandsSettings
           supported={status.model?.supports_voice_commands !== false}
         />
-      )}
-    </div>
+      ) : null}
+    </>
   );
 };

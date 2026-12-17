@@ -1,4 +1,3 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Select,
   SelectContent,
@@ -6,77 +5,56 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
   useSetting,
-  useSettingsActions,
   useSettingsStore,
 } from "@/stores/settings-store";
 
-interface OutputDeviceSelectorProps {
-  disabled?: boolean;
-}
+const SYSTEM_DEFAULT = "Default";
+
+const deviceLabel = (name: string) =>
+  name === SYSTEM_DEFAULT ? "System default" : name;
+
 export const OutputDeviceSelector = ({
   disabled = false,
-}: OutputDeviceSelectorProps) => {
-  const selectedOutputDeviceRaw = useSetting("selected_output_device");
-  const isUpdatingDevice = useIsSettingUpdating("selected_output_device");
+}: {
+  disabled?: boolean;
+}) => {
+  const selected = useSetting("selected_output_device");
+  const isUpdating = useIsSettingUpdating("selected_output_device");
   const isLoading = useSettingsStore((s) => s.isLoading);
   const outputDevices = useSettingsStore((s) => s.outputDevices);
-  const { updateSetting, resetSetting } = useSettingsActions();
-  const selectedOutputDevice =
-    selectedOutputDeviceRaw === "default"
-      ? "Default"
-      : selectedOutputDeviceRaw || "Default";
-  const handleOutputDeviceSelect = async (deviceName: string) => {
-    await updateSetting("selected_output_device", deviceName);
-  };
-  const handleReset = async () => {
-    await resetSetting("selected_output_device");
-  };
+  const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const selectedName =
+    !selected || selected === "default" ? SYSTEM_DEFAULT : selected;
+  const items = outputDevices.map((device) => ({
+    label: deviceLabel(device.name),
+    value: device.name,
+  }));
+  const isEmpty = isLoading || items.length === 0;
   return (
-    <SettingRow disabled={disabled} title="Output device">
-      <div className="flex items-center gap-1">
-        <Select
-          disabled={
-            disabled ||
-            isUpdatingDevice ||
-            isLoading ||
-            outputDevices.length === 0
-          }
-          onValueChange={handleOutputDeviceSelect}
-          value={selectedOutputDevice}
-        >
-          <SelectTrigger className="min-w-0 flex-1">
-            <SelectValue
-              placeholder={
-                isLoading || outputDevices.length === 0
-                  ? "Loading..."
-                  : "Select output device..."
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {outputDevices.map((device) => (
-              <SelectItem key={device.name} value={device.name}>
-                {device.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button
-          aria-label="Reset output device"
-          disabled={disabled || isUpdatingDevice || isLoading}
-          iconOnly
-          onClick={handleReset}
-          size="md"
-          variant="ghost"
-        >
-          <ArrowCounterClockwiseIcon className="h-5 w-5" />
-        </Button>
-      </div>
+    <SettingRow disabled={disabled} title="Play through">
+      <Select
+        disabled={disabled || isUpdating || isEmpty}
+        items={items}
+        onValueChange={(name: string) =>
+          updateSetting("selected_output_device", name)
+        }
+        value={selectedName}
+      >
+        <SelectTrigger aria-label="Play through" className="max-w-60">
+          <SelectValue placeholder={isLoading ? "Loading…" : "No speakers"} />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </SettingRow>
   );
 };

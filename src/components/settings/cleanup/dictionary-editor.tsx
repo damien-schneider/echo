@@ -1,17 +1,22 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { ButtonGroup } from "@ctrl-ui/react/ui/button-group";
-import { Input } from "@ctrl-ui/react/ui/input";
 import {
-  DownloadSimpleIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
-import type React from "react";
-import { useRef, useState } from "react";
-import { z } from "zod";
-import { SettingRow } from "@/features/settings/setting-row";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@ctrl-ui/react/ui/dropdown-menu";
+import { Input } from "@ctrl-ui/react/ui/input";
+import { Switch } from "@ctrl-ui/react/ui/switch";
+import { type KeyboardEvent, useState } from "react";
+import { toast } from "sonner";
+import { saveEntry } from "@/components/settings/cleanup/dictionary-entries";
+import { DictionaryEntryRow } from "@/components/settings/cleanup/dictionary-entry-row";
+import {
+  downloadDictionary,
+  pickDictionaryFile,
+} from "@/components/settings/cleanup/dictionary-file";
+import { DotIcon } from "@/components/ui/dot-icon";
+import { SettingsSection } from "@/features/settings/settings-section";
 import type { DictionaryEntry } from "@/lib/types";
 import {
   useIsSettingUpdating,
@@ -19,305 +24,143 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-const VARIANT_SPLIT_REGEX = /[\n,]+/;
-const parseVariantsInput = (raw: string): string[] => {
-  const seen = new Set<string>();
-  return raw
-    .split(VARIANT_SPLIT_REGEX)
-    .map((v) => v.trim())
-    .filter((v) => {
-      if (!v || seen.has(v)) {
-        return false;
-      }
-      seen.add(v);
-      return true;
-    });
-};
-const DictionaryImportSchema = z.array(
-  z.object({ canonical: z.string(), variants: z.array(z.string()) })
-) satisfies z.ZodType<DictionaryEntry[]>;
-export const DictionaryEditor = () => {
-  const dictionary = useSetting("cleanup_dictionary") || [];
-  const updating = useIsSettingUpdating("cleanup_dictionary");
-  const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const [newCanonical, setNewCanonical] = useState("");
-  const [newVariantsRaw, setNewVariantsRaw] = useState("");
-  const [editingCanonical, setEditingCanonical] = useState<string | null>(null);
-  const [editCanonicalDraft, setEditCanonicalDraft] = useState("");
-  const [editVariantsDraft, setEditVariantsDraft] = useState("");
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const persist = (next: DictionaryEntry[]) => {
-    updateSetting("cleanup_dictionary", next);
-  };
-  const handleAddEntry = () => {
-    const canonical = newCanonical.trim();
-    if (
-      !canonical ||
-      dictionary.some(
-        (e) => e.canonical.toLowerCase() === canonical.toLowerCase()
-      )
-    ) {
-      return;
-    }
-    const variants = parseVariantsInput(newVariantsRaw);
-    persist([...dictionary, { canonical, variants }]);
-    setNewCanonical("");
-    setNewVariantsRaw("");
-  };
-  const handleRemoveEntry = (canonical: string) => {
-    persist(dictionary.filter((e) => e.canonical !== canonical));
-  };
-  const handleStartEdit = (entry: DictionaryEntry) => {
-    setEditingCanonical(entry.canonical);
-    setEditCanonicalDraft(entry.canonical);
-    setEditVariantsDraft(entry.variants.join(", "));
-  };
-  const handleCancelEdit = () => {
-    setEditingCanonical(null);
-    setEditCanonicalDraft("");
-    setEditVariantsDraft("");
-  };
-  const handleSaveEdit = () => {
-    if (editingCanonical === null) {
-      return;
-    }
-    const trimmed = editCanonicalDraft.trim();
-    if (!trimmed) {
-      return;
-    }
-    const isDuplicate = dictionary.some(
-      (e) =>
-        e.canonical !== editingCanonical &&
-        e.canonical.toLowerCase() === trimmed.toLowerCase()
-    );
-    if (isDuplicate) {
-      return;
-    }
-    persist(
-      dictionary.map((e) =>
-        e.canonical === editingCanonical
-          ? {
-              canonical: trimmed,
-              variants: parseVariantsInput(editVariantsDraft),
-            }
-          : e
-      )
-    );
-    handleCancelEdit();
-  };
-  const handleAddKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleAddEntry();
-    }
-  };
-  const handleExport = () => {
-    const blob = new Blob([JSON.stringify(dictionary, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "echo-cleanup-dictionary.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
-  };
-  const handleImportFile = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) {
-      return;
-    }
-    try {
-      const text = await file.text();
-      const imported = DictionaryImportSchema.safeParse(JSON.parse(text));
-      if (!imported.success) {
-        console.error("Invalid dictionary JSON shape");
-        return;
-      }
-      const seen = new Set<string>();
-      const merged: DictionaryEntry[] = [];
-      for (const entry of imported.data) {
-        const key = entry.canonical.toLowerCase();
-        if (seen.has(key)) {
-          continue;
-        }
-        seen.add(key);
-        merged.push({
-          canonical: entry.canonical,
-          variants: entry.variants.filter((v) => v.trim() !== ""),
-        });
-      }
-      persist(merged);
-    } catch (error) {
-      console.error("Failed to import dictionary:", error);
-    }
-  };
-  const canAddEntry =
-    newCanonical.trim().length > 0 &&
-    !dictionary.some(
-      (e) => e.canonical.toLowerCase() === newCanonical.trim().toLowerCase()
-    );
+const EMPTY_DRAFT = { canonical: "", variants: "" };
+
+const CleanupSwitch = () => {
+  const enabled = useSetting("cleanup_enabled") ?? false;
+  const updating = useIsSettingUpdating("cleanup_enabled");
+  const updateSetting = useSettingsStore((state) => state.updateSetting);
   return (
-    <>
-      <SettingRow
-        description="Add the correct spelling of a name or term and the ways it gets misheard. While cleanup is on, each variant is replaced with the correct spelling."
-        layout="stacked"
-        title="Custom Dictionary"
+    <Switch
+      aria-label="Replace misheard spellings"
+      checked={enabled}
+      disabled={updating}
+      onCheckedChange={(value) => updateSetting("cleanup_enabled", value)}
+    />
+  );
+};
+
+interface DictionaryMenuProps {
+  dictionary: DictionaryEntry[];
+  onImport: (entries: DictionaryEntry[]) => void;
+}
+
+const DictionaryMenu = ({ dictionary, onImport }: DictionaryMenuProps) => {
+  const importFile = async () => {
+    const entries = await pickDictionaryFile();
+    if (entries) {
+      onImport(entries);
+    } else {
+      toast.error("That file isn't an Echo dictionary");
+    }
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button aria-label="More" iconOnly size="md" variant="ghost" />}
       >
-        <div className="flex flex-col gap-2">
-          <ButtonGroup className="w-full">
-            <Input
-              className="min-w-0 flex-1"
-              disabled={updating}
-              onChange={(e) => setNewCanonical(e.target.value)}
-              onKeyDown={handleAddKeyDown}
-              placeholder="Canonical (e.g. Damien)"
-              type="text"
-              value={newCanonical}
-            />
-            <Input
-              className="min-w-0 flex-1"
-              disabled={updating}
-              onChange={(e) => setNewVariantsRaw(e.target.value)}
-              onKeyDown={handleAddKeyDown}
-              placeholder="Variants, comma-separated (optional)"
-              type="text"
-              value={newVariantsRaw}
-            />
-            <Button
-              aria-label="Add entry"
-              disabled={!canAddEntry || updating}
-              iconOnly
-              onClick={handleAddEntry}
-              size="md"
-              tone="primary"
-              variant="solid"
-            >
-              <PlusIcon className="h-4 w-4" />
-            </Button>
-          </ButtonGroup>
+        <DotIcon name="more" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={importFile}>Import JSON…</DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={dictionary.length === 0}
+          onClick={() => downloadDictionary(dictionary)}
+        >
+          Export JSON
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
-          <div className="flex gap-2">
-            <Button
+/** Misheard spellings: what Echo hears → what it writes, applied while the switch is on. */
+export const DictionaryEditor = () => {
+  const dictionary = useSetting("cleanup_dictionary") ?? [];
+  const updating = useIsSettingUpdating("cleanup_dictionary");
+  const updateSetting = useSettingsStore((state) => state.updateSetting);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [editing, setEditing] = useState<string>();
+  const persist = (next: DictionaryEntry[]) =>
+    updateSetting("cleanup_dictionary", next);
+  const next = saveEntry(dictionary, draft, editing);
+  const submit = () => {
+    if (next) {
+      persist(next);
+      setDraft(EMPTY_DRAFT);
+      setEditing(undefined);
+    }
+  };
+  const submitOnEnter = (event: KeyboardEvent) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      submit();
+    }
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <SettingsSection
+        action={<CleanupSwitch />}
+        description="Echo writes your spelling wherever it hears one of these."
+        title="Misheard spellings"
+      />
+      {dictionary.length > 0 ? (
+        <ul className="flex flex-col px-6">
+          {dictionary.map((entry) => (
+            <DictionaryEntryRow
               disabled={updating}
-              onClick={handleImportClick}
-              size="xs"
-              variant="ghost"
-            >
-              <UploadSimpleIcon className="mr-1 h-3 w-3" />
-              Import JSON
-            </Button>
-            <Button
-              disabled={dictionary.length === 0}
-              onClick={handleExport}
-              size="xs"
-              variant="ghost"
-            >
-              <DownloadSimpleIcon className="mr-1 h-3 w-3" />
-              Export JSON
-            </Button>
-            <input
-              accept="application/json"
-              className="hidden"
-              onChange={handleImportFile}
-              ref={fileInputRef}
-              type="file"
+              entry={entry}
+              key={entry.canonical}
+              onEdit={() => {
+                setEditing(entry.canonical);
+                setDraft({
+                  canonical: entry.canonical,
+                  variants: entry.variants.join(", "),
+                });
+              }}
+              onRemove={() =>
+                persist(dictionary.filter((kept) => kept !== entry))
+              }
             />
-          </div>
-        </div>
-      </SettingRow>
-
-      {dictionary.map((entry) => {
-        const isEditing = editingCanonical === entry.canonical;
-        if (isEditing) {
-          return (
-            <div className="flex flex-col gap-2" key={entry.canonical}>
-              <Input
-                disabled={updating}
-                onChange={(e) => setEditCanonicalDraft(e.target.value)}
-                placeholder="Canonical"
-                type="text"
-                value={editCanonicalDraft}
-              />
-              <Input
-                disabled={updating}
-                onChange={(e) => setEditVariantsDraft(e.target.value)}
-                placeholder="Variants, comma-separated"
-                type="text"
-                value={editVariantsDraft}
-              />
-              <div className="flex gap-2">
-                <Button
-                  disabled={!editCanonicalDraft.trim() || updating}
-                  onClick={handleSaveEdit}
-                  size="xs"
-                  tone="primary"
-                  variant="solid"
-                >
-                  Save
-                </Button>
-                <Button onClick={handleCancelEdit} size="xs" variant="ghost">
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          );
-        }
-        return (
-          <div className="flex flex-col gap-1" key={entry.canonical}>
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-sm">{entry.canonical}</span>
-              <div className="flex items-center gap-1">
-                <Button
-                  aria-label={`Edit ${entry.canonical}`}
-                  disabled={updating}
-                  iconOnly
-                  onClick={() => handleStartEdit(entry)}
-                  size="md"
-                  variant="ghost"
-                >
-                  <PencilSimpleIcon className="h-3 w-3" />
-                </Button>
-                <Button
-                  aria-label={`Remove ${entry.canonical}`}
-                  disabled={updating}
-                  iconOnly
-                  onClick={() => handleRemoveEntry(entry.canonical)}
-                  size="md"
-                  variant="ghost"
-                >
-                  <TrashIcon className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-            {entry.variants.length > 0 && (
-              <ButtonGroup className="w-full flex-wrap gap-1">
-                {entry.variants.map((variant) => (
-                  <span
-                    className="rounded-full bg-muted/30 px-2 py-0.5 text-muted-foreground text-xs"
-                    key={variant}
-                  >
-                    {variant}
-                  </span>
-                ))}
-              </ButtonGroup>
-            )}
-            {entry.variants.length === 0 && (
-              <span className="text-muted-foreground/60 text-xs">
-                No variants
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </>
+          ))}
+        </ul>
+      ) : null}
+      <div className="flex items-center gap-2 px-6">
+        <Input
+          aria-label="Heard as"
+          className="min-w-0 flex-1"
+          disabled={updating}
+          onChange={(event) =>
+            setDraft({ ...draft, variants: event.target.value })
+          }
+          onKeyDown={submitOnEnter}
+          placeholder="Heard as: vox trail, voxtrail"
+          value={draft.variants}
+        />
+        <span aria-hidden="true" className="text-e-fg-4">
+          →
+        </span>
+        <Input
+          aria-label="Written as"
+          className="min-w-0 flex-1"
+          disabled={updating}
+          onChange={(event) =>
+            setDraft({ ...draft, canonical: event.target.value })
+          }
+          onKeyDown={submitOnEnter}
+          placeholder="Written as: Voxtral"
+          value={draft.canonical}
+        />
+        <Button
+          disabled={!next || updating}
+          onClick={submit}
+          size="md"
+          variant="surface"
+        >
+          {editing ? "Save" : "Add"}
+        </Button>
+        <DictionaryMenu dictionary={dictionary} onImport={persist} />
+      </div>
+    </div>
   );
 };

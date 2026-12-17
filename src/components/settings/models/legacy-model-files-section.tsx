@@ -1,16 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { ModelRow } from "@/components/model-selector/model-row";
-import { SettingsSection } from "@/features/settings/settings-section";
+import { ConfirmButton } from "@/features/general/controls/confirm-button";
+import { SettingRow } from "@/features/settings/setting-row";
+import { formatModelSize } from "@/lib/utils/format";
 
 const LegacyFilesMbSchema = z.number().nonnegative().nullable();
 
 const readLegacyFilesMb = async () =>
   LegacyFilesMbSchema.parse(await invoke<unknown>("get_legacy_model_files_mb"));
 
-export const LegacyModelFilesSection = () => {
+/** Models older Echo versions left behind; hidden once there are none. */
+export const LegacyModelFiles = () => {
   const [sizeMb, setSizeMb] = useState<number | null>(null);
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
     let stopped = false;
@@ -20,9 +23,7 @@ export const LegacyModelFilesSection = () => {
           setSizeMb(next);
         }
       })
-      .catch((reason) =>
-        console.error("Failed to size old model files:", reason)
-      );
+      .catch(() => undefined);
     return () => {
       stopped = true;
     };
@@ -31,21 +32,35 @@ export const LegacyModelFilesSection = () => {
   if (sizeMb === null) {
     return null;
   }
+  const deleteFiles = async () => {
+    setError(undefined);
+    try {
+      await invoke("delete_legacy_model_files");
+      setSizeMb(await readLegacyFilesMb());
+    } catch {
+      setError("Couldn't delete them. Try again.");
+    }
+  };
   return (
-    <SettingsSection title="Storage">
-      <ModelRow
-        description="Models that earlier versions of Echo downloaded. This version never uses them."
-        diskMb={sizeMb}
-        files={{
-          disabled: false,
-          onDelete: async () => {
-            await invoke("delete_legacy_model_files");
-            setSizeMb(await readLegacyFilesMb());
-          },
-          onReveal: () => invoke("reveal_legacy_model_files"),
-        }}
-        name="Files from older versions"
-      />
-    </SettingsSection>
+    <SettingRow
+      description={
+        error ??
+        "Models that earlier versions downloaded. This version never uses them."
+      }
+      title="Files from older versions"
+    >
+      <div className="flex items-center gap-3">
+        <span className="font-mono text-[11px] text-e-fg-3">
+          {formatModelSize(sizeMb)}
+        </span>
+        <ConfirmButton
+          glyph="trash"
+          label="Delete"
+          onConfirm={deleteFiles}
+          subject="files from older versions"
+          variant="surface"
+        />
+      </div>
+    </SettingRow>
   );
 };
