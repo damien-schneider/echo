@@ -1,30 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Download from "@/components/landing/download";
-import { LandingFaq } from "@/components/landing/faq";
-import Features from "@/components/landing/features";
-import EchoFooter from "@/components/landing/footer";
-import Hero from "@/components/landing/hero";
-import InterfaceShowcase from "@/components/landing/interface-showcase";
-import ModelsShowcase from "@/components/landing/models-showcase";
-import PrivacyManifesto from "@/components/landing/privacy-manifesto";
-import VoiceDemo from "@/components/landing/voice-demo";
+import { faqPageSchema, featuredFaqEntries } from "@/data/faq";
+import { DownloadSection } from "@/features/home/download-section";
+import { FaqSection } from "@/features/home/faq-section";
+import { FeaturesSection } from "@/features/home/features-section";
+import { HeroSection } from "@/features/home/hero/hero-section";
+import { MeetingsSection } from "@/features/home/meetings/meetings-section";
+import { ModelsSection } from "@/features/home/models-section";
+import { PrivacySection } from "@/features/home/privacy-section";
+import { ShortcutsSection } from "@/features/home/shortcuts/shortcuts-section";
 
-export const Route = createFileRoute("/")({ component: App });
+export const Route = createFileRoute("/")({
+  component: HomePage,
+  head: () => ({
+    scripts: [
+      {
+        children: faqPageSchema(featuredFaqEntries),
+        type: "application/ld+json",
+      },
+    ],
+  }),
+});
 
-function App() {
+function HomePage() {
   return (
-    <div className="min-h-screen bg-background font-body text-foreground">
-      <Hero />
-      <VoiceDemo />
-      <PrivacyManifesto />
-      <div id="features">
-        <InterfaceShowcase />
-        <ModelsShowcase />
-        <Features />
-      </div>
-      <Download />
-      <LandingFaq />
-      <EchoFooter />
-    </div>
+    <>
+      <HeroSection />
+      <ShortcutsSection />
+      <MeetingsSection />
+      <PrivacySection />
+      <ModelsSection />
+      <FeaturesSection />
+      <DownloadSection />
+      <FaqSection />
+    </>
   );
 }

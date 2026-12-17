@@ -1,10 +1,9 @@
-"use client";
-import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion, useInView } from "motion/react";
-import { useRef } from "react";
-import EchoFooter from "@/components/landing/footer";
-import { cn } from "@/lib/utils";
+import { DownloadCta } from "@/components/site/download-cta";
+import { PageShell } from "@/components/site/page-shell";
+import { DotIcon } from "@/components/ui/dot-icon";
+import { LumenButtonLink } from "@/components/ui/lumen-button";
+
 export const Route = createFileRoute("/vs/")({
   component: VsIndexPage,
   head: () => ({
@@ -54,7 +53,7 @@ interface ComparisonGroup {
   items: Comparison[];
   label: string;
 }
-const COMPARISON_GROUPS: ComparisonGroup[] = [
+const comparisonGroups: readonly ComparisonGroup[] = [
   {
     category: "cloud",
     description: "For privacy-focused users who don't want audio in the cloud",
@@ -172,169 +171,88 @@ const COMPARISON_GROUPS: ComparisonGroup[] = [
     label: "Platform-Specific Tools",
   },
 ];
-const CATEGORY_CLASSES: Record<string, string> = {
-  cloud: "bg-destructive/10 text-destructive border-destructive/25",
-  foss: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/25",
-  paid: "bg-brand/10 text-foreground border-brand/25",
-  platform: "bg-muted text-muted-foreground border-border",
-};
 function ComparisonCard({ item }: { item: Comparison }) {
   return (
-    <Link
-      className="group flex h-full flex-col rounded-2xl border border-border/60 bg-card p-6 transition-all duration-200 hover:border-foreground/15 hover:shadow-sm"
-      to={item.slug}
+    <li>
+      <Link
+        className="group flex h-full flex-col gap-4 rounded-[32px] bg-surface p-7 shadow-card transition-colors hover:bg-surface-hi"
+        to={item.slug}
+      >
+        <h3 className="font-semibold text-[18px] text-fg-1 tracking-[-0.2px]">
+          {item.headline}
+        </h3>
+        <p className="flex-1 text-[14px] text-fg-2 leading-[1.6]">
+          {item.description}
+        </p>
+        <ul className="flex flex-wrap gap-1.5">
+          {item.badges.map((badge) => (
+            <li
+              className="rounded-full bg-fill-2 px-2.5 py-1 font-medium text-[12px] text-fg-2"
+              key={badge}
+            >
+              {badge}
+            </li>
+          ))}
+        </ul>
+        <span className="flex items-center gap-1.5 pt-1 font-medium text-[13px] text-fg-2 transition-colors group-hover:text-fg-1">
+          See comparison
+          <DotIcon className="size-3.5" glyph="chevron-right" />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function ComparisonGroupSection({ group }: { group: ComparisonGroup }) {
+  const titleId = `compare-${group.category}`;
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1.5">
+        <h2
+          className="font-dot font-extrabold text-[24px] text-fg-1 leading-[1.2] sm:text-[28px]"
+          id={titleId}
+        >
+          {group.label}
+        </h2>
+        <p className="text-[15px] text-fg-3">{group.description}</p>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {group.items.map((item) => (
+          <ComparisonCard item={item} key={item.slug} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function VsIndexPage() {
+  return (
+    <PageShell
+      actions={
+        <LumenButtonLink
+          render={<Link hash="download" to="/" />}
+          size="lg"
+          tone="primary"
+        >
+          <DotIcon className="size-4" glyph="download" />
+          Download Echo
+        </LumenButtonLink>
+      }
+      lead="See how Echo compares to popular speech-to-text tools. Being free, offline and open source tends to win on privacy and price."
+      meta="Compare"
+      muted="The alternatives"
+      title="Echo vs"
     >
-      <h3 className="mb-2 font-bold font-display text-foreground text-lg leading-snug tracking-tight transition-colors group-hover:text-primary">
-        {item.headline}
-      </h3>
-
-      <p className="mb-5 flex-1 font-body text-muted-foreground text-sm leading-relaxed">
-        {item.description}
-      </p>
-
-      <div className="mb-5 flex flex-wrap gap-2">
-        {item.badges.map((badge) => (
-          <span
-            className="rounded-full border border-brand/25 bg-brand/10 px-2.5 py-0.5 font-body font-medium text-foreground text-xs"
-            key={badge}
-          >
-            {badge}
-          </span>
+      <div className="mt-16 flex flex-col gap-20 lg:mt-24">
+        {comparisonGroups.map((group) => (
+          <ComparisonGroupSection group={group} key={group.category} />
         ))}
       </div>
-
-      <div className="flex items-center justify-between border-border/50 border-t pt-4">
-        <span className="font-body font-medium text-primary text-xs transition-opacity group-hover:opacity-70">
-          See comparison →
-        </span>
-      </div>
-    </Link>
-  );
-}
-function ComparisonGroups() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { margin: "-60px", once: true });
-  return (
-    <div className="space-y-16" ref={ref}>
-      {COMPARISON_GROUPS.map((group, groupIndex) => (
-        <motion.div
-          animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-          initial={{ opacity: 0, y: 24 }}
-          key={group.category}
-          transition={{
-            delay: 0.1 + groupIndex * 0.1,
-            duration: 0.5,
-            ease: "easeOut",
-          }}
-        >
-          <div className="mb-6">
-            <div className="mb-2 flex items-center gap-3">
-              <span
-                className={cn(
-                  "rounded-full border px-2.5 py-0.5 font-body font-medium text-xs",
-                  CATEGORY_CLASSES[group.category] ??
-                    "border-border bg-muted text-muted-foreground"
-                )}
-              >
-                {group.label}
-              </span>
-            </div>
-            <p className="font-body text-muted-foreground text-sm">
-              {group.description}
-            </p>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {group.items.map((item) => (
-              <ComparisonCard item={item} key={item.slug} />
-            ))}
-          </div>
-        </motion.div>
-      ))}
-    </div>
-  );
-}
-function VsIndexPage() {
-  const heroRef = useRef<HTMLDivElement>(null);
-  const heroInView = useInView(heroRef, { once: true });
-  return (
-    <div className="min-h-screen bg-background font-body text-foreground">
-      <main className="pt-24">
-        <div className="mx-auto max-w-5xl px-4 pt-12 pb-16">
-          <motion.div
-            animate={heroInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-            initial={{ opacity: 0, y: 24 }}
-            ref={heroRef}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <span className="mb-4 inline-block rounded-full border border-brand/30 bg-brand/10 px-3 py-1 font-body text-foreground text-sm">
-              Comparisons
-            </span>
-            <h1 className="mb-4 font-bold font-display text-[clamp(2.25rem,5vw,3.5rem)] text-foreground leading-tight tracking-[-0.03em]">
-              Echo vs{" "}
-              <span className="font-display font-light text-muted-foreground italic">
-                the alternatives
-              </span>
-            </h1>
-            <p className="mb-8 max-w-xl font-body text-base text-muted-foreground">
-              See how Echo compares to popular speech-to-text tools. Being free,
-              offline, and open-source tends to win on privacy and price.
-            </p>
-            <ButtonLink
-              render={<Link hash="download" to="/" />}
-              size="lg"
-              tone="primary"
-              variant="solid"
-            >
-              Download Echo Free
-            </ButtonLink>
-          </motion.div>
-        </div>
-
-        <div className="mx-auto max-w-5xl border-border border-t px-4" />
-
-        <div className="mx-auto max-w-5xl px-4 py-16">
-          <ComparisonGroups />
-        </div>
-
-        <motion.div
-          animate={{ opacity: 1, y: 0 }}
-          className="mx-auto max-w-5xl px-4 pb-24"
-          initial={{ opacity: 0, y: 20 }}
-          transition={{ delay: 0.5, duration: 0.5 }}
-        >
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-border/60 bg-card px-8 py-12 text-center">
-            <h2 className="font-bold font-display text-2xl text-foreground tracking-tight md:text-3xl">
-              The verdict is simple
-            </h2>
-            <p className="max-w-md font-body text-muted-foreground text-sm">
-              Echo is free, open-source, and runs 100% on your device. No
-              account. No cloud. No tracking. No subscription. Just fast,
-              accurate, private speech-to-text.
-            </p>
-            <ButtonLink
-              className="mt-2"
-              render={<Link hash="download" to="/" />}
-              size="lg"
-              tone="primary"
-              variant="solid"
-            >
-              Download Echo — it's free
-            </ButtonLink>
-            <p className="font-body text-muted-foreground text-xs">
-              MIT License ·{" "}
-              <a
-                className="hover:underline"
-                href="https://github.com/damien-schneider/Echo"
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                View on GitHub
-              </a>
-            </p>
-          </div>
-        </motion.div>
-      </main>
-      <EchoFooter />
-    </div>
+      <DownloadCta
+        className="mt-24 lg:mt-32"
+        text="Echo is free, open source and runs on your computer. No account, no cloud, no tracking, no subscription."
+        title="The verdict is simple"
+      />
+    </PageShell>
   );
 }

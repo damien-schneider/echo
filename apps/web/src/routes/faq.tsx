@@ -1,243 +1,185 @@
-import {
-  Accordion,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from "@ctrl-ui/react/ui/accordion";
-import { Button } from "@ctrl-ui/react/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
-import { Search, SearchSlash } from "lucide-react";
-import { motion } from "motion/react";
 import { useState } from "react";
-import EchoFooter from "@/components/landing/footer";
-import { H1, P } from "@/components/ui/typography";
-import { cn } from "@/lib/utils";
+import { PageShell } from "@/components/site/page-shell";
+import { DisclosureItem, DisclosureList } from "@/components/ui/disclosure";
+import { DotIcon } from "@/components/ui/dot-icon";
+import { LumenButton } from "@/components/ui/lumen-button";
+import {
+  type FaqEntry,
+  type FaqFilter,
+  faqCategories,
+  faqEntries,
+  faqPageSchema,
+  filterFaqEntries,
+} from "@/data/faq";
+import { cn } from "@/lib/cn";
+import { githubIssuesUrl } from "@/lib/site-links";
+
+const description =
+  "Answers about Echo: privacy, the computers it runs on, models and disk space, shortcuts and troubleshooting.";
+
 export const Route = createFileRoute("/faq")({
   component: FaqPage,
   head: () => ({
     meta: [
-      { title: "FAQ — Echo Speech-to-Text" },
-      {
-        content:
-          "Answers to common questions about Echo: privacy, supported languages, system requirements, keyboard shortcuts, and troubleshooting.",
-        name: "description",
-      },
-      { content: "FAQ — Echo Speech-to-Text", property: "og:title" },
-      {
-        content:
-          "Answers to common questions about Echo: privacy, supported languages, system requirements, keyboard shortcuts, and troubleshooting.",
-        property: "og:description",
-      },
+      { title: "FAQ — Echo" },
+      { content: description, name: "description" },
+      { content: "FAQ — Echo", property: "og:title" },
+      { content: description, property: "og:description" },
+    ],
+    scripts: [
+      { children: faqPageSchema(faqEntries), type: "application/ld+json" },
     ],
   }),
 });
-function FaqPage() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeCategory, setActiveCategory] = useState("all");
-  const categories = [
-    { id: "all", label: "All" },
-    { id: "general", label: "General" },
-    { id: "technical", label: "Technical" },
-    { id: "privacy", label: "Privacy & Security" },
-    { id: "troubleshooting", label: "Troubleshooting" },
-  ];
-  const faqs = [
-    {
-      category: "general",
-      content:
-        "Echo is a private, offline, and fast speech-to-text application powered by OpenAI's Whisper model. It runs entirely on your device, ensuring your data remains private.",
-      id: "gen-1",
-      title: "What is Echo?",
-    },
-    {
-      category: "general",
-      content:
-        "You can download the latest version of Echo from our website or GitHub releases page. We support macOS, Windows, and Linux.",
-      id: "gen-2",
-      title: "How do I install Echo?",
-    },
-    {
-      category: "technical",
-      content:
-        "Echo requires a modern 64-bit processor. For optimal performance, we recommend a device with a dedicated GPU or Apple Silicon (M1/M2/M3).",
-      id: "tech-1",
-      title: "What are the system requirements?",
-    },
-    {
-      category: "technical",
-      content:
-        "Echo supports three multilingual Whisper profiles: Small, Medium, and Large. Choose Small for lower memory use and faster transcription, Medium for the recommended balance, or Large for the highest accuracy.",
-      id: "tech-2",
-      title: "Which Whisper models are supported?",
-    },
-    {
-      category: "technical",
-      content:
-        "Yes, Echo works globally across your system. You can use it to dictate text into any application that accepts text input.",
-      id: "tech-3",
-      title: "Can I use Echo with other applications?",
-    },
-    {
-      category: "privacy",
-      content:
-        "No, Echo processes audio in real-time and does not store your audio recordings permanently. Temporary buffers are used for processing and are cleared immediately after transcription.",
-      id: "priv-1",
-      title: "Does Echo store my audio recordings?",
-    },
-    {
-      category: "privacy",
-      content:
-        "No, Echo operates entirely offline. No data is sent to OpenAI or any other third-party servers.",
-      id: "priv-2",
-      title: "Is my data sent to any third-party servers?",
-    },
-    {
-      category: "troubleshooting",
-      content:
-        "Please ensure that you have selected the correct microphone in the settings and that Echo has permission to access your microphone.",
-      id: "trouble-1",
-      title: "Echo is not transcribing my voice.",
-    },
-    {
-      category: "troubleshooting",
-      content:
-        "Transcription speed depends on your hardware and selected model. Try switching to Small for faster performance and lower memory use.",
-      id: "trouble-2",
-      title: "Transcription is slow.",
-    },
-  ];
-  const filtered = faqs.filter((faq) => {
-    const matchesCategory =
-      activeCategory === "all" || faq.category === activeCategory;
-    const matchesSearch =
-      faq.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      faq.content.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+
+const filterOptions = [{ id: "all", label: "All" }, ...faqCategories] as const;
+
+function CategoryFilter({
+  active,
+  onChange,
+}: {
+  active: FaqFilter["category"];
+  onChange: (category: FaqFilter["category"]) => void;
+}) {
   return (
-    <div className="flex min-h-screen flex-col bg-background pt-24 font-sans text-foreground">
-      <div className="flex-1">
-        <div className="mx-auto min-h-[calc(100vh-(--spacing(24)))] w-full max-w-3xl md:border-x">
-          <div className="px-4 py-16 lg:px-6">
-            <motion.div
-              animate={{ opacity: 1, y: 0 }}
-              initial={{ opacity: 0, y: 20 }}
-              transition={{ duration: 0.5 }}
-            >
-              <H1 className="mb-4">Frequently Asked Questions</H1>
-              <P className="mb-8 max-w-2xl text-muted-foreground">
-                Find answers to common questions about Echo. Can't find what
-                you're looking for? Check our GitHub repository.
-              </P>
-            </motion.div>
-
-            <motion.div
-              animate={{ opacity: 1, y: 0 }}
-              className="relative max-w-sm"
-              initial={{ opacity: 0, y: 20 }}
-              transition={{ delay: 0.1, duration: 0.5 }}
-            >
-              <input
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pr-10 text-sm ring-offset-background file:border-0 file:bg-transparent file:font-medium file:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search FAQs..."
-                value={searchTerm}
-              />
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground">
-                <Search className="h-4 w-4" />
-              </div>
-            </motion.div>
-          </div>
-
-          <div className="h-px w-full bg-border" />
-
-          <div className="sticky top-0 z-10 flex flex-wrap gap-1 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/60 md:gap-3">
-            {categories.map((cat) => (
-              <button
-                className="flex flex-col"
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                type="button"
-              >
-                <span
-                  className={cn(
-                    "p-2 font-medium text-sm transition-colors hover:text-primary md:p-3 md:text-base",
-                    activeCategory === cat.id
-                      ? "text-primary"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  {cat.label}
-                </span>
-                {activeCategory === cat.id && (
-                  <motion.span
-                    className="h-0.5 w-full rounded-full bg-primary"
-                    layoutId="activeCategory"
-                  />
-                )}
-              </button>
-            ))}
-          </div>
-
-          <Accordion
-            className="space-y-2 px-4 py-12 lg:px-6"
-            defaultValue={["gen-1"]}
-          >
-            {filtered.map((faq, index) => (
-              <motion.div
-                animate={{ opacity: 1, y: 0 }}
-                initial={{ opacity: 0, y: 20 }}
-                key={faq.id}
-                transition={{ delay: index * 0.05, duration: 0.3 }}
-              >
-                <AccordionItem
-                  className="rounded-md border bg-card/20 shadow outline-none last:border-b has-focus-visible:border-ring data-[state=open]:bg-card"
-                  value={faq.id}
-                >
-                  <AccordionTrigger className="px-4 hover:no-underline focus-visible:ring-0">
-                    {faq.title}
-                  </AccordionTrigger>
-                  <AccordionPanel className="px-4 pt-2 pb-4 text-muted-foreground">
-                    {faq.content}
-                  </AccordionPanel>
-                </AccordionItem>
-              </motion.div>
-            ))}
-          </Accordion>
-
-          {filtered.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="mb-4 rounded-full bg-muted p-4">
-                <Search className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <h3 className="font-semibold text-lg">
-                No FAQs found matching your search.
-              </h3>
-              <div className="mt-4">
-                <Button onClick={() => setSearchTerm("")} variant="surface">
-                  <SearchSlash className="mr-2 h-4 w-4" />
-                  Clear search
-                </Button>
-              </div>
-            </div>
+    <fieldset className="flex w-fit max-w-full flex-wrap gap-1 rounded-[22px] bg-bg-deep p-1 shadow-well">
+      <legend className="sr-only">Category</legend>
+      {filterOptions.map((option) => (
+        <button
+          aria-pressed={active === option.id}
+          className={cn(
+            "h-9 cursor-pointer rounded-[18px] px-4 font-medium text-[14px] text-fg-2 transition-colors hover:text-fg-1",
+            active === option.id &&
+              "bg-linear-to-b from-thumb-hi to-thumb text-fg-1 shadow-thumb"
           )}
+          key={option.id}
+          onClick={() => onChange(option.id)}
+          type="button"
+        >
+          {option.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
 
-          <div className="flex items-center border-t px-4 py-6 lg:px-6">
-            <p className="text-muted-foreground">
-              Can't find what you're looking for?{" "}
-              <a
-                className="text-primary hover:underline"
-                href="https://github.com/damien-schneider/Echo/issues"
-                rel="noreferrer"
-                target="_blank"
-              >
-                Open an issue on GitHub
-              </a>
-            </p>
-          </div>
-        </div>
-      </div>
-      <EchoFooter />
+function SearchField({
+  onChange,
+  value,
+}: {
+  onChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <label className="flex h-11 w-full max-w-[360px] items-center gap-2.5 rounded-full bg-bg-deep px-4 text-fg-3 shadow-well focus-within:outline-2 focus-within:outline-fg-1 focus-within:outline-offset-3">
+      <DotIcon className="size-4 shrink-0" glyph="search" />
+      <span className="sr-only">Search questions</span>
+      <input
+        className="h-full w-full bg-transparent text-[15px] text-fg-1 outline-none placeholder:text-fg-3"
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Search questions"
+        type="search"
+        value={value}
+      />
+    </label>
+  );
+}
+
+function EmptyState({ onClear }: { onClear: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-4 rounded-[32px] bg-surface px-7 py-10 shadow-card">
+      <p className="font-medium text-[16px] text-fg-1">
+        No questions match your search.
+      </p>
+      <LumenButton onClick={onClear} tone="raised">
+        <DotIcon className="size-[15px]" glyph="close" />
+        Clear search
+      </LumenButton>
     </div>
+  );
+}
+
+function FaqResults({
+  onClear,
+  results,
+}: {
+  onClear: () => void;
+  results: readonly FaqEntry[];
+}) {
+  if (results.length === 0) {
+    return <EmptyState onClear={onClear} />;
+  }
+  return (
+    <DisclosureList defaultOpen={["what-is-echo"]}>
+      {results.map((entry) => (
+        <DisclosureItem
+          answer={entry.answer}
+          key={entry.id}
+          question={entry.question}
+          value={entry.id}
+        />
+      ))}
+    </DisclosureList>
+  );
+}
+
+function FaqPage() {
+  const [filter, setFilter] = useState<FaqFilter>({
+    category: "all",
+    query: "",
+  });
+  const results = filterFaqEntries(faqEntries, filter);
+  return (
+    <PageShell
+      lead={
+        <p>
+          Can’t find what you’re looking for?{" "}
+          <a
+            className="font-medium text-fg-1 underline decoration-edge-strong underline-offset-4 hover:decoration-fg-1"
+            href={githubIssuesUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Ask on GitHub
+          </a>
+          .
+        </p>
+      }
+      meta="FAQ"
+      muted="Answers about Echo"
+      title="Questions"
+    >
+      <div className="mt-14 flex max-w-[960px] flex-col gap-8 lg:mt-20">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <SearchField
+            onChange={(query) => setFilter({ ...filter, query })}
+            value={filter.query}
+          />
+          <CategoryFilter
+            active={filter.category}
+            onChange={(category) => setFilter({ ...filter, category })}
+          />
+        </div>
+        <p aria-live="polite" className="sr-only">
+          {results.length} questions shown
+        </p>
+        <FaqResults
+          onClear={() => setFilter({ ...filter, query: "" })}
+          results={results}
+        />
+        <p className="text-[15px] text-fg-2">
+          Still have a question?{" "}
+          <a
+            className="font-medium text-fg-1 underline decoration-edge-strong underline-offset-4 hover:decoration-fg-1"
+            href={githubIssuesUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Open an issue on GitHub
+          </a>
+        </p>
+      </div>
+    </PageShell>
   );
 }

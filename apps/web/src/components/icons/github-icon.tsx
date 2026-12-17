@@ -1,14 +1,12 @@
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
-export default function GithubIcon({
-  className,
-  ...props
-}: ComponentProps<"svg">) {
+export function GithubIcon({ className, ...props }: ComponentProps<"svg">) {
   return (
     <svg
       aria-hidden="true"
       className={cn("size-6", className)}
+      data-slot="icon"
       fill="currentColor"
       viewBox="0 0 24 24"
       xmlns="http://www.w3.org/2000/svg"

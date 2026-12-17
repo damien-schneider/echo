@@ -1,91 +1,66 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import {
+  parseRelease,
+  parseStars,
+  type ReleaseInfo,
+} from "@/lib/github-release";
 
-interface GitHubReleaseAsset {
-  browser_download_url: string;
-  name: string;
-}
-
-function isReleaseAssetList(value: unknown): value is GitHubReleaseAsset[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (asset) =>
-        typeof asset === "object" &&
-        asset !== null &&
-        typeof asset.name === "string" &&
-        typeof asset.browser_download_url === "string"
-    )
-  );
-}
+const repoApiUrl = "https://api.github.com/repos/damien-schneider/Echo";
 
 interface GithubData {
-  downloadLinks: {
-    macSilicon: string;
-    macIntel: string;
-    windows: string;
-    linuxAppImage: string;
-    linuxDeb: string;
-  };
+  release: ReleaseInfo | null;
   stars: number | null;
-  version: string | null;
+  status: "loading" | "ready" | "error";
 }
 
+const loadingData: GithubData = {
+  release: null,
+  stars: null,
+  status: "loading",
+};
+
+let snapshot = loadingData;
+let requested = false;
+const listeners = new Set<() => void>();
+
+async function fetchJson(url: string): Promise<unknown> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`GitHub responded ${response.status}`);
+  }
+  return response.json();
+}
+
+async function loadGithubData() {
+  const [repo, release] = await Promise.allSettled([
+    fetchJson(repoApiUrl),
+    fetchJson(`${repoApiUrl}/releases/latest`),
+  ]);
+  const parsedRelease =
+    release.status === "fulfilled" ? parseRelease(release.value) : null;
+  snapshot = {
+    release: parsedRelease,
+    stars: repo.status === "fulfilled" ? parseStars(repo.value) : null,
+    status: parsedRelease ? "ready" : "error",
+  };
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (!requested) {
+    requested = true;
+    loadGithubData();
+  }
+  return () => listeners.delete(listener);
+}
+
+const getSnapshot = () => snapshot;
+const getServerSnapshot = () => loadingData;
+
+// One shared request for every component that shows stars or release links.
 export function useGithubData() {
-  const [data, setData] = useState<GithubData>({
-    downloadLinks: {
-      linuxAppImage: "",
-      linuxDeb: "",
-      macIntel: "",
-      macSilicon: "",
-      windows: "",
-    },
-    stars: null,
-    version: null,
-  });
-
-  useEffect(() => {
-    fetch("https://api.github.com/repos/damien-schneider/Echo")
-      .then((res) => res.json())
-      .then((repoData) => {
-        if (repoData.stargazers_count !== undefined) {
-          setData((prev) => ({ ...prev, stars: repoData.stargazers_count }));
-        }
-      })
-      .catch((err) => console.error("Failed to fetch repo data", err));
-
-    fetch("https://api.github.com/repos/damien-schneider/Echo/releases/latest")
-      .then((res) => res.json())
-      .then((releaseData) => {
-        const assets: unknown = releaseData.assets;
-        if (!isReleaseAssetList(assets)) {
-          return;
-        }
-        const links = {
-          linuxAppImage:
-            assets.find((a) => a.name.endsWith(".AppImage"))
-              ?.browser_download_url || "",
-          linuxDeb:
-            assets.find((a) => a.name.endsWith(".deb"))?.browser_download_url ||
-            "",
-          macIntel:
-            assets.find((a) => a.name.endsWith("_x64.dmg"))
-              ?.browser_download_url || "",
-          macSilicon:
-            assets.find((a) => a.name.endsWith("_aarch64.dmg"))
-              ?.browser_download_url || "",
-          windows:
-            assets.find((a) => a.name.endsWith("_x64_en-US.msi"))
-              ?.browser_download_url || "",
-        };
-
-        setData((prev) => ({
-          ...prev,
-          downloadLinks: links,
-          version: releaseData.tag_name,
-        }));
-      })
-      .catch((err) => console.error("Failed to fetch latest release", err));
-  }, []);
-
-  return data;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import EchoFooter from "@/components/landing/footer";
-import { H1, P } from "@/components/ui/typography";
+import { PageShell, Prose } from "@/components/site/page-shell";
+import { P } from "@/components/ui/typography";
 
 export const Route = createFileRoute("/license")({
   component: LicensePage,
@@ -19,13 +19,8 @@ export const Route = createFileRoute("/license")({
 
 function LicensePage() {
   return (
-    <div className="min-h-screen bg-background pt-24 font-sans text-foreground">
-      <div className="container mx-auto max-w-3xl px-4 pb-20">
-        <H1>MIT License</H1>
-        <P className="text-muted-foreground">
-          Copyright (c) 2025 Damien Schneider
-        </P>
-
+    <PageShell meta="Copyright (c) 2025 Damien Schneider" title="MIT License">
+      <Prose>
         <P>
           Permission is hereby granted, free of charge, to any person obtaining
           a copy of this software and associated documentation files (the
@@ -41,7 +36,7 @@ function LicensePage() {
           included in all copies or substantial portions of the Software.
         </P>
 
-        <P className="text-sm uppercase">
+        <P className="font-mono text-[12.5px] uppercase leading-[1.7]">
           THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
           EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
           MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
@@ -50,8 +45,7 @@ function LicensePage() {
           TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
           SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         </P>
-      </div>
-      <EchoFooter />
-    </div>
+      </Prose>
+    </PageShell>
   );
 }
