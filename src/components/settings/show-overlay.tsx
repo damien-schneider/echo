@@ -1,5 +1,4 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { StackIcon } from "@phosphor-icons/react";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -14,7 +13,6 @@ export const ShowOverlay = () => {
   return (
     <SettingRow
       description="Drag the overlay to any screen edge."
-      icon={<StackIcon className="h-4 w-4" />}
       title="Overlay"
     >
       <Switch

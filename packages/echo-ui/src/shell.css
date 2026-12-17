@@ -1,0 +1,69 @@
+/* Window shell knobs: island notch tabs and the sub-page rail. Load after skin.css. */
+
+/* Island tabs in the title-bar notch: lit pill on the island's black. */
+[data-skin="echo"]
+:where(
+  .notch-tabs,
+  .notch-tabs
+    [data-control-family="tabs"]:is(
+      [data-slot="list"],
+      [data-slot="tab"],
+      [data-slot="indicator"]
+    )
+) {
+  --cui-tabs-list-padding: 0px;
+  --cui-tabs-list-background: transparent;
+  --cui-tabs-list-shadow: none;
+  --cui-tabs-trigger-height: 30px;
+  --cui-tabs-trigger-padding-inline: 9px;
+  --cui-tabs-trigger-padding-inline-start: 9px;
+  --cui-tabs-trigger-padding-inline-end: 9px;
+  --cui-tabs-indicator-background: var(--e-lit-low);
+  --cui-tabs-indicator-background-image: var(--e-lit-fill);
+  --cui-tabs-indicator-shadow:
+    inset 0 -2px 3px var(--e-inset-1), 0 1px 1px var(--e-shadow-3),
+    0 0 14px var(--e-glow-2);
+  --cui-tabs-foreground: var(--e-fg-1);
+  --cui-tabs-hover-foreground: var(--e-fg-1);
+  --cui-tabs-active-foreground: var(--e-on-lit);
+  --cui-tabs-font-size: 13px;
+  --cui-tabs-font-weight: 600;
+}
+
+[data-skin="echo"]
+  :where(
+    .notch-tabs
+      [data-control-family="tabs"][data-slot="tab"][aria-selected="true"]:has(
+        > span
+      )
+  ) {
+  --cui-tabs-trigger-padding-inline-start: 12px;
+  --cui-tabs-trigger-padding-inline-end: 14px;
+  gap: 7px;
+}
+
+[data-skin="echo"]
+  :where(.notch-tabs [data-control-family="tabs"][data-slot="tab"]) {
+  flex-grow: 0;
+}
+
+/* Rail Items: 32px ghost rows, label 13/500, active row 600 on fill-1 */
+[data-skin="echo"] :where(.rail-items [data-control-family="button"]) {
+  --cui-button-height: 32px;
+  --cui-button-padding-inline: 8px;
+  --cui-button-gap: 10px;
+  --cui-button-font-size: 13px;
+  --cui-button-font-weight: 500;
+  --cui-button-foreground: var(--e-fg-2);
+  --cui-button-hover-background: var(--e-fill-1);
+  --cui-button-hover-foreground: var(--e-fg-1);
+  --cui-button-active-background: transparent;
+  --cui-button-active-hover-background: var(--e-fill-1);
+  --cui-button-active-foreground: var(--e-fg-1);
+  --cui-button-press-scale: 1;
+}
+
+[data-skin="echo"]
+  :where(.rail-items [data-control-family="button"][data-active]) {
+  --cui-button-font-weight: 600;
+}

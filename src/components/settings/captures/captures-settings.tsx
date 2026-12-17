@@ -20,7 +20,6 @@ const DoubleShiftToggle = () => {
   return (
     <SettingRow
       description="Select text in any app, then tap Shift twice to save it here."
-      icon={<ListChecksIcon className="h-4 w-4" />}
       title="Save selection with double Shift"
     >
       <Switch
@@ -87,11 +86,11 @@ const CapturesList = () => {
 };
 export const CapturesSettings = () => (
   <div className="space-y-5">
-    <SettingsSection defaultOpen={true} title="Capture">
+    <SettingsSection title="Capture">
       <DoubleShiftToggle />
     </SettingsSection>
 
-    <SettingsSection defaultOpen={true} title="Saved">
+    <SettingsSection title="Saved">
       <CapturesList />
     </SettingsSection>
   </div>

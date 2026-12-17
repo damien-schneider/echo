@@ -1,5 +1,4 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { SparkleIcon } from "@phosphor-icons/react";
 import { DictionaryEditor } from "@/components/settings/cleanup/dictionary-editor";
 import { SettingRow } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
@@ -16,7 +15,6 @@ const CleanupEnabledToggle = () => {
   return (
     <SettingRow
       description="Replace misheard words with the spellings in your dictionary."
-      icon={<SparkleIcon className="h-4 w-4" />}
       title="Clean up transcriptions"
     >
       <Switch
@@ -29,11 +27,11 @@ const CleanupEnabledToggle = () => {
 };
 export const CleanupSettings = () => (
   <div className="space-y-5">
-    <SettingsSection defaultOpen={true} title="On-device cleanup">
+    <SettingsSection title="On-device cleanup">
       <CleanupEnabledToggle />
     </SettingsSection>
 
-    <SettingsSection defaultOpen={true} title="Dictionary">
+    <SettingsSection title="Dictionary">
       <DictionaryEditor />
     </SettingsSection>
   </div>

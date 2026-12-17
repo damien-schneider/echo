@@ -49,7 +49,6 @@ export const LanguageSelector = () => {
   return (
     <SettingRow
       description="Choose a language for better accuracy, or let Echo detect it."
-      icon={<GlobeIcon className="h-4 w-4" />}
       title="Language"
     >
       <div className="flex items-center space-x-1">

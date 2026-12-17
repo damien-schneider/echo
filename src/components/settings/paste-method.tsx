@@ -5,7 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import { ClipboardIcon, InfoIcon } from "@phosphor-icons/react";
+import { InfoIcon } from "@phosphor-icons/react";
 import { invoke } from "@tauri-apps/api/core";
 import { type as getOsType } from "@tauri-apps/plugin-os";
 import { useEffect, useState } from "react";
@@ -63,11 +63,7 @@ export const PasteMethodSetting = () => {
     ? "Wayland requires manual paste. Press Ctrl+V after recording."
     : "Choose how transcriptions are inserted.";
   return (
-    <SettingRow
-      description={description}
-      icon={<ClipboardIcon className="h-4 w-4" />}
-      title="Paste method"
-    >
+    <SettingRow description={description} title="Paste method">
       <div className="flex items-center gap-2">
         <Select<PasteMethod>
           disabled={isWayland || isPasteMethodUpdating}

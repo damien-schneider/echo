@@ -38,7 +38,7 @@ const onStatusChanged = async (status: MeetingStatus) => {
       action: {
         label: "Open meeting",
         onClick: () => {
-          emit("open-settings-section", "meeting");
+          emit("open-settings-section", "meetings/past");
         },
       },
     });

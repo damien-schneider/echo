@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./palette.css": "./src/palette.css",
     "./skin": "./src/skin.tsx",
+    "./shell.css": "./src/shell.css",
     "./skin.css": "./src/skin.css"
   },
   "dependencies": {

@@ -11,27 +11,18 @@ interface SettingRowProps {
   children: ReactNode;
   description?: string;
   disabled?: boolean;
-  icon?: ReactNode;
   layout?: "horizontal" | "stacked";
   title: string;
 }
 
+/** Label + description on the left, control on the right (or below when stacked). */
 export function SettingRow({
   title,
   description,
   children,
   layout = "horizontal",
   disabled = false,
-  icon,
 }: SettingRowProps) {
-  const label = (
-    <FieldLabel className="flex items-center gap-2">
-      {icon && (
-        <span className="flex shrink-0 text-muted-foreground">{icon}</span>
-      )}
-      {title}
-    </FieldLabel>
-  );
   return (
     <Field
       disabled={disabled}
@@ -39,11 +30,11 @@ export function SettingRow({
     >
       {description ? (
         <FieldContent>
-          {label}
+          <FieldLabel>{title}</FieldLabel>
           <FieldDescription>{description}</FieldDescription>
         </FieldContent>
       ) : (
-        label
+        <FieldLabel>{title}</FieldLabel>
       )}
       <div
         className={cn(

@@ -4,11 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import {
-  ArrowCounterClockwiseIcon,
-  KeyboardIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
 import { SettingRow } from "@/features/settings/setting-row";
 import type { ShortcutBinding } from "@/lib/types";
 
@@ -32,11 +28,7 @@ export const ShortcutBindingRow = ({
   setRef,
   showWaylandWarning,
 }: ShortcutBindingRowProps) => (
-  <SettingRow
-    description={binding.description}
-    icon={<KeyboardIcon className="h-4 w-4" />}
-    title={binding.name}
-  >
+  <SettingRow description={binding.description} title={binding.name}>
     <div className="flex items-center space-x-1">
       {isEditing ? (
         <Button

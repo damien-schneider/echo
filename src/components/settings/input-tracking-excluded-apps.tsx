@@ -13,12 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
-import {
-  CircleNotchIcon,
-  PlusIcon,
-  ProhibitIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CircleNotchIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { SettingRow } from "@/features/settings/setting-row";
@@ -87,7 +82,6 @@ export const InputTrackingExcludedApps = () => {
     <>
       <SettingRow
         description="Select applications where input tracking should be disabled (e.g., code editors, password managers)"
-        icon={<ProhibitIcon className="h-4 w-4" />}
         title="Excluded Applications"
       >
         <Popover onOpenChange={handleOpenChange} open={open}>

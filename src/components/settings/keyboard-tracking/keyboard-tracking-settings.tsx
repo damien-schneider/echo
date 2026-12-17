@@ -7,7 +7,7 @@ export const KeyboardTrackingSettings = () => {
   const inputTrackingEnabled = useSetting("input_tracking_enabled") ?? false;
   return (
     <div className="space-y-5">
-      <SettingsSection defaultOpen={true} title="Keyboard tracking">
+      <SettingsSection title="Keyboard tracking">
         <InputTrackingToggle />
         {inputTrackingEnabled && (
           <>

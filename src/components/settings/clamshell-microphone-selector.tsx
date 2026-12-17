@@ -16,7 +16,6 @@ import {
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
-  LaptopIcon,
 } from "@phosphor-icons/react";
 import { invoke } from "@tauri-apps/api/core";
 import type React from "react";
@@ -62,7 +61,6 @@ export const ClamshellMicrophoneSelector: React.FC = () => {
   return (
     <SettingRow
       description="Choose a fallback microphone to use when your laptop lid is closed"
-      icon={<LaptopIcon className="h-4 w-4" />}
       title="Clamshell Microphone"
     >
       <div className="flex items-center space-x-1">

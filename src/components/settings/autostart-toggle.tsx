@@ -1,5 +1,4 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { PlayCircleIcon } from "@phosphor-icons/react";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -11,10 +10,7 @@ export const AutostartToggle = () => {
   const updating = useIsSettingUpdating("autostart_enabled");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
-    <SettingRow
-      icon={<PlayCircleIcon className="h-4 w-4" />}
-      title="Launch at login"
-    >
+    <SettingRow title="Launch at login">
       <Switch
         checked={autostartEnabled}
         disabled={updating}

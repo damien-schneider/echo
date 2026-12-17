@@ -1,6 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Text } from "@ctrl-ui/react/ui/typography";
-import { CubeIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { PromptList } from "@/components/settings/prompts/prompt-list";
 import { UsedBy } from "@/components/settings/prompts/used-by";
@@ -28,7 +27,6 @@ const LocalModelSetup = ({ status }: { status: PolishStatus }) => {
     <SettingsSection title="Model">
       <SettingRow
         description="Chat and Polish prompts run on the selected model."
-        icon={<CubeIcon className="h-4 w-4" />}
         title={`${status.state === "repair" ? "Repair" : "Download"} ${status.model?.name ?? "the language model"}`}
       >
         <Button onClick={openModelsPage} size="sm" variant="surface">

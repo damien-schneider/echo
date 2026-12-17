@@ -47,7 +47,5 @@ test("a model downloaded from the notch prompt ends onboarding", async ({
   );
   await emitTauriEvent(page, "model-download-complete", "small");
 
-  await expect(
-    page.getByRole("button", { name: "Models", exact: true })
-  ).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Sections" })).toBeVisible();
 });

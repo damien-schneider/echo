@@ -70,7 +70,7 @@ pub fn show_main_window(app: &AppHandle) {
 
 pub fn show_settings(app: &AppHandle) {
     show_main_window(app);
-    if let Err(error) = app.emit_to(MAIN_WINDOW_LABEL, "open-settings-section", "app") {
+    if let Err(error) = app.emit_to(MAIN_WINDOW_LABEL, "open-settings-section", "general") {
         warn!("Failed to open the settings page: {error}");
     }
 }

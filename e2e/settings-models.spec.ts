@@ -1,4 +1,5 @@
 import { emitTauriEvent, invokedCommandPayloads, test } from "@e2e/fixtures";
+import { openSettingsPage } from "@e2e/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
 const POLISH_MODEL_ID = "polish-qwen3-4b-instruct-2507";
@@ -267,7 +268,7 @@ test.beforeEach(async ({ page }) => {
 
 const openModels = async (page: Page, query = "polish=ready") => {
   await page.goto(`/?accessibility=granted&${query}`);
-  await page.getByRole("button", { name: "Models", exact: true }).click();
+  await openSettingsPage(page, "General", "Storage");
 };
 
 test("every model states the disk space and memory it takes", async ({
@@ -458,14 +459,14 @@ test("switching away from Qwen pauses voice commands without changing the prefer
   page,
 }) => {
   await openModels(page, "polish=ready&installedCandidate");
-  const models = page.getByRole("button", { name: "Models", exact: true });
-  const prompts = page.getByRole("button", { name: "Prompts", exact: true });
+  const models = () => openSettingsPage(page, "General", "Storage");
+  const prompts = () => openSettingsPage(page, "Selection", "Keys");
   const commands = page.getByRole("switch", { name: "Voice commands" });
 
-  await prompts.click();
+  await prompts();
   await expect(commands).toBeEnabled();
   await expect(commands).toBeChecked();
-  await models.click();
+  await models();
   await page
     .getByRole("article", { name: "Gemma 4 E2B" })
     .getByRole("button", { name: "Use", exact: true })
@@ -473,7 +474,7 @@ test("switching away from Qwen pauses voice commands without changing the prefer
   await page.evaluate(() =>
     window.__ECHO_TEST_STATE__.respond("test:finish-polish-selection")
   );
-  await prompts.click();
+  await prompts();
   await expect(commands).toHaveCount(0);
   await expect(
     page.getByText("Select Qwen3 4B in Models to use voice commands.")
@@ -483,7 +484,7 @@ test("switching away from Qwen pauses voice commands without changing the prefer
     .poll(() => invokedCommandPayloads(page, "plugin:event|emit"))
     .toContainEqual(expect.stringContaining('"open-settings-section"'));
 
-  await models.click();
+  await models();
   await page
     .getByRole("article", { name: "Qwen3 4B" })
     .getByRole("button", { name: "Use", exact: true })
@@ -491,7 +492,7 @@ test("switching away from Qwen pauses voice commands without changing the prefer
   await page.evaluate(() =>
     window.__ECHO_TEST_STATE__.respond("test:finish-polish-selection")
   );
-  await prompts.click();
+  await prompts();
   await expect(commands).toBeEnabled();
   await expect(commands).toBeChecked();
   expect(
@@ -527,9 +528,9 @@ test("restores the pending candidate without fabricating download progress", asy
 }) => {
   await openModels(page, "polish=ready&pendingCandidate");
   const candidate = page.getByRole("article", { name: "Gemma 4 E2B" });
-  await page.getByRole("button", { name: "General", exact: true }).click();
+  await openSettingsPage(page, "General", "Startup");
   await expect(candidate).toHaveCount(0);
-  await page.getByRole("button", { name: "Models", exact: true }).click();
+  await openSettingsPage(page, "General", "Storage");
   await expect(
     candidate.getByRole("button", { name: "Downloading" })
   ).toBeDisabled();

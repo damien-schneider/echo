@@ -1,4 +1,3 @@
-import { KeyboardIcon } from "@phosphor-icons/react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { type } from "@tauri-apps/plugin-os";
@@ -220,11 +219,7 @@ export const EchoShortcut: React.FC = () => {
   };
   if (isLoading) {
     return (
-      <SettingRow
-        description="Start and stop recording."
-        icon={<KeyboardIcon className="h-4 w-4" />}
-        title="Shortcuts"
-      >
+      <SettingRow description="Start and stop recording." title="Shortcuts">
         <div className="text-caption text-muted-foreground">
           Loading shortcuts…
         </div>
@@ -233,11 +228,7 @@ export const EchoShortcut: React.FC = () => {
   }
   if (Object.keys(bindings).length === 0) {
     return (
-      <SettingRow
-        description="Start and stop recording."
-        icon={<KeyboardIcon className="h-4 w-4" />}
-        title="Shortcuts"
-      >
+      <SettingRow description="Start and stop recording." title="Shortcuts">
         <div className="text-caption text-muted-foreground">
           No shortcuts configured
         </div>

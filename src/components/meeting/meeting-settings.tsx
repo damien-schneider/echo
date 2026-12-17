@@ -1,6 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { CubeIcon, MonitorIcon, SparkleIcon } from "@phosphor-icons/react";
 import { MicrophoneSelector } from "@/components/settings/microphone-selector";
 import {
   OPEN_MODELS_LABEL,
@@ -26,7 +25,6 @@ const RecordingSettings = () => {
       <MicrophoneSelector />
       <SettingRow
         description="Capture system/output audio in addition to your microphone"
-        icon={<MonitorIcon className="h-4 w-4" />}
         title="Capture system audio"
       >
         <Switch
@@ -49,7 +47,6 @@ const SummarySettings = () => {
     <SettingsSection title="Summary">
       <SettingRow
         description="Summarize each meeting on this computer when it ends"
-        icon={<SparkleIcon className="h-4 w-4" />}
         title="Auto-generate summary"
       >
         <Switch
@@ -68,7 +65,6 @@ const MeetingModelsLink = () => (
   <SettingsSection title="Models">
     <SettingRow
       description="Voxtral Realtime and speaker detection are downloaded and deleted in Models"
-      icon={<CubeIcon className="h-4 w-4" />}
       title="Meeting models"
     >
       <Button onClick={openModelsPage} size="sm" variant="surface">

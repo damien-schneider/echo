@@ -6,10 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import {
-  ArrowCounterClockwiseIcon,
-  SpeakerHifiIcon,
-} from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -40,11 +37,7 @@ export const OutputDeviceSelector = ({
     await resetSetting("selected_output_device");
   };
   return (
-    <SettingRow
-      disabled={disabled}
-      icon={<SpeakerHifiIcon className="h-4 w-4" />}
-      title="Output device"
-    >
+    <SettingRow disabled={disabled} title="Output device">
       <div className="flex items-center gap-1">
         <Select
           disabled={

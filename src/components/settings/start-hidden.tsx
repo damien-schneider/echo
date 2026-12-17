@@ -1,5 +1,4 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { EyeSlashIcon } from "@phosphor-icons/react";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -13,7 +12,6 @@ export const StartHidden = () => {
   return (
     <SettingRow
       description="Keep the window closed when Echo starts."
-      icon={<EyeSlashIcon className="h-4 w-4" />}
       title="Start hidden"
     >
       <Switch

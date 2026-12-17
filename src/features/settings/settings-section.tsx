@@ -1,17 +1,13 @@
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@ctrl-ui/react/ui/collapsible";
 import { FieldGroup } from "@ctrl-ui/react/ui/field";
-import { Text } from "@ctrl-ui/react/ui/typography";
-import { CaretRightIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
+import { cn } from "@/lib/utils";
 
 interface SettingsSectionProps {
-  children: ReactNode;
+  /** Control on the right of the heading, e.g. the switch that turns the whole section on. */
+  action?: ReactNode;
+  /** Setting rows; omit for a heading-only section followed by custom content. */
+  children?: ReactNode;
   className?: string;
-  defaultOpen?: boolean;
   description?: string;
   title: string;
 }
@@ -19,28 +15,32 @@ interface SettingsSectionProps {
 export function SettingsSection({
   title,
   description,
+  action,
   children,
-  defaultOpen = true,
   className,
 }: SettingsSectionProps) {
+  const headingId = useId();
   return (
-    <Collapsible className={className} defaultOpen={defaultOpen}>
-      <h2 className="pt-3 pb-1.5">
-        <CollapsibleTrigger className="min-h-10 justify-between gap-3">
-          <span className="flex flex-col">
-            <Text weight="semibold">{title}</Text>
-            {description && (
-              <Text size="caption" tone="muted">
-                {description}
-              </Text>
-            )}
-          </span>
-          <CaretRightIcon aria-hidden="true" />
-        </CollapsibleTrigger>
-      </h2>
-      <CollapsibleContent>
-        <FieldGroup variant="card">{children}</FieldGroup>
-      </CollapsibleContent>
-    </Collapsible>
+    <section
+      aria-labelledby={headingId}
+      className={cn("flex flex-col gap-3", className)}
+    >
+      <div className="flex items-center gap-3 px-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 className="type-section-title text-e-fg-1" id={headingId}>
+            {title}
+          </h2>
+          {description ? (
+            <p className="type-section-desc text-e-fg-3">{description}</p>
+          ) : null}
+        </div>
+        {action}
+      </div>
+      {children ? (
+        <div className="py-1 [--muted-foreground:var(--e-fg-3)]">
+          <FieldGroup variant="card">{children}</FieldGroup>
+        </div>
+      ) : null}
+    </section>
   );
 }

@@ -2,7 +2,6 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { ButtonGroup } from "@ctrl-ui/react/ui/button-group";
 import { Input } from "@ctrl-ui/react/ui/input";
 import {
-  BookOpenTextIcon,
   DownloadSimpleIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -170,7 +169,6 @@ export const DictionaryEditor = () => {
     <>
       <SettingRow
         description="Add the correct spelling of a name or term and the ways it gets misheard. While cleanup is on, each variant is replaced with the correct spelling."
-        icon={<BookOpenTextIcon className="h-4 w-4" />}
         layout="stacked"
         title="Custom Dictionary"
       >

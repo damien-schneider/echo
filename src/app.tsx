@@ -1,21 +1,16 @@
-import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import "@/app.css";
-import { AccessibilityPermissions } from "@/components/accessibility-permissions";
 import { ErrorDialog } from "@/components/error-dialog";
-import { MicrophonePermissions } from "@/components/microphone-permissions";
 import Onboarding from "@/components/onboarding/onboarding";
-import {
-  SECTIONS_CONFIG,
-  SidebarLayout,
-  type SidebarSection,
-} from "@/components/sidemenu";
 import { TranscriptionResultDialog } from "@/components/transcription-result-dialog";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { GlassWindow } from "@/components/ui/glass-window";
 import { Spinner } from "@/components/ui/spinner";
+import { useNavigationEvents } from "@/features/navigation/use-navigation-events";
+import { AppShell } from "@/features/shell/app-shell";
 import { useShortcutFailureToasts } from "@/features/shortcuts/use-shortcut-failure-toasts";
 import { useFileTranscriptionListener } from "@/hooks/use-file-transcription-listener";
 import { useMeetingListener } from "@/hooks/use-meeting-listener";
@@ -27,20 +22,10 @@ import {
 import { listenCancellable } from "@/lib/tauri-listener";
 import { useSetting, useSettingsStore } from "@/stores/settings-store";
 
-const isSidebarSection = (value: unknown): value is SidebarSection =>
-  typeof value === "string" && Object.hasOwn(SECTIONS_CONFIG, value);
-
 const READY_SIGNAL_RETRY_MS = 500;
-
-const renderSettingsContent = (section: SidebarSection) => {
-  const ActiveComponent =
-    SECTIONS_CONFIG[section]?.component ?? SECTIONS_CONFIG.app.component;
-  return <ActiveComponent />;
-};
 
 function App() {
   const [showOnboarding, setShowOnboarding] = useState<boolean | null>(null);
-  const [currentSection, setCurrentSection] = useState<SidebarSection>("app");
   const isLoading = useSettingsStore((s) => s.isLoading);
   const debugMode = useSetting("debug_mode");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
@@ -51,22 +36,11 @@ function App() {
 
   useFileTranscriptionListener();
   useMeetingListener();
+  useNavigationEvents();
   useShortcutFailureToasts();
 
   useEffect(
     () => listenCancellable(() => subscribeModelState(setModelState)),
-    []
-  );
-
-  useEffect(
-    () =>
-      listenCancellable(() =>
-        listen<unknown>("open-settings-section", (event) => {
-          if (isSidebarSection(event.payload)) {
-            setCurrentSection(event.payload);
-          }
-        })
-      ),
     []
   );
 
@@ -173,22 +147,13 @@ function App() {
         <Onboarding onModelReady={handleModelReady} />
       ) : (
         <>
-          <SidebarLayout
-            activeSection={currentSection}
-            onSectionChange={setCurrentSection}
-          >
-            <div className="space-y-4">
-              <AccessibilityPermissions />
-              <MicrophonePermissions />
-              {renderSettingsContent(currentSection)}
-            </div>
-          </SidebarLayout>
+          <AppShell />
           <TranscriptionResultDialog />
           {isDragging && (
-            <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-background/40 backdrop-blur-sm">
-              <div className="flex flex-col items-center gap-3">
-                <UploadSimpleIcon className="h-12 w-12 text-muted-foreground" />
-                <p className="font-medium text-muted-foreground text-sm">
+            <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-e-bg-deep/60 backdrop-blur-sm">
+              <div className="flex flex-col items-center gap-3 text-e-fg-2">
+                <DotIcon name="waveform" size={40} />
+                <p className="type-row-label">
                   Drop audio or video to transcribe
                 </p>
               </div>

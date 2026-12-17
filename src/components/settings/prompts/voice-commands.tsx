@@ -4,7 +4,6 @@ import {
   AppWindowIcon,
   FileTextIcon,
   MusicNotesIcon,
-  SpeakerHighIcon,
 } from "@phosphor-icons/react";
 import {
   OPEN_MODELS_LABEL,
@@ -81,7 +80,6 @@ const SpeakRepliesToggle = ({
     <SettingRow
       description="Say what a command did out loud."
       disabled={!commandsEnabled}
-      icon={<SpeakerHighIcon className="h-4 w-4" />}
       title="Speak replies"
     >
       <Switch

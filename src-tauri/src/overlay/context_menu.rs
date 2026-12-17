@@ -105,7 +105,7 @@ fn open_meeting_page(app_handle: &AppHandle) {
     if let Err(error) = app_handle.emit_to(
         crate::startup::MAIN_WINDOW_LABEL,
         "open-settings-section",
-        "meeting",
+        "meetings/live",
     ) {
         warn!("[Overlay] Failed to open the meeting page: {error}");
     }

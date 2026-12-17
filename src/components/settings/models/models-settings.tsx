@@ -10,7 +10,7 @@ import { SettingsSection } from "@/features/settings/settings-section";
 import type { TranscriptionModelSize } from "@/lib/types";
 import { useModelStore } from "@/stores/model-store";
 
-const PolishModelsSettings = () => {
+export const PolishModelsSettings = () => {
   const { status } = usePolishModel();
   const { action, actionError, catalog, catalogError, retry, run, transfers } =
     usePolishCatalog();

@@ -1,4 +1,5 @@
 import { invokedCommandPayloads, test } from "@e2e/fixtures";
+import { openSettingsPage } from "@e2e/settings-navigation";
 import { expectSkinContrast } from "@e2e/skin-contrast";
 import { expect } from "@playwright/test";
 
@@ -46,9 +47,7 @@ test("settings controls have labels and save keyboard changes", async ({
   page,
 }) => {
   await page.goto("/?accessibility=granted");
-  await expect(
-    page.getByRole("switch", { name: "Recording sounds", exact: true })
-  ).toBeChecked();
+  await openSettingsPage(page, "General", "Startup");
   const startHidden = page.getByRole("switch", {
     name: "Start hidden",
     exact: true,
@@ -61,6 +60,10 @@ test("settings controls have labels and save keyboard changes", async ({
     await invokedCommandPayloads(page, "change_start_hidden_setting")
   ).toContain('{"enabled":true}');
 
+  await openSettingsPage(page, "General", "Sounds");
+  await expect(
+    page.getByRole("switch", { name: "Recording sounds", exact: true })
+  ).toBeChecked();
   const volume = page.getByRole("slider", { name: "Volume", exact: true });
   await volume.focus();
   await page.keyboard.press("Home");
@@ -72,6 +75,7 @@ test("settings controls have labels and save keyboard changes", async ({
 
 test("failed setting saves roll back the switch", async ({ page }) => {
   await page.goto("/?accessibility=granted&reject=change_start_hidden_setting");
+  await openSettingsPage(page, "General", "Startup");
   const startHidden = page.getByRole("switch", {
     name: "Start hidden",
     exact: true,
@@ -152,13 +156,13 @@ test("Echo settings remain readable in light and dark modes", async ({
 }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?accessibility=granted");
-  await expect(
-    page.getByRole("switch", { name: "Start hidden", exact: true })
-  ).toBeVisible();
+  await openSettingsPage(page, "General", "Startup");
+  const appearance = page.getByRole("tablist", { name: "Appearance" });
   for (const mode of ["Light", "Dark"]) {
-    await page.getByRole("button", { name: "Theme", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: mode, exact: true }).click();
-    await expect(page.getByRole("menu")).not.toBeVisible();
+    await appearance.getByRole("tab", { name: mode, exact: true }).click();
+    await expect(page.locator("html")).toHaveClass(
+      new RegExp(`\\b${mode.toLowerCase()}\\b`)
+    );
     await expectSkinContrast(page);
     await page.screenshot({
       path: testInfo.outputPath(`settings-${mode.toLowerCase()}.png`),
@@ -171,14 +175,15 @@ test("Echo settings remain readable in light and dark modes", async ({
   }
 });
 
-test("settings fit a narrow app window with reduced motion", async ({
+test("settings fit Echo's minimum window with reduced motion", async ({
   page,
 }, testInfo) => {
-  await page.setViewportSize({ width: 640, height: 900 });
+  // Matches minWidth/minHeight of the main window in tauri.conf.json.
+  await page.setViewportSize({ width: 750, height: 600 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?accessibility=granted");
   await expect(
-    page.getByRole("switch", { name: "Start hidden", exact: true })
+    page.getByRole("switch", { name: "Push to talk", exact: true })
   ).toBeVisible();
   expect(
     await page.evaluate(() =>
@@ -187,19 +192,19 @@ test("settings fit a narrow app window with reduced motion", async ({
         .trim()
     )
   ).toBe("0ms");
-  for (const width of [640, 320]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(
-      await page
-        .locator('[data-control-ui="scroll-area"][data-slot="viewport"]')
-        .evaluateAll((viewports) =>
-          viewports.every(
-            (viewport) => viewport.scrollWidth <= viewport.clientWidth
-          )
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth
+    )
+  ).toBe(true);
+  expect(
+    await page
+      .locator('[data-control-ui="scroll-area"][data-slot="viewport"]')
+      .evaluateAll((viewports) =>
+        viewports.every(
+          (viewport) => viewport.scrollWidth <= viewport.clientWidth
         )
-    ).toBe(true);
-    await page.screenshot({
-      path: testInfo.outputPath(`settings-${width}.png`),
-    });
-  }
+      )
+  ).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("settings-750.png") });
 });

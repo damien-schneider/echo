@@ -1,5 +1,4 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { BellIcon } from "@phosphor-icons/react";
 import type React from "react";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
@@ -14,7 +13,6 @@ export const AudioFeedback: React.FC = () => {
   return (
     <SettingRow
       description="Play a sound when recording starts and stops."
-      icon={<BellIcon className="h-4 w-4" />}
       title="Recording sounds"
     >
       <Switch

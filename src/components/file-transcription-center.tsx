@@ -5,7 +5,6 @@ import {
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
 import {
-  BellIcon,
   ChatTextIcon,
   CheckCircleIcon,
   CircleNotchIcon,
@@ -16,6 +15,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
+import { DotIcon } from "@/components/ui/dot-icon";
 import { TranscriptionProgress } from "@/features/file-transcription/transcription-progress";
 import { cn } from "@/lib/utils";
 import { useFileTranscriptionStore } from "@/stores/file-transcription-store";
@@ -76,23 +76,23 @@ export function FileTranscriptionCenter() {
             aria-label="File transcriptions"
             className="relative"
             iconOnly
-            size="md"
+            size="sm"
             variant="ghost"
           />
         }
       >
-        <BellIcon className="h-4 w-4" />
+        <DotIcon name="waveform" size={15} />
         {processingCount > 0 && (
-          <span className="absolute -top-1 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-blue-500 text-[10px] text-white">
+          <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-e-lit font-semibold text-[10px] text-e-on-lit">
             {processingCount}
           </span>
         )}
       </PopoverTrigger>
       <PopoverContent
-        align="start"
+        align="end"
         className="file-transcriptions-popover w-96"
         padding="none"
-        side="top"
+        side="bottom"
       >
         <div className="flex items-center justify-between border-foreground/10 border-b p-(--file-transcriptions-inset)">
           <h3 className="font-semibold text-sm">File transcriptions</h3>
@@ -107,7 +107,7 @@ export function FileTranscriptionCenter() {
         <div className="max-h-[400px] overflow-y-auto">
           {!hasItems && (
             <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
-              <BellIcon className="h-8 w-8 text-muted-foreground/50" />
+              <DotIcon className="text-e-fg-3" name="waveform" size={32} />
               <p className="text-muted-foreground text-sm">
                 No file transcriptions yet
               </p>
