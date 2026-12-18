@@ -1,65 +1,117 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
+import { useState } from "react";
 import {
-  BAR_GAP,
-  resampleLevels,
+  barLevels,
+  WAVEFORM_SIZES,
+  type WaveformSize,
   waveformLayout,
 } from "@/features/playback/waveform/waveform-layout";
 import { useElementWidth } from "@/hooks/use-element-width";
 
-const WAVEFORM_SIZES = {
-  row: { bars: 72, height: 30 },
-  strip: { bars: 72, height: 24 },
-} as const;
-
-type WaveformSize = keyof typeof WAVEFORM_SIZES;
-
-const PLAYHEAD_ROOM = 6;
-
-// Bars grow to their height once the peaks are read; the played colour follows the playhead.
-const BAR_MOTION =
-  "[transition:height_var(--e-dur-3)_var(--e-ease-out),y_var(--e-dur-3)_var(--e-ease-out),fill_var(--e-dur-1)_var(--e-ease-out)]";
+// A row's bars leave room above and below for its playhead.
+const HEAD_ROOM = 6;
 
 interface WaveformProps {
   className?: string;
-  /** Peaks 0–1 at any resolution; while unknown or unreadable, a row of dots in the same footprint. */
+  /** Slice loudness at any resolution; undefined while it is read (a row of dots), null when unreadable (flat). */
   levels: readonly number[] | null | undefined;
-  playhead?: boolean;
-  /** 0–1: bars before this point are lit. */
+  /** 0–1: bars before this point are lit; 1 is the resting look, all lit. */
   progress: number;
   size: WaveformSize;
 }
 
-interface BarsOptions {
-  at: number;
-  barWidth: number;
-  count: number;
-  levels: WaveformProps["levels"];
-  room: number;
+interface Bar {
+  height: number;
+  id: string;
+  lit: boolean;
+  x: number;
 }
 
-// Unknown levels resample to zeros, which draw as round dots.
-const placeBars = ({ at, barWidth, count, levels, room }: BarsOptions) =>
-  resampleLevels(levels ?? [], count).map((level, slot) => ({
-    height: Math.max(barWidth, level * room),
-    id: `bar-${slot}`,
-    lit: (slot + 0.5) / count < at,
-    x: slot * (barWidth + BAR_GAP),
-  }));
-
-export function Waveform({
+const Bars = ({
+  bars,
   className,
-  levels,
-  playhead = false,
-  progress,
   size,
-}: WaveformProps) {
+}: {
+  bars: readonly Bar[];
+  className?: string;
+  size: WaveformSize;
+}) => {
+  const { bar: width, height } = WAVEFORM_SIZES[size];
+  return (
+    <g className={className}>
+      {bars.map((bar) => (
+        <rect
+          className={cn(
+            "transition-[fill] duration-(--e-dur-1) ease-(--e-ease-out)",
+            bar.lit ? "fill-e-lit" : "fill-e-fill-3"
+          )}
+          height={bar.height}
+          key={bar.id}
+          rx={width / 2}
+          width={width}
+          x={bar.x}
+          y={(height - bar.height) / 2}
+        />
+      ))}
+    </g>
+  );
+};
+
+const Playhead = ({ x, height }: { height: number; x: number }) => (
+  <rect
+    className="fill-e-lit drop-shadow-[0_0_4px_var(--e-glow-3)]"
+    height={height}
+    rx={1}
+    width={2}
+    x={Math.round(x) - 1}
+  />
+);
+
+interface PlaceOptions {
+  /** Px of the playhead. */
+  at: number;
+  levels: readonly number[];
+  size: WaveformSize;
+  width: number;
+}
+
+// Dots sit where the bars will, so the peaks land without moving anything.
+const placeBars = ({ at, levels, size, width }: PlaceOptions) => {
+  const { bar, head, height } = WAVEFORM_SIZES[size];
+  const { count, offset, pitch } = waveformLayout(width, size);
+  const room = head ? height - HEAD_ROOM : height;
+  const heights = barLevels(levels, count).map((level) =>
+    Math.max(bar, level * room)
+  );
+  const xs = heights.map((_, slot) => offset + slot * pitch);
+  return {
+    bars: xs.map((x, slot) => ({
+      height: heights[slot] ?? bar,
+      id: `bar-${slot}`,
+      lit: x + bar / 2 < at,
+      x,
+    })),
+    dots: xs.map((x, slot) => ({
+      height: bar,
+      id: `dot-${slot}`,
+      lit: false,
+      x,
+    })),
+  };
+};
+
+/** Recording loudness as rounded bars at the design's fixed pitch; silence draws as dots. */
+export function Waveform({ className, levels, progress, size }: WaveformProps) {
   const { measure, width } = useElementWidth<SVGSVGElement>();
-  const { bars, height } = WAVEFORM_SIZES[size];
-  const { barWidth, count } = waveformLayout(width, bars);
-  const room = playhead ? height - PLAYHEAD_ROOM : height;
-  const at = Math.min(1, Math.max(0, progress));
-  const shown =
-    width > 0 ? placeBars({ at, barWidth, count, levels, room }) : [];
+  const ready = levels !== undefined;
+  // Peaks that arrive after the first paint fade in over the dots; ones already read just show.
+  const [fadesIn, setFadesIn] = useState(!ready);
+  if (!(ready || fadesIn)) {
+    setFadesIn(true);
+  }
+  const { head, height } = WAVEFORM_SIZES[size];
+  const at = Math.min(1, Math.max(0, progress)) * width;
+  const { bars, dots } = placeBars({ at, levels: levels ?? [], size, width });
   return (
     <svg
       aria-hidden="true"
@@ -67,26 +119,20 @@ export function Waveform({
       height={height}
       ref={measure}
     >
-      {shown.map((bar) => (
-        <rect
-          className={cn(BAR_MOTION, bar.lit ? "fill-e-lit" : "fill-e-fill-3")}
-          height={bar.height}
-          key={bar.id}
-          rx={barWidth / 2}
-          width={barWidth}
-          x={bar.x}
-          y={(height - bar.height) / 2}
+      {ready && !fadesIn ? null : (
+        <Bars
+          bars={dots}
+          className={cn(
+            "transition-opacity duration-0",
+            ready && "opacity-0 delay-(--e-dur-2)"
+          )}
+          size={size}
         />
-      ))}
-      {playhead && width > 0 ? (
-        <rect
-          className="fill-e-lit drop-shadow-[0_0_4px_var(--e-glow-3)]"
-          height={height}
-          rx={1}
-          width={2}
-          x={Math.round(at * width) - 1}
-        />
+      )}
+      {ready ? (
+        <Bars bars={bars} className={cn(fadesIn && "e-fade-in")} size={size} />
       ) : null}
+      {head && width > 0 ? <Playhead height={height} x={at} /> : null}
     </svg>
   );
 }

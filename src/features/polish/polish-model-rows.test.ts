@@ -73,7 +73,9 @@ describe("one language model row", () => {
     });
     expect(state.progress).toEqual({ percentage: 30 });
     expect(state.transferSpec).toBe("0.7 / 2.5 GB");
-    expect(state.status).toEqual({ message: "Downloading…", tone: "muted" });
+    // The head says it downloads, so the option keeps its description.
+    expect(state.status).toBeUndefined();
+    expect(state.isDownloading).toBe(true);
   });
 
   test("a download asked for shows a line before the first progress", () => {

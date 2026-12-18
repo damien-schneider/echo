@@ -2,17 +2,31 @@ import { describe, expect, it } from "bun:test";
 import { waveformPeaks } from "@/lib/utils/waveform-peaks";
 
 describe("waveform peaks", () => {
-  it("takes the loudest sample of each slice, scaled to the loudest bar", () => {
-    const samples = new Float32Array([0.1, -0.2, 0.4, 0.1, 0, -0.8, 0.2, 0.2]);
+  it("reads each slice's loudness as its RMS, not its loudest sample", () => {
+    const samples = new Float32Array([0.6, -0.8, 0.1, 0.1, 0, 0, 0.5, -0.5]);
 
-    expect(waveformPeaks(samples, 4)).toEqual([0.25, 0.5, 1, 0.25]);
+    const peaks = waveformPeaks(samples, 4);
+
+    expect(peaks[0]).toBeCloseTo(Math.sqrt((0.36 + 0.64) / 2));
+    expect(peaks[1]).toBeCloseTo(0.1);
+    expect(peaks[2]).toBe(0);
+    expect(peaks[3]).toBeCloseTo(0.5);
   });
 
-  it("gives as many bars as asked even for a very short clip", () => {
+  it("weighs a click less than a sustained sound of the same peak", () => {
+    const click = new Float32Array([1, 0, 0, 0]);
+    const vowel = new Float32Array([1, -1, 1, -1]);
+
+    expect(waveformPeaks(click, 1)[0]).toBeLessThan(
+      waveformPeaks(vowel, 1)[0] ?? 0
+    );
+  });
+
+  it("gives as many slices as asked even for a very short clip", () => {
     expect(waveformPeaks(new Float32Array([0.5, 1]), 4)).toHaveLength(4);
   });
 
-  it("leaves silence flat instead of dividing by zero", () => {
+  it("leaves silence at zero", () => {
     expect(waveformPeaks(new Float32Array(16), 4)).toEqual([0, 0, 0, 0]);
   });
 });

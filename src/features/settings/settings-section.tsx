@@ -1,6 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { FieldGroup } from "@ctrl-ui/react/ui/field";
 import { type ReactNode, useId } from "react";
+import { PULL_TRAILING_GHOST } from "@/features/settings/setting-row";
 
 interface SettingsSectionProps {
   /** Control on the right of the heading, e.g. the switch that turns the whole section on. */
@@ -28,7 +29,7 @@ export function SettingsSection({
       aria-labelledby={headingId}
       className={cn("flex flex-col gap-3", className)}
     >
-      <div className="flex items-center gap-3 px-6">
+      <div className={cn("flex items-center gap-3 px-6", PULL_TRAILING_GHOST)}>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <Heading className="type-section-title text-e-fg-1" id={headingId}>
             {title}

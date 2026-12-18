@@ -60,3 +60,32 @@ describe("liveLines", () => {
     ).toEqual([]);
   });
 });
+
+describe("live line keys", () => {
+  const heard = (committedText: string) => ({
+    committedText,
+    segmentStartMs: 725_000,
+    source: "mic" as const,
+    tentativeText: "",
+  });
+
+  it("keeps a line's key once it is final, so it stays in place", () => {
+    const [live] = liveLines({
+      interims: [heard("Let's ship it")],
+      segments: [],
+    });
+    const [done] = liveLines({
+      interims: [null],
+      segments: [final("mic", 725_000, "Let's ship it behind a flag")],
+    });
+    expect(done?.key).toBe(live?.key ?? "");
+  });
+
+  it("never gives two lines the same key", () => {
+    const lines = liveLines({
+      interims: [],
+      segments: [final("system", 1000, "one"), final("system", 1000, "two")],
+    });
+    expect(new Set(lines.map((line) => line.key)).size).toBe(2);
+  });
+});

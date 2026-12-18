@@ -33,12 +33,12 @@ const WordField = ({
   onAdd,
   onDraft,
 }: WordFieldProps) => (
-  // mx-1 keeps the focus and invalid rings inside the scroll area, which clips at the column edge.
-  <InputGroup className="mx-1 [--cui-field-height:46px] [--cui-field-padding-inline:4px] [--cui-field-radius:23px]">
+  // w-auto lets mx-1 keep rings and the Add button's spilled shadow inside the scroll area; a 5 px inset keeps it concentric.
+  <InputGroup className="mx-1 w-auto overflow-visible [--cui-field-height:46px] [--cui-field-padding-inline:5px] [--cui-field-radius:23px]">
     <Input
       aria-invalid={invalid ? true : undefined}
       aria-label="Add a word"
-      className="ml-[15px]"
+      className="ml-[14px]"
       disabled={disabled}
       onChange={(event) => onDraft(event.target.value)}
       onKeyDown={(event) => {

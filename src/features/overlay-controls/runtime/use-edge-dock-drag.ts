@@ -20,11 +20,22 @@ const invokeDrag = (command: string) => invoke(command).catch(() => undefined);
 
 export interface EdgeDockDrag {
   isDragging: boolean;
+  /// The island's body lifts it too; its buttons keep their clicks.
+  onBodyPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
   onGripKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  onGripPointerDown: (
-    event: ReactPointerEvent<HTMLButtonElement>
-  ) => Promise<void>;
+  onGripPointerDown: (event: ReactPointerEvent<HTMLElement>) => Promise<void>;
 }
+
+const pressesButton = (target: EventTarget) =>
+  target instanceof Element && target.closest("button") !== null;
+
+const fromBody =
+  (lift: (event: ReactPointerEvent<HTMLElement>) => Promise<void>) =>
+  (event: ReactPointerEvent<HTMLElement>) => {
+    if (!pressesButton(event.target)) {
+      lift(event);
+    }
+  };
 
 // the compositor swallows the mouse-up ending a native drag, so Rust reports the drop instead
 export const useEdgeDockDrag = (): EdgeDockDrag => {
@@ -73,9 +84,7 @@ export const useEdgeDockDrag = (): EdgeDockDrag => {
   }, []);
 
   // a fresh press proves the previous release never reached the webview
-  const onGripPointerDown = async (
-    event: ReactPointerEvent<HTMLButtonElement>
-  ) => {
+  const onGripPointerDown = async (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) {
       return;
     }
@@ -112,5 +121,10 @@ export const useEdgeDockDrag = (): EdgeDockDrag => {
     invoke(OVERLAY_DRAG_COMMAND.setDockEdge, { edge }).catch(() => undefined);
   };
 
-  return { isDragging, onGripKeyDown, onGripPointerDown };
+  return {
+    isDragging,
+    onBodyPointerDown: fromBody(onGripPointerDown),
+    onGripKeyDown,
+    onGripPointerDown,
+  };
 };

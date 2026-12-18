@@ -1,4 +1,8 @@
-import { DetailHead } from "@/features/meetings/detail/detail-head";
+import { useEffect } from "react";
+import {
+  DetailHead,
+  focusMeetingHead,
+} from "@/features/meetings/detail/detail-head";
 import { MeetingPlayer } from "@/features/meetings/detail/meeting-player";
 import { SummarySection } from "@/features/meetings/detail/summary-section";
 import { TranscriptSection } from "@/features/meetings/detail/transcript-section";
@@ -37,11 +41,9 @@ function MeetingDetailView({ meeting }: { meeting: Meeting }) {
   const playback = useSourcePlayback(sourceId);
   const playFrom = usePlaybackStore((state) => state.playFrom);
   useStopPlaybackOnUnmount();
+  useEffect(focusMeetingHead, []);
   return (
-    <article
-      aria-label={meeting.title}
-      className="flex starting:translate-y-1 flex-col gap-9 starting:opacity-0 transition-[opacity,translate] duration-(--e-dur-3) ease-(--e-ease-out)"
-    >
+    <article aria-label={meeting.title} className="flex flex-col gap-9">
       <DetailHead
         audioSrc={source?.src}
         meeting={meeting}

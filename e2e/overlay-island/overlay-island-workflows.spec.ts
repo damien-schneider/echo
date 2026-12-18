@@ -247,3 +247,32 @@ test("a held transcript steps aside on its own, sooner once it is copied", async
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   await expect(panel).toBeHidden({ timeout: 3500 });
 });
+
+test("a panel's actions end on the close glyph's column, as far in as its leading glyph", async ({
+  page,
+}) => {
+  await page.goto(`${NOTIFICATION_URL}?polish=ready`);
+  await waitForTauriListener(page, "overlay-notification-request");
+  await requestNotificationSurface(page, "transcript");
+  const panel = page.getByRole("dialog", {
+    name: "Dictated text Echo couldn’t place",
+  });
+  await expect(panel).toBeVisible();
+
+  const edges = await panel.evaluate((element) => {
+    const rightOf = (selector: string) =>
+      element.querySelector(selector)?.getBoundingClientRect().right ??
+      Number.NaN;
+    const bounds = element.getBoundingClientRect();
+    const lead = element.querySelector("svg")?.getBoundingClientRect();
+    return {
+      closeGlyph: rightOf(".echo-island-close svg"),
+      copy: rightOf('[data-variant="surface"]'),
+      leadInset: (lead?.left ?? Number.NaN) - bounds.left,
+      rightInset: bounds.right - rightOf('[data-variant="surface"]'),
+    };
+  });
+
+  expect(Math.abs(edges.copy - edges.closeGlyph)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(edges.rightInset - edges.leadInset)).toBeLessThanOrEqual(0.5);
+});

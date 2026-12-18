@@ -37,6 +37,13 @@ describe("download progress", () => {
     );
   });
 
+  it("pads the amount done to the total's width, so the spec keeps its width as it counts", () => {
+    expect(formatDownloadProgress(19, 190)).toBe("\u200719 / 190 MB");
+    expect(formatDownloadProgress(5, 574)).toBe("\u2007\u20075 / 574 MB");
+    expect(formatDownloadProgress(500, 12_400)).toBe("\u20071 / 12 GB");
+    expect(formatDownloadProgress(19, 190, "sentence")).toBe("19 of 190 MB");
+  });
+
   it("never shows more done than the total", () => {
     expect(formatDownloadProgress(600, 574)).toBe("574 / 574 MB");
   });

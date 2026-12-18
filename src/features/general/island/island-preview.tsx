@@ -50,8 +50,8 @@ const ALONG_HORIZONTAL = {
 // Beside the lit Dictate button (its centre is 65 px along the island), on the screen side.
 const TIP_CLASSES = {
   bottom: "bottom-[53px] left-[65px] -translate-x-1/2",
-  left: "top-[50px] left-[53px]",
-  right: "top-[50px] right-[53px]",
+  left: "top-[51px] left-[53px]",
+  right: "top-[51px] right-[53px]",
   top: "top-[53px] left-[65px] -translate-x-1/2",
 } as const satisfies Record<DockEdge, string>;
 
@@ -64,15 +64,20 @@ const WINDOW_CLASSES = {
 
 const MOVE = "duration-(--e-dur-3) ease-(--e-ease-out)";
 
+// The negative spread fades the blur out inside the 28 px the scroll viewport leaves beside the column.
+const SCREEN_CLASS =
+  "relative h-[305px] overflow-hidden rounded-[28px] bg-linear-to-b from-50% from-e-surface to-e-surface-top shadow-[inset_0_1px_0_var(--e-edge),0_34px_56px_-24px_var(--e-shadow-3)]";
+
 const DOC_LINES = [
   "Ship the island fix before lunch",
   "Move the review to Monday at 10",
 ];
 
+// The keys sit 5 px from the end, as from the top and bottom, so the text insets match too.
 const DictateTip = ({ edge }: { edge: DockEdge }) => (
   <div
     className={cn(
-      "absolute flex h-[31px] items-center gap-2 whitespace-nowrap rounded-full bg-(--e-raised-fill) pr-2 pl-3 shadow-[inset_0_1px_0_var(--e-edge),0_10px_24px_var(--e-shadow-1)]",
+      "absolute flex h-7 items-center gap-2 whitespace-nowrap rounded-full bg-(--e-raised-fill) pr-[5px] pl-2.5 shadow-[inset_0_1px_0_var(--e-edge),0_10px_24px_var(--e-shadow-1)]",
       TIP_CLASSES[edge]
     )}
   >
@@ -142,7 +147,7 @@ export function IslandPreview() {
       aria-label={
         isShown ? `Island docked on the ${edge} edge` : "Island hidden"
       }
-      className="relative h-[305px] overflow-hidden rounded-[28px] bg-linear-to-b from-50% from-e-surface to-e-surface-top shadow-[inset_0_1px_0_var(--e-edge),0_30px_60px_var(--e-shadow-3)]"
+      className={SCREEN_CLASS}
     >
       {EDGES.map((slot) => (
         <span

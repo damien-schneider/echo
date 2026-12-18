@@ -7,6 +7,7 @@ import {
 import { StorageModelRow } from "@/features/general/storage/storage-model-row";
 import { useStorageEntries } from "@/features/general/storage/use-storage-entries";
 import { CouldntLoad } from "@/features/load-states/couldnt-load";
+import { SkeletonBar } from "@/features/load-states/skeleton";
 import { InfoList } from "@/features/settings/setting-row";
 import { StatFigure } from "@/features/settings/stat-figure";
 import { thisDevice } from "@/lib/os";
@@ -20,10 +21,10 @@ const MeasuringRows = () => (
       <li className="flex items-center gap-3.5 px-1 py-2.5" key={id}>
         <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
           <span className="flex h-[20px] items-center">
-            <span className="h-2.5 w-28 rounded-full bg-e-fill-2 motion-safe:animate-pulse" />
+            <SkeletonBar className="h-2.5 w-28" />
           </span>
           <span className="flex h-[17.5px] items-center">
-            <span className="h-2 w-52 max-w-full rounded-full bg-e-fill-2 motion-safe:animate-pulse" />
+            <SkeletonBar className="h-2 w-52 max-w-full" />
           </span>
         </div>
         <span className="h-9 w-[206px] shrink-0" />

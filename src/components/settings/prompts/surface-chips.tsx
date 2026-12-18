@@ -1,5 +1,6 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
+import { SkeletonBar } from "@/features/load-states/skeleton";
 import {
   canLeaveSurface,
   PROMPT_SURFACE_IDS,
@@ -38,6 +39,15 @@ export const SurfaceDots = ({
         </li>
       ))
     )}
+  </ul>
+);
+
+/** SurfaceDots while prompts load: the same list and line, so it takes the same height. */
+export const SurfaceDotsSkeleton = () => (
+  <ul aria-hidden="true" className="flex flex-wrap gap-x-3.5 gap-y-1">
+    <li>
+      <SkeletonBar className="inline-block h-1.5 w-20 align-middle" />
+    </li>
   </ul>
 );
 

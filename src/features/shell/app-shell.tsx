@@ -1,6 +1,6 @@
-import { cn } from "@ctrl-ui/react/lib/cn";
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
 import { type ComponentType, useEffect, useRef } from "react";
+import { CrossFade } from "@/features/cross-fade/cross-fade";
 import { DictateTab } from "@/features/dictate/dictate-tab";
 import { GeneralTab } from "@/features/general/general-tab";
 import { HistoryTab } from "@/features/history/history-tab";
@@ -12,7 +12,6 @@ import { RailColumn } from "@/features/rail/rail-column";
 import { SelectionTab } from "@/features/selection/selection-tab";
 import { notchTabId, TAB_PANEL_ID } from "@/features/shell/notch-tabs";
 import { TitleBar } from "@/features/shell/title-bar";
-import { useHasChanged } from "@/hooks/use-has-changed";
 
 const TAB_PAGES: Record<TabId, ComponentType> = {
   dictate: DictateTab,
@@ -35,7 +34,10 @@ const useScrollTopOnNavigate = () => {
     () =>
       useNavigationStore.subscribe((state, previous) => {
         if (isNewPage(state, previous)) {
-          viewportRef.current?.scrollTo({ top: 0 });
+          // Next frame, after the swap: the outgoing page's exit copy is taken where it was read.
+          requestAnimationFrame(() =>
+            viewportRef.current?.scrollTo({ top: 0 })
+          );
         }
       }),
     []
@@ -46,7 +48,6 @@ const useScrollTopOnNavigate = () => {
 export function AppShell() {
   const tab = useNavigationStore((state) => state.tab);
   const ActiveTab = TAB_PAGES[tab];
-  const fades = useHasChanged(tab);
   const viewportRef = useScrollTopOnNavigate();
   return (
     <>
@@ -64,12 +65,12 @@ export function AppShell() {
             <PermissionBanners />
             <div
               aria-labelledby={notchTabId(tab)}
-              className={cn(fades && "e-fade-in")}
               id={TAB_PANEL_ID}
-              key={tab}
               role="tabpanel"
             >
-              <ActiveTab />
+              <CrossFade swapKey={tab}>
+                <ActiveTab />
+              </CrossFade>
             </div>
           </main>
         </ScrollArea>

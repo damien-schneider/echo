@@ -66,7 +66,9 @@
 
 /* Shared enter/exit motion. Only for content that answers a person's action: never on first paint. */
 @utility e-fade-in {
-  transition: opacity var(--e-dur-2) var(--e-ease-out);
+  transition-timing-function: var(--e-ease-out);
+  transition-duration: var(--e-dur-2);
+  transition-property: opacity;
 
   @starting-style {
     opacity: 0;
@@ -91,6 +93,12 @@
   transition-timing-function: var(--e-ease-in);
   transition-duration: var(--e-dur-2);
   transition-property: opacity, scale;
+}
+
+/* A swapped page's exit copy (CrossFade) is a still: its parts must not replay their own entrances. */
+[data-exit-copy] * {
+  transition: none;
+  animation: none;
 }
 
 /* One keyboard focus ring for custom focusables; scroll areas leave 4px around content so it is never clipped. */

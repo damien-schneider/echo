@@ -113,7 +113,7 @@ test("past meetings that fail to load say so and load again on Try again", async
   await openSettingsPage(page, "Meetings", "Past");
 
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Couldn’t load your meetings.");
+  await expect(alert).toContainText("Couldn’t load your meetings");
   await expect(alert).toContainText("database is locked");
   await page.evaluate(() => Reflect.set(window, "meetingsLocked", false));
   await alert.getByRole("button", { name: "Try again" }).click();

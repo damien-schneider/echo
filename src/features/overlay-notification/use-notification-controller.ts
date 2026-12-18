@@ -308,6 +308,7 @@ export const useNotificationController = () => {
     chatContext,
     chatGeneration,
     contentKey: overlayContentKey({
+      hasWords: presentation.activityContent.layout === "live",
       mode: renderMode ?? "recording",
       overlayState: events.state,
       polishState: polish.status.state,

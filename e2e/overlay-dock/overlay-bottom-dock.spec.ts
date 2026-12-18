@@ -69,9 +69,11 @@ test("hovered, a bottom dock hangs from its edge as one toolbar with settings in
 
   await pointNative(page, true);
   await expect(settings).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Move the island" })
-  ).toBeVisible();
+  // the design's Hover has no grip: the body lifts the island, the grip waits for the keyboard
+  await expect(page.getByRole("button", { name: "Move the island" })).toHaveCSS(
+    "opacity",
+    "0"
+  );
   const frame = await settledFrame(morph);
   expect(Math.round(620 - frame.y - frame.height)).toBe(0);
   expect([Math.round(frame.width), Math.round(frame.height)]).toEqual([
@@ -93,4 +95,56 @@ test("hovered, a bottom dock hangs from its edge as one toolbar with settings in
   await expect
     .poll(() => invokedCommands(page))
     .toContain("open_settings_from_overlay");
+});
+
+const SNAP_PREVIEW = "begin_recording_overlay_snap_preview";
+
+test("the hover toolbar lifts by its body while its buttons keep their clicks", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 620, width: 680 });
+  await page.goto(bottomDockUrl);
+  await waitForTauriListener(page, "overlay-pointer");
+  const settings = page
+    .getByRole("toolbar", { name: "Echo actions" })
+    .getByRole("button", { name: "Open Echo settings" });
+  await pointNative(page, true);
+  await expect(settings).toBeVisible();
+
+  await settings.click();
+  await expect
+    .poll(() => invokedCommands(page))
+    .toContain("open_settings_from_overlay");
+  expect(await invokedCommands(page)).not.toContain(SNAP_PREVIEW);
+
+  await page.goto(bottomDockUrl);
+  await waitForTauriListener(page, "overlay-pointer");
+  await pointNative(page, true);
+  await expect(settings).toBeVisible();
+  const frame = await settledFrame(
+    page.locator('[data-component="echo-island-morph"]')
+  );
+  // the trailing shoulder, clear of every button
+  const shoulder = {
+    x: frame.x + frame.width - 30,
+    y: frame.y + frame.height / 2,
+  };
+  expect(await islandPartAt(page, shoulder.x, shoulder.y)).toBe("island");
+  await page.mouse.move(shoulder.x, shoulder.y);
+  await page.mouse.down();
+  await expect.poll(() => invokedCommands(page)).toContain(SNAP_PREVIEW);
+  await page.mouse.up();
+});
+
+test("the hover toolbar's grip surfaces for the keyboard", async ({ page }) => {
+  await page.goto(bottomDockUrl);
+  await waitForTauriListener(page, "overlay-pointer");
+  await pointNative(page, true);
+  const grip = page.getByRole("button", { name: "Move the island" });
+  await expect(grip).toHaveAttribute("data-live", "true");
+  await expect(grip).toHaveCSS("opacity", "0");
+
+  await page.keyboard.press("Tab");
+  await expect(grip).toBeFocused();
+  await expect(grip).toHaveCSS("opacity", "1");
 });

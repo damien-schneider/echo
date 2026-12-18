@@ -4,6 +4,10 @@ import {
   useHistorySources,
   useHistorySourcesStore,
 } from "@/features/history/feed/history-sources-store";
+import {
+  type RecordingInfo,
+  useRecordingInfo,
+} from "@/features/playback/recordings";
 import { type Load, loaded } from "@/lib/async/load-state";
 
 const DICTATIONS: readonly SourceName[] = ["dictations"];
@@ -32,3 +36,32 @@ export const useLastDictation = () => {
 
 export const retryLastDictation = () =>
   useHistorySourcesStore.getState().retry(DICTATIONS);
+
+export type LastRecording =
+  | { detail?: string; status: "error" }
+  | { status: "missing" | "none" | "pending" }
+  | { duration: number; entryId: number; src: string; status: "ready" };
+
+/** What the strip plays: pending covers both the dictation and its recording being read. */
+export const lastRecordingOf = (
+  dictation: Load<HistoryEntry | null>,
+  info: RecordingInfo | undefined
+): LastRecording => {
+  if (dictation.status !== "ready") {
+    return dictation.status === "loading" ? { status: "pending" } : dictation;
+  }
+  if (dictation.data === null) {
+    return { status: "none" };
+  }
+  if (info === undefined || info.status === "missing") {
+    return { status: info === undefined ? "pending" : "missing" };
+  }
+  return { ...info, entryId: dictation.data.id };
+};
+
+export const useLastRecording = () => {
+  const dictation = useLastDictation();
+  const fileName =
+    dictation.status === "ready" ? (dictation.data?.file_name ?? null) : null;
+  return lastRecordingOf(dictation, useRecordingInfo(fileName));
+};

@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { loadWaveformPeaks } from "@/lib/utils/waveform-peaks";
 
 const CACHED_RECORDINGS = 32;
-// Read finer than any waveform draws; each one resamples to the bars that fit its width.
-const PEAK_RESOLUTION = 160;
+// Finer than the widest waveform draws; each one combines slices into the bars that fit its width.
+const PEAK_RESOLUTION = 320;
 const decoded = new Map<string, Promise<number[] | null>>();
 
 const peaksOf = (src: string) => {
@@ -20,7 +20,7 @@ const peaksOf = (src: string) => {
   return peaks;
 };
 
-/** Bar levels read from a recording, decoded once per recording; undefined while decoding, null when unreadable. */
+/** Slice loudness of a recording, decoded once per recording; undefined while decoding, null when unreadable. */
 export const useWaveformPeaks = (src: string | null) => {
   const [peaks, setPeaks] = useState<{
     levels: number[] | null;

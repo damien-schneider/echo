@@ -2,7 +2,7 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
 import { StatusPanel } from "@/features/settings/status-panel";
-import { couldntLoad, TRY_AGAIN } from "@/lib/copy";
+import { couldntLoad, couldntLoadTitle, TRY_AGAIN } from "@/lib/copy";
 
 interface CouldntLoadProps {
   /** Buttons after Try again, e.g. "Open recordings folder". */
@@ -43,7 +43,7 @@ export function CouldntLoad({
         description={description}
         detail={detail}
         role="alert"
-        title={couldntLoad(subject)}
+        title={couldntLoadTitle(subject)}
         visual={<DotIcon className="text-e-fg-1" name="warning" size={22} />}
       />
     );

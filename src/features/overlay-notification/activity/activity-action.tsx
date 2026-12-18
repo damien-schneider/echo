@@ -57,7 +57,6 @@ const FinishButton = (props: FinishButtonProps) => {
       data-face={face}
       data-lit={hasText}
       disabled={action.isPending}
-      iconOnly={face === "mark"}
       onClick={action.onAction}
       size="sm"
       title={action.title}

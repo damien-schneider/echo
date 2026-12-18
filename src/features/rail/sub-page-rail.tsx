@@ -6,7 +6,6 @@ import {
   type RailBadge,
   useNavigationStore,
 } from "@/features/navigation/navigation-store";
-import { StageTrack } from "@/features/rail/stage-track";
 
 interface RailItemProps {
   badge?: RailBadge;
@@ -81,11 +80,20 @@ const BEAD_OFFSETS = [
   "translate-y-[238px]",
 ] as const;
 
-const HereBead = ({ index }: { index: number }) => (
+interface HereBeadProps {
+  /** The current page's badge alerts (Live while recording): the bead turns rec red, not white over the red dot. */
+  alerts: boolean;
+  index: number;
+}
+
+const HereBead = ({ alerts, index }: HereBeadProps) => (
   <span
     aria-hidden="true"
     className={cn(
-      "pointer-events-none absolute top-[12.5px] left-[14.5px] z-10 size-[7px] rounded-full bg-e-lit shadow-[0_0_8px_var(--e-glow-3)] transition-[translate,opacity] duration-(--e-dur-3) ease-(--e-ease-out)",
+      "pointer-events-none absolute top-[12.5px] left-[14.5px] z-10 size-[7px] rounded-full transition-[translate,opacity,background-color,box-shadow] duration-[var(--e-dur-3),var(--e-dur-3),var(--e-dur-2),var(--e-dur-2)] ease-(--e-ease-out)",
+      alerts
+        ? "bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]"
+        : "bg-e-lit shadow-[0_0_8px_var(--e-glow-3)]",
       BEAD_OFFSETS[Math.max(0, index)],
       index < 0 && "opacity-0"
     )}
@@ -97,25 +105,19 @@ export function SubPageRail() {
   const activePage = useNavigationStore((state) => state.pages[state.tab]);
   const badges = useNavigationStore((state) => state.badges);
   const openDestination = useNavigationStore((state) => state.openDestination);
-  const { pages, showsStageTrack, label } = TABS[tab];
+  const { pages, label } = TABS[tab];
   const currentIndex = pages.findIndex((page) => page.id === activePage);
-  const alertIndex = pages.findIndex(
-    (page) => badges[`${tab}/${page.id}`]?.alert
-  );
   return (
     <nav
       aria-label={`${label} pages`}
       className="rail-items relative flex flex-col gap-0.5"
     >
-      {showsStageTrack ? (
-        <StageTrack
-          alert={alertIndex}
-          count={pages.length}
-          current={currentIndex}
-        />
-      ) : null}
       {/* keyed on the tab: a new tab's bead appears in place, it doesn't fly over from the last tab's row */}
-      <HereBead index={currentIndex} key={tab} />
+      <HereBead
+        alerts={badges[`${tab}/${activePage}`]?.alert === true}
+        index={currentIndex}
+        key={tab}
+      />
       {pages.map((page) => (
         <RailItem
           badge={badges[`${tab}/${page.id}`]}

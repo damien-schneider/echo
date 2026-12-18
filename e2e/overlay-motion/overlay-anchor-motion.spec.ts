@@ -31,24 +31,21 @@ const morphFillsResident = (page: Page) =>
     );
   });
 
-// grip and toolbar share one centred panel — uneven gutters mean the grip shoved the actions
+// a side dock centres grip and toolbar as one group; the hover toolbar centres its actions alone, as designed
 const residentGutterDrift = async (page: Page, isSide: boolean) => {
-  const resident = await requiredBox(
-    page.locator(".echo-island-resident-panel")
-  );
-  const grip = await requiredBox(
-    page.getByRole("button", { name: "Move the island" })
-  );
+  const panel = await requiredBox(page.locator(".echo-island-resident-panel"));
   const toolbar = await requiredBox(
     page.getByRole("toolbar", { name: "Echo actions" })
   );
   if (isSide) {
-    const trailing =
-      resident.y + resident.height - (toolbar.y + toolbar.height);
-    return Math.abs(grip.y - resident.y - trailing);
+    const grip = await requiredBox(
+      page.getByRole("button", { name: "Move the island" })
+    );
+    const trailing = panel.y + panel.height - (toolbar.y + toolbar.height);
+    return Math.abs(grip.y - panel.y - trailing);
   }
-  const trailing = resident.x + resident.width - (toolbar.x + toolbar.width);
-  return Math.abs(grip.x - resident.x - trailing);
+  const trailing = panel.x + panel.width - (toolbar.x + toolbar.width);
+  return Math.abs(toolbar.x - panel.x - trailing);
 };
 
 test("keeps resident actions on one fixed layout while the shell reveals them", async ({
@@ -282,6 +279,8 @@ test("keeps every dock edge fixed: each dock hangs from its own edge", async ({
     const grip = page.getByRole("button", { name: "Move the island" });
     await expect(grip).toHaveCount(1);
     await expect(grip).toHaveAttribute("data-live", "true");
+    // the hover toolbar is lifted by its body; its grip only shows for the keyboard
+    await expect(grip).toHaveCSS("opacity", isSide ? "1" : "0");
     expect(await residentGutterDrift(page, isSide)).toBeLessThanOrEqual(1);
     await expect(grip.locator("svg")).toHaveCSS(
       "rotate",

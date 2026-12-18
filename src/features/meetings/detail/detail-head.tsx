@@ -1,5 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@echo/ui/dot-icon";
+import { flushSync } from "react-dom";
 import { MetaLine } from "@/features/entry-list/meta-line";
 import { ExportMenu } from "@/features/meetings/detail/export-menu";
 import {
@@ -11,6 +12,7 @@ import {
   StatusNote,
   TranscribeButton,
 } from "@/features/meetings/past/entry-status";
+import { meetingEntryId } from "@/features/meetings/past/meeting-entry";
 import { useTranscribeMeeting } from "@/features/meetings/shared/use-transcribe-meeting";
 import type { Meeting } from "@/lib/types";
 import { clockTime, dayLabel } from "@/lib/utils/time-format";
@@ -65,15 +67,32 @@ function TranscribeAction({ meeting }: { meeting: Meeting }) {
   );
 }
 
+const MEETING_BACK_ID = "meeting-detail-back";
+
+/** Where the detail starts: scrolled into view and focused, as a page change would be. */
+export const focusMeetingHead = () => {
+  const back = document.getElementById(MEETING_BACK_ID);
+  back?.focus({ preventScroll: true });
+  back?.scrollIntoView({ block: "nearest" });
+};
+
+// The list renders in this same task, so the row the meeting was opened from can take focus back.
+const backToList = (meetingId: number) => {
+  flushSync(() => useMeetingStore.getState().unselectMeeting());
+  const row = document.getElementById(meetingEntryId(meetingId));
+  row?.focus({ preventScroll: true });
+  row?.scrollIntoView({ block: "nearest" });
+};
+
 export function DetailHead({ audioSrc, meeting, speakers }: DetailHeadProps) {
-  const unselectMeeting = useMeetingStore((state) => state.unselectMeeting);
   return (
     <div className="flex flex-col gap-3 px-6">
       <div className="flex flex-wrap items-center gap-3">
         <Button
           aria-label="Back to past meetings"
           iconOnly
-          onClick={unselectMeeting}
+          id={MEETING_BACK_ID}
+          onClick={() => backToList(meeting.id)}
           size="md"
           variant="ghost"
         >

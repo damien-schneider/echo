@@ -8,8 +8,8 @@
   isolation: isolate;
   transform-origin: center;
   transition:
-    background-color 160ms ease-out,
-    box-shadow 160ms ease-out;
+    background-color var(--e-dur-2) var(--e-ease-out),
+    box-shadow var(--e-dur-2) var(--e-ease-out);
   will-change: transform;
 }
 
@@ -97,21 +97,13 @@
   pointer-events: none;
 }
 
+/* gone before the shell starts folding back into the notch, so its edge never cuts through the words */
 .echo-island-morph[data-presence="exiting"] > .echo-island-morph-measure {
   opacity: 0;
   filter: blur(4px);
-  translate: 0 -6px;
   transition:
-    opacity 520ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
-    filter 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    translate 480ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .echo-island-morph[data-presence="exiting"] > .echo-island-morph-measure {
-    filter: none;
-    translate: none;
-  }
+    opacity var(--e-dur-1) var(--e-ease-in),
+    filter var(--e-dur-1) var(--e-ease-in);
 }
 
 .echo-island-morph::after {
@@ -125,7 +117,7 @@
   inset: 0;
   border-radius: inherit;
   box-shadow: none;
-  transition: opacity 140ms ease-out;
+  transition: opacity var(--e-dur-1) var(--e-ease-out);
 }
 
 .echo-island-morph[data-hanging="true"]::after,

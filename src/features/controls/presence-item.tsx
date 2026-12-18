@@ -12,22 +12,23 @@ interface PresenceItemProps {
   phase: PresencePhase;
 }
 
-// The animated track per layout: rows ease their height, inline items their width.
+// Exits ease out too: the fade ends before the closing clip reaches the content, and neighbours glide to rest.
 const MOTION = {
   inline: {
     clip: "min-w-0",
     entering: "starting:scale-92 starting:grid-cols-[0fr] starting:opacity-0",
-    leaving: "scale-92 grid-cols-[0fr] opacity-0 ease-(--e-ease-in)",
-    shown: "grid-cols-[1fr] ease-(--e-ease-out)",
+    leaving: "scale-92 grid-cols-[0fr] opacity-0",
+    shown: "grid-cols-[1fr]",
     track:
-      "grid transition-[grid-template-columns,opacity,scale] duration-(--e-dur-2)",
+      "transition-[grid-template-columns,opacity,scale] duration-(--e-dur-2) ease-(--e-ease-out)",
   },
   row: {
     clip: "min-h-0",
     entering: "starting:grid-rows-[0fr] starting:opacity-0",
-    leaving: "grid-rows-[0fr] opacity-0 ease-(--e-ease-in)",
-    shown: "grid-rows-[1fr] ease-(--e-ease-out)",
-    track: "grid transition-[grid-template-rows,opacity] duration-(--e-dur-2)",
+    leaving: "grid-rows-[0fr] opacity-0",
+    shown: "grid-rows-[1fr]",
+    track:
+      "[transition:grid-template-rows_var(--e-dur-3)_var(--e-ease-out),opacity_var(--e-dur-2)_var(--e-ease-out)]",
   },
 };
 
@@ -46,6 +47,7 @@ export function PresenceItem({
     <Element
       aria-label={label}
       className={cn(
+        "grid",
         motion.track,
         isLeaving ? motion.leaving : motion.shown,
         phase === "added" && motion.entering,

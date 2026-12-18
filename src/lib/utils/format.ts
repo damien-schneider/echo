@@ -26,6 +26,8 @@ const formatIn = (sizeMb: number, unit: SizeUnit) =>
     minimumFractionDigits: unit.fractionDigits,
   }).format(sizeMb / unit.divisor);
 
+const FIGURE_SPACE = "\u2007";
+
 const isKnownSize = (sizeMb: number | null | undefined): sizeMb is number =>
   typeof sizeMb === "number" && Number.isFinite(sizeMb) && sizeMb > 0;
 
@@ -50,6 +52,10 @@ export const formatDownloadProgress = (
   }
   const unit = unitFor(totalMb);
   const done = formatIn(Math.min(Math.max(doneMb, 0), totalMb), unit);
-  const separator = style === "spec" ? " / " : " of ";
-  return `${done}${separator}${formatIn(totalMb, unit)} ${unit.name}`;
+  const total = formatIn(totalMb, unit);
+  if (style === "sentence") {
+    return `${done} of ${total} ${unit.name}`;
+  }
+  // Figure spaces hold the total's width, so the spec doesn't shift as it counts up.
+  return `${done.padStart(total.length, FIGURE_SPACE)} / ${total} ${unit.name}`;
 };

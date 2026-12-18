@@ -15,6 +15,8 @@ const TRACK_END_INSET = 4;
 const MIN_TURN_PX = 4;
 // Axis labels this close to the playhead give way to its own time.
 const LABEL_CLEARANCE_PX = 34;
+// Half the widest label ("10 min", "12:40"): a centred label never runs past the track.
+const LABEL_HALF_WIDTH_PX = 19;
 
 const LANE_TONES = [
   "fill-e-lit [filter:drop-shadow(0_0_4px_var(--e-glow-3))]",
@@ -96,12 +98,29 @@ interface AxisProps {
   track: Track;
 }
 
+/** Minute marks that fit inside the track and clear the playhead, and where the playhead's time sits. */
+export const axisLabels = ({
+  at,
+  duration,
+  track,
+}: Pick<AxisProps, "at" | "duration" | "track">) => {
+  const right = track.end + TRACK_END_INSET;
+  return {
+    playheadX: Math.min(at, right - LABEL_HALF_WIDTH_PX),
+    ticks: timelineTicks(duration * 1000)
+      .map((minute) => ({ minute, x: minute * 60 * track.scale }))
+      .filter(
+        (tick) =>
+          Math.abs(tick.x - at) > LABEL_CLEARANCE_PX &&
+          tick.x + LABEL_HALF_WIDTH_PX <= right
+      ),
+  };
+};
+
 // Minute marks, then the playhead's own time, which the nearby marks make way for.
 function AxisLabels({ at, axisY, duration, track }: AxisProps) {
   const labelY = axisY + 22;
-  const ticks = timelineTicks(duration * 1000)
-    .map((minute) => ({ minute, x: minute * 60 * track.scale }))
-    .filter((tick) => Math.abs(tick.x - at) > LABEL_CLEARANCE_PX);
+  const { playheadX, ticks } = axisLabels({ at, duration, track });
   return (
     <>
       {ticks.map((tick) => (
@@ -118,7 +137,7 @@ function AxisLabels({ at, axisY, duration, track }: AxisProps) {
       <text
         className="type-key fill-e-fg-1 tabular-nums"
         textAnchor="middle"
-        x={at}
+        x={playheadX}
         y={labelY}
       >
         {formatClock(track.scale > 0 ? at / track.scale : 0)}

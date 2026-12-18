@@ -8,6 +8,10 @@ import {
 import type { ReactNode } from "react";
 import { useHasChanged } from "@/hooks/use-has-changed";
 
+/** Pulls a trailing ghost text button out by its padding, so its label ends where filled controls do. */
+export const PULL_TRAILING_GHOST =
+  "[&>[data-variant=ghost]:not([data-icon-only]):last-child]:-mr-(--cui-button-padding-inline)";
+
 interface SettingRowProps {
   children: ReactNode;
   description?: string;
@@ -46,7 +50,7 @@ export function SettingRow({
       <div
         className={cn(
           "min-w-0 max-w-full shrink-0",
-          layout === "stacked" && "w-full"
+          layout === "stacked" ? "w-full" : PULL_TRAILING_GHOST
         )}
       >
         {children}

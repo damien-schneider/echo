@@ -12,8 +12,11 @@ export const RETRY = "Retry";
 /** "Couldn’t delete the entry. Try again." */
 export const couldnt = (action: string) => `Couldn’t ${action}. Try again.`;
 
+/** "Couldn’t load your meetings": a panel title, so no closing period. */
+export const couldntLoadTitle = (thing: string) => `Couldn’t load ${thing}`;
+
 /** "Couldn’t load your meetings." Pair it with a Try again button. */
-export const couldntLoad = (thing: string) => `Couldn’t load ${thing}.`;
+export const couldntLoad = (thing: string) => `${couldntLoadTitle(thing)}.`;
 
 /** Second-click confirmation in the button's own verb: "Delete prompt" → "Click again to delete". */
 export const clickAgainTo = (label: string) =>

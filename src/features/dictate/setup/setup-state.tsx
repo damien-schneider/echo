@@ -2,6 +2,9 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
 import { DotProgress } from "@/components/ui/dot-progress";
+import { usePresence } from "@/features/controls/presence";
+import { PresenceItem } from "@/features/controls/presence-item";
+import { CrossFade } from "@/features/cross-fade/cross-fade";
 import {
   type SetupStepId,
   timeLeftPhrase,
@@ -109,13 +112,16 @@ const STEP_VIEWS: Record<
 
 export function DictateSetupSteps({ setup }: { setup: DictateSetup }) {
   const count = setup.steps.length;
+  const steps = usePresence(setup.steps, (step) => step);
   return (
     <section
       aria-labelledby="dictate-setup-title"
       className="flex flex-col gap-7"
     >
       <div className="flex items-center gap-[18px] px-6">
-        <span className="type-display text-e-fg-1">{count}</span>
+        <CrossFade swapKey={String(count)}>
+          <span className="type-display text-e-fg-1 tabular-nums">{count}</span>
+        </CrossFade>
         <h2
           className="type-heading font-medium text-e-fg-1"
           id="dictate-setup-title"
@@ -123,10 +129,17 @@ export function DictateSetupSteps({ setup }: { setup: DictateSetup }) {
           {count === 1 ? "step" : "steps"} before your first dictation
         </h2>
       </div>
-      <div className="flex flex-col gap-5">
-        {setup.steps.map((step) => {
+      {/* Each step carries half the gap above and below it, so a finished step closes up with its space. */}
+      <div className="-my-2.5 flex flex-col">
+        {steps.map(({ item: step, key, phase }) => {
           const StepView = STEP_VIEWS[step];
-          return <StepView key={step} setup={setup} />;
+          return (
+            <PresenceItem key={key} phase={phase}>
+              <div className="py-2.5">
+                <StepView setup={setup} />
+              </div>
+            </PresenceItem>
+          );
         })}
       </div>
       <p className="type-row-desc flex items-center gap-2 px-6 text-e-fg-3">

@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
@@ -6,14 +7,19 @@ import {
   NewPromptButton,
   useOpenPromptEditor,
 } from "@/components/settings/prompts/prompt-list";
-import { SurfaceDots } from "@/components/settings/prompts/surface-chips";
+import {
+  SurfaceDots,
+  SurfaceDotsSkeleton,
+} from "@/components/settings/prompts/surface-chips";
 import { useSurfacePromptRefs } from "@/components/settings/prompts/use-prompt-actions";
+import { SkeletonLine } from "@/features/load-states/skeleton";
 import { ChooseLanguageModelButton } from "@/features/models/language-model-link";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { PromptLibraryError } from "@/features/prompts/prompt-library-error";
 import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
 import { surfacesUsing } from "@/features/prompts/prompt-surfaces";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { useHasChanged } from "@/hooks/use-has-changed";
 import type { PolishStatus } from "@/lib/types";
 import { formatModelSize } from "@/lib/utils/format";
 
@@ -31,7 +37,7 @@ interface SummaryRowProps {
   action: ReactNode;
   description: ReactNode;
   glyph: DotGlyphName;
-  title: string;
+  title: ReactNode;
 }
 
 function SummaryRow({ action, description, glyph, title }: SummaryRowProps) {
@@ -51,16 +57,38 @@ function SummaryRow({ action, description, glyph, title }: SummaryRowProps) {
   );
 }
 
+/** The in-use rows at their real height: settings already say how many prompts the keys use. */
+const LoadingPromptRows = ({ ids }: { ids: readonly string[] }) => (
+  <>
+    <p className="sr-only" role="status">
+      Loading prompts…
+    </p>
+    {ids.map((id) => (
+      <SummaryRow
+        action={<span className="size-7 shrink-0" />}
+        description={<SurfaceDotsSkeleton />}
+        glyph="sparkle"
+        key={id}
+        title={<SkeletonLine bar="h-2.5 w-24" type="type-row-label" />}
+      />
+    ))}
+  </>
+);
+
 export function PromptsSummary() {
   const library = usePromptLibraryStore((state) => state.library);
   const refs = useSurfacePromptRefs();
   const openEditor = useOpenPromptEditor();
+  const arrived = useHasChanged(library.status);
   const inUse =
     library.status === "ready"
       ? library.data
           .map((entry) => ({ entry, surfaces: surfacesUsing(entry.id, refs) }))
           .filter(({ surfaces }) => surfaces.length > 0)
       : [];
+  const promptIdsInUse = [
+    ...new Set(Object.values(refs).filter((id) => id !== null)),
+  ];
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
@@ -68,15 +96,17 @@ export function PromptsSummary() {
         description="The prompts your keys and dictation run."
         title="Your prompts"
       />
-      {library.status === "loading" ? (
-        <p className="type-row-desc px-6 text-e-fg-3" role="status">
-          Loading prompts…
-        </p>
-      ) : null}
       {library.status === "error" ? (
         <PromptLibraryError detail={library.detail} />
       ) : null}
-      <ul aria-label="Prompts in use" className="flex flex-col p-1.5">
+      <ul
+        aria-busy={library.status === "loading"}
+        aria-label="Prompts in use"
+        className={cn("flex flex-col p-1.5", arrived && "e-fade-in")}
+      >
+        {library.status === "loading" ? (
+          <LoadingPromptRows ids={promptIdsInUse} />
+        ) : null}
         {inUse.map(({ entry, surfaces }) => (
           <SummaryRow
             action={<EditPromptButton entry={entry} onOpen={openEditor} />}

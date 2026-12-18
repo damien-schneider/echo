@@ -160,13 +160,20 @@ const sampleBoundaryTrajectory = (page: Page) =>
       return readFrame();
     };
 
+    const motionPhase = () =>
+      document.querySelector<HTMLElement>(".echo-island-handle-hitbox")?.dataset
+        .motion;
+
     const collapsed = await settle(false, 60);
     const expanded = await settle(true, 60);
     const residentSize = sizeOf(".echo-island-resident");
+    // the actions fade out first; only then does the shell start folding
+    await settle(false, 1);
+    for (let frame = 0; frame < 30 && motionPhase() !== "closing"; frame += 1) {
+      await settle(false, 1);
+    }
     await settle(false, 4);
-    const closingPhase = document.querySelector<HTMLElement>(
-      ".echo-island-handle-hitbox"
-    )?.dataset.motion;
+    const closingPhase = motionPhase();
     const reversed = await settle(true, 60);
     return {
       closingPhase,

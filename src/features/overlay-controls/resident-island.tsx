@@ -4,6 +4,7 @@ import type { MotionValue } from "motion/react";
 import {
   type CSSProperties,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -185,6 +186,7 @@ const ResidentPanel = ({
 interface ResidentFrameProps {
   children: ReactNode;
   hover: ResidentHover;
+  onBodyPointerDown?: (event: PointerEvent<HTMLDivElement>) => void;
   orientation: ResidentOrientation;
   presentation: OverlayPresentation;
   residentRef: RefObject<HTMLDivElement | null>;
@@ -194,6 +196,7 @@ interface ResidentFrameProps {
 const ResidentFrame = ({
   children,
   hover,
+  onBodyPointerDown,
   orientation,
   presentation,
   residentRef,
@@ -202,11 +205,13 @@ const ResidentFrame = ({
   <div
     className="echo-island-resident"
     data-active={hover.isActive}
+    data-draggable={onBodyPointerDown !== undefined}
     data-expanded={showsActions}
     data-orientation={orientation}
     data-presentation={presentation}
     onBlurCapture={hover.onBlurCapture}
     onFocusCapture={hover.onFocusCapture}
+    onPointerDown={onBodyPointerDown}
     onPointerDownCapture={hover.onPointerDownCapture}
     onPointerEnter={hover.onPointerEnter}
     onPointerLeave={hover.onPointerLeave}
@@ -242,9 +247,11 @@ const ResidentDock = ({
 }: ResidentDockProps) => {
   // the lifted island keeps its face; it just stops taking clicks
   const isInteractive = isVisible && !drag.isDragging;
+  const isDraggable = presentation === "docked";
   return (
     <ResidentFrame
       hover={hover}
+      onBodyPointerDown={isDraggable ? drag.onBodyPointerDown : undefined}
       orientation={orientation}
       presentation={presentation}
       residentRef={residentRef}
@@ -254,7 +261,7 @@ const ResidentDock = ({
         {...actions}
         actionsRef={actionsRef}
         drag={drag}
-        hasGrip={presentation === "docked"}
+        hasGrip={isDraggable}
         isHovered={hover.isActive}
         isInteractive={isInteractive}
         isVisible={isVisible}

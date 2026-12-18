@@ -79,6 +79,26 @@ function EntryActions({ meeting }: { meeting: Meeting }) {
   );
 }
 
+// Under the meta line, a line apart: transcription progress, or why there is no transcript.
+function EntryNotes({ meeting }: { meeting: Meeting }) {
+  const { status } = meeting;
+  if (status === "processing") {
+    return (
+      <div className="pt-[7px]">
+        <BatchProgressLine meeting={meeting} />
+      </div>
+    );
+  }
+  return needsTranscript(status) ? (
+    <div className="pt-[7px]">
+      <StatusNote status={status} />
+    </div>
+  ) : null;
+}
+
+export const meetingEntryId = (meetingId: number) =>
+  `meeting-entry-${meetingId}`;
+
 const openEntry = (meeting: Meeting) => {
   if (meeting.status === "recording") {
     useNavigationStore.getState().openPage("meetings", "live");
@@ -107,8 +127,18 @@ export function MeetingEntry({
   return (
     <ListRow
       actions={busy ? null : <EntryActions meeting={meeting} />}
+      below={<EntryNotes meeting={meeting} />}
       label={meeting.title}
       lead={<MeetingLead meeting={meeting} />}
+      meta={
+        <MetaLine
+          lead={dated ? dayLabel(date, new Date()) : clockTime(date)}
+          parts={[
+            dated ? clockTime(date) : null,
+            formatLength(meeting.duration_ms),
+          ]}
+        />
+      }
       phase={phase}
       trailing={
         needsTranscript(status) ? (
@@ -123,22 +153,12 @@ export function MeetingEntry({
       }
     >
       <RowButton
-        className="flex flex-col gap-[7px] rounded-lg"
+        className="type-body self-start rounded-lg font-medium text-e-fg-1"
+        id={dated ? undefined : meetingEntryId(meeting.id)}
         onClick={() => openEntry(meeting)}
       >
-        <span className="type-body font-medium text-e-fg-1">
-          {meeting.title}
-        </span>
-        <MetaLine
-          lead={dated ? dayLabel(date, new Date()) : clockTime(date)}
-          parts={[
-            dated ? clockTime(date) : null,
-            formatLength(meeting.duration_ms),
-          ]}
-        />
+        {meeting.title}
       </RowButton>
-      {status === "processing" ? <BatchProgressLine meeting={meeting} /> : null}
-      {needsTranscript(status) ? <StatusNote status={status} /> : null}
     </ListRow>
   );
 }

@@ -128,7 +128,11 @@ export function EchoShortcut({
   }
   return (
     <SettingRow description={description} title={title}>
-      <div className="flex items-center gap-4" ref={editor.containerRef}>
+      {/* -mr-3.5: the trailing ghost button's label ends where filled controls do. */}
+      <div
+        className="-mr-3.5 flex items-center gap-4"
+        ref={editor.containerRef}
+      >
         <span
           className={cn(keysFade && "e-fade-in")}
           key={editor.isRecording ? "recording" : "current"}

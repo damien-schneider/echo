@@ -1,89 +1,56 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { useState } from "react";
 import { LeadGlyph } from "@/features/entry-list/list-row";
-import { PlaybackTime, PlayCapsule } from "@/features/playback/play-capsule";
+import { PlayCapsule } from "@/features/playback/play-capsule";
 import {
   entrySourceId,
   usePlaybackStore,
   useSourcePlayback,
 } from "@/features/playback/playback-store";
 import { useRecordingInfo } from "@/features/playback/recordings";
-import { SeekSurface } from "@/features/playback/waveform/seek-surface";
 import { useWaveformPeaks } from "@/features/playback/waveform/use-waveform-peaks";
-import { Waveform } from "@/features/playback/waveform/waveform";
+import { WaveScrubber } from "@/features/playback/waveform/wave-scrubber";
 
 interface DictationProps {
   entryId: number;
   fileName: string;
 }
 
-/** Its kind glyph until the recording is read, or when it is gone. */
+/** Its kind glyph until the recording is read, or when it is gone; the play pill fades in over it. */
 export function DictationLead({ entryId, fileName }: DictationProps) {
   const info = useRecordingInfo(fileName);
   const sourceId = entrySourceId(entryId);
   const playback = useSourcePlayback(sourceId);
   const toggle = usePlaybackStore((state) => state.toggle);
-  if (info?.status !== "ready") {
-    return <LeadGlyph glyph="microphone" label="Dictation" />;
-  }
-  // Lengths are read one by one after the list shows, so the pill fades in over the glyph's place.
+  const ready = info?.status === "ready";
+  // One cell for both, so the glyph fades out under the pill instead of leaving a blank frame.
   return (
-    <span className="e-fade-in flex">
-      <PlayCapsule
-        label={playback.playing ? "Pause recording" : "Play recording"}
-        onClick={() => toggle({ id: sourceId, src: info.src })}
-        playing={playback.playing}
-        seconds={
-          playback.loaded && playback.position > 0
-            ? playback.position
-            : info.duration
-        }
+    <span className="grid *:col-start-1 *:row-start-1">
+      <LeadGlyph
+        className={cn(
+          "transition-opacity duration-(--e-dur-1) ease-(--e-ease-in)",
+          ready && "opacity-0"
+        )}
+        glyph="microphone"
+        label={ready ? undefined : "Dictation"}
       />
+      {ready ? (
+        <span className="e-fade-in flex">
+          <PlayCapsule
+            label={playback.playing ? "Pause recording" : "Play recording"}
+            onClick={() => toggle({ id: sourceId, src: info.src })}
+            playing={playback.playing}
+            seconds={
+              playback.loaded && playback.position > 0
+                ? playback.position
+                : info.duration
+            }
+          />
+        </span>
+      ) : null}
     </span>
   );
 }
-
-interface ScrubberRowProps {
-  duration: number;
-  levels: ReturnType<typeof useWaveformPeaks>;
-  onSeek: (seconds: number) => void;
-  position: number;
-}
-
-// The time shows where the pointer would seek to while it hovers.
-const ScrubberRow = ({
-  duration,
-  levels,
-  onSeek,
-  position,
-}: ScrubberRowProps) => {
-  const [hovered, setHovered] = useState<number | null>(null);
-  return (
-    <div className="flex items-center gap-2.5 px-1.5 pt-[13px] pb-1.5">
-      <SeekSurface
-        className="min-w-0 flex-1"
-        duration={duration}
-        onHover={setHovered}
-        onSeek={onSeek}
-        position={position}
-      >
-        <Waveform
-          levels={levels}
-          playhead
-          progress={duration > 0 ? position / duration : 0}
-          size="row"
-        />
-      </SeekSurface>
-      <PlaybackTime
-        className={cn(
-          "transition-colors duration-(--e-dur-1)",
-          hovered === null ? "text-e-fg-3" : "text-e-fg-1"
-        )}
-        seconds={hovered ?? duration}
-      />
-    </div>
-  );
-};
 
 export function DictationScrubber({ entryId, fileName }: DictationProps) {
   const info = useRecordingInfo(fileName);
@@ -112,11 +79,15 @@ export function DictationScrubber({ entryId, fileName }: DictationProps) {
       inert={!playback.loaded}
     >
       <div className="-mx-1.5 min-h-0 overflow-hidden">
-        <ScrubberRow
+        <WaveScrubber
+          className="px-1.5 pt-[13px] pb-1.5"
           duration={duration}
           levels={levels}
           onSeek={(seconds) => seek({ id: sourceId, src }, seconds)}
+          playing={playback.playing}
           position={playback.position}
+          size="row"
+          time={duration}
         />
       </div>
     </div>

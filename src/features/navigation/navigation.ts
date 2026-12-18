@@ -12,7 +12,6 @@ interface TabConfig {
   glyph: DotGlyphName;
   label: string;
   pages: readonly SubPageConfig[];
-  showsStageTrack: boolean;
   /** {shortcut} and {device} become the Dictate keys and "this Mac". */
   subtitle: string;
 }
@@ -78,7 +77,6 @@ export const TABS = {
         label: "Paste",
       },
     ],
-    showsStageTrack: true,
     subtitle: "What happens between {shortcut} and your text.",
   },
   selection: {
@@ -123,7 +121,6 @@ export const TABS = {
         label: "Model",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Select text in any app, then press a key.",
   },
   history: {
@@ -167,7 +164,6 @@ export const TABS = {
         label: "Files",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Everything you dictated, typed or captured, kept on {device}.",
   },
   meetings: {
@@ -197,7 +193,6 @@ export const TABS = {
         label: "Settings",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Records your mic and the call, then tells speakers apart.",
   },
   general: {
@@ -267,7 +262,6 @@ export const TABS = {
         label: "Advanced",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Settings shared by every feature.",
   },
 } as const satisfies Record<string, TabConfig>;

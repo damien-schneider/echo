@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { parseCssDurationMs } from "@/features/cross-fade/exit-copy-frame";
 
 /** initial: there at first render (no entrance); added: arrived later; exiting: removed, still leaving. */
 export type PresencePhase = "initial" | "added" | "exiting";
@@ -9,7 +10,11 @@ interface Presence<T> {
   phase: PresencePhase;
 }
 
-const EXIT_MS = 200;
+// PresenceItem's longest exit: a row's height closing over --e-dur-3 (0 with reduced motion).
+const exitMs = () =>
+  parseCssDurationMs(
+    getComputedStyle(document.documentElement).getPropertyValue("--e-dur-3")
+  );
 
 const exitingAfter = <T>(
   previous: readonly Presence<T>[],
@@ -88,7 +93,7 @@ export const usePresence = <T>(
           ...latest,
           entries: settlePresence(latest.entries),
         })),
-      EXIT_MS
+      exitMs()
     );
     return () => clearTimeout(timer);
   }, [leavingKeys]);

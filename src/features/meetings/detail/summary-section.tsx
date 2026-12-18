@@ -1,6 +1,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
+import { usePresence } from "@/features/controls/presence";
+import { PresenceItem } from "@/features/controls/presence-item";
 import { summaryBlocks } from "@/features/meetings/lib/summary-blocks";
 import { useSummaryModelName } from "@/features/meetings/settings/use-summary-model-name";
 import { ChooseLanguageModelButton } from "@/features/models/language-model-link";
@@ -29,7 +31,7 @@ const toFailure = (error: unknown): SummaryFailure =>
 
 function SummaryText({ summary }: { summary: string }) {
   return (
-    <div className="flex flex-col px-6 py-1">
+    <div className="flex flex-col px-6 pt-4 pb-1">
       {summaryBlocks(summary).map((block, index) => {
         const key = `${index}-${block.text}`;
         if (block.kind === "heading") {
@@ -76,9 +78,10 @@ interface SummarySectionProps {
   summary: string | null;
 }
 
+// Its button sits on the column's right edge, like every other row action.
 const SummaryFailureNote = ({ failure }: { failure: SummaryFailure }) => (
-  <div className="flex items-center gap-3 px-6" role="alert">
-    <div className="flex min-w-0 flex-col gap-0.5">
+  <div className="flex items-center gap-3 px-6 pt-3" role="alert">
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <p className="type-row-desc text-e-rec-text">{failure.message}</p>
       {failure.detail ? (
         <p className="type-row-desc text-e-fg-3">{failure.detail}</p>
@@ -87,6 +90,16 @@ const SummaryFailureNote = ({ failure }: { failure: SummaryFailure }) => (
     {failure.needsSetup ? <ChooseLanguageModelButton /> : null}
   </div>
 );
+
+// Opens and closes its height, so the summary under it glides instead of jumping.
+const FailureNotes = ({ failure }: { failure: SummaryFailure | undefined }) =>
+  usePresence(failure ? [failure] : [], () => "failure").map(
+    ({ item, key, phase }) => (
+      <PresenceItem key={key} phase={phase}>
+        <SummaryFailureNote failure={item} />
+      </PresenceItem>
+    )
+  );
 
 export function SummarySection({ meetingId, summary }: SummarySectionProps) {
   const generateSummary = useMeetingStore((state) => state.generateSummary);
@@ -106,7 +119,7 @@ export function SummarySection({ meetingId, summary }: SummarySectionProps) {
   };
   const idleLabel = summary ? "Regenerate" : "Write summary";
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col">
       <SettingsSection
         action={
           <Button
@@ -125,7 +138,7 @@ export function SummarySection({ meetingId, summary }: SummarySectionProps) {
         headingLevel="h3"
         title="Summary"
       />
-      {failure ? <SummaryFailureNote failure={failure} /> : null}
+      <FailureNotes failure={failure} />
       {summary ? <SummaryText summary={summary} /> : null}
     </div>
   );

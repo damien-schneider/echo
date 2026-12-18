@@ -12,13 +12,15 @@ import {
 } from "@/lib/types";
 import { retryProfiles, useModelStore } from "@/stores/model-store";
 
+// The head says what is happening, so the option keeps its description while it downloads.
 const KIND_SUFFIX: Partial<Record<TranscriptionModelState["kind"], string>> = {
+  downloading: " · Downloading",
   "in-use": " · In use",
   loading: " · Loading",
 };
 
 const OPTION_TEXT: Record<TranscriptionModelState["kind"], string | null> = {
-  downloading: "Downloading…",
+  downloading: null,
   "in-use": null,
   loading: null,
   missing: null,
@@ -66,11 +68,7 @@ const TranscriptionModelOption = (props: OptionProps) => {
         ) : null
       }
       spec={state.spec}
-      tone={
-        state.kind === "downloading" || state.kind === "paused"
-          ? "status"
-          : undefined
-      }
+      tone={state.kind === "paused" ? "status" : undefined}
     >
       {OPTION_TEXT[state.kind] ?? profile.description}
     </ModelOption>

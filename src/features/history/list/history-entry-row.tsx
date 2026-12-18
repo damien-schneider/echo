@@ -105,7 +105,16 @@ export function HistoryEntryRow({
   return (
     <ListRow
       actions={<EntryActions item={item} />}
+      below={
+        item.kind === "dictation" ? (
+          <DictationScrubber
+            entryId={item.entry.id}
+            fileName={item.entry.file_name}
+          />
+        ) : null
+      }
       lead={<EntryLead item={item} />}
+      meta={<EntryMeta item={item} />}
       phase={phase}
     >
       <p
@@ -120,15 +129,6 @@ export function HistoryEntryRow({
           onDone={clearFixing}
         />
       ) : null}
-      <div className="flex flex-col">
-        <EntryMeta item={item} />
-        {item.kind === "dictation" ? (
-          <DictationScrubber
-            entryId={item.entry.id}
-            fileName={item.entry.file_name}
-          />
-        ) : null}
-      </div>
     </ListRow>
   );
 }

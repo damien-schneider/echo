@@ -7,6 +7,7 @@ import {
   waitForTauriListener,
 } from "@e2e/fixtures";
 import {
+  activeLayer,
   pointNative,
   requiredBox,
   settledFrame,
@@ -48,7 +49,7 @@ test("recording offers explicit transcribe and cancel actions", async ({
     )
     .not.toBe(quietVoice);
 
-  const activity = page.locator(".echo-island-activity");
+  const activity = activeLayer(page, ".echo-island-activity");
   await expect(activity).toHaveAttribute("data-has-text", "false");
   await emitTauriEvent(
     page,
@@ -292,7 +293,7 @@ test("pointing at the island offers the check, whether hover comes from WebKit o
   await emitTauriEvent(page, "mic-level", [0.9]);
   await emitTauriEvent(page, "transcription-progress", "Hello there");
   const mark = page.locator(".echo-finish-mark");
-  const island = page.locator(".echo-island-hud");
+  const island = activeLayer(page, ".echo-island-hud");
   await expect(mark).toHaveAttribute("data-stage", "wave");
 
   await island.hover({ position: { x: 8, y: 8 } });

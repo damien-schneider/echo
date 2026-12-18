@@ -13,7 +13,7 @@ const recordingSrc = async (fileName: string) =>
     "asset"
   );
 
-type RecordingInfo =
+export type RecordingInfo =
   | { status: "missing" }
   | { duration: number; src: string; status: "ready" };
 
@@ -98,8 +98,14 @@ export const requestRecordingInfo = (fileName: string) => {
   }
 };
 
-/** A dictation's recording: undefined until read, then its length or "missing" (deleted or never written). */
-export const useRecordingInfo = (fileName: string) => {
-  useEffect(() => requestRecordingInfo(fileName), [fileName]);
-  return useRecordingInfoStore((state) => state.infos[fileName]);
+/** A dictation's recording: undefined until read (or without a file), then its length or "missing" (deleted or never written). */
+export const useRecordingInfo = (fileName: string | null) => {
+  useEffect(() => {
+    if (fileName !== null) {
+      requestRecordingInfo(fileName);
+    }
+  }, [fileName]);
+  return useRecordingInfoStore((state) =>
+    fileName === null ? undefined : state.infos[fileName]
+  );
 };

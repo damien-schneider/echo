@@ -50,6 +50,13 @@ const actionKind = (row: RowState): ModelActionKind | null => {
   return row.action.label === "Resume" ? "resume" : null;
 };
 
+const optionLabel = (name: string, row: RowState) => {
+  if (row.isInUse) {
+    return `${name} · In use`;
+  }
+  return row.isDownloading ? `${name} · Downloading` : name;
+};
+
 const canSwitchTo = (row: RowState) =>
   row.action.kind === "model" &&
   row.action.label === "Use" &&
@@ -76,7 +83,7 @@ export function PolishModelOption(props: PolishModelOptionProps) {
         ) : null
       }
       inUse={row.isInUse}
-      label={row.isInUse ? `${model.name} · In use` : model.name}
+      label={optionLabel(model.name, row)}
       name={model.name}
       onSelect={canSwitchTo(row) ? run : undefined}
       progress={

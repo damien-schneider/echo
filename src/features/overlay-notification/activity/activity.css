@@ -41,6 +41,11 @@
   padding-inline: 18px;
 }
 
+/* cancel on the left, the voice on the right: the same sides the live panel and the notch's flanks use */
+.echo-island-activity[data-layout="dictation"] > .echo-island-close {
+  order: -1;
+}
+
 /* grows with its title so no model name is cut; the figure is tabular, so the width holds while it counts */
 .echo-island-activity[data-layout="progress"] {
   min-width: 300px;
@@ -86,15 +91,6 @@
   color: var(--e-fg-1);
   letter-spacing: -0.2px;
   white-space: nowrap;
-  /* the band grows into the live panel first; the words arrive as it opens, not cut by its edge */
-  animation: echo-island-words-in var(--e-dur-3) var(--e-ease-out) 80ms both;
-}
-
-@keyframes echo-island-words-in {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-  }
 }
 
 /* under a notch the band sits below the cut-out, and the words read in from the right */
@@ -212,13 +208,19 @@
   mask-image: linear-gradient(to right, transparent, black 32%);
 }
 
-/* the waiting dots and the voice bars sit in the finish button, as wide as they draw */
-.echo-island-activity-submit:is([data-face="level"], [data-face="pending"]) {
-  --cui-button-padding-inline: 6px;
+/* one button, three faces: a pill around the dots or the voice, a circle round the mark — the width follows the face */
+.echo-island-hud .echo-island-activity-submit[data-face] {
+  --cui-button-padding-inline: 0px;
+  width: var(--echo-finish-width, var(--echo-activity-control, 28px));
+  transition-timing-function: var(--e-ease-out);
+  transition-duration: var(--e-dur-2);
+  transition-property: width, color, background-color;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .echo-island-activity-words {
-    animation: none;
-  }
+.echo-island-activity-submit[data-face="pending"] {
+  --echo-finish-width: 37px;
+}
+
+.echo-island-activity-submit[data-face="level"] {
+  --echo-finish-width: 57px;
 }

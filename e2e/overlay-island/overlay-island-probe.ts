@@ -36,6 +36,12 @@ export const settledFrame = async (morph: Locator): Promise<Frame> => {
   return previous;
 };
 
+// a keyed swap cross-fades: the outgoing layer lingers, aria-hidden, until its exit ends
+export const activeLayer = (page: Page, selector: string) =>
+  page
+    .locator('.echo-island-morph-content:not([data-presence="exiting"])')
+    .locator(selector);
+
 export const requiredBox = async (locator: Locator): Promise<Frame> => {
   const box = await locator.boundingBox();
   if (box === null) {

@@ -199,21 +199,32 @@ export const notificationModeFor = ({
 };
 
 interface OverlayContentKeyOptions {
+  /// Live words on screen — the panel that holds them is its own content.
+  hasWords: boolean;
   mode: OverlayMode;
   overlayState: OverlayState;
   polishState: PolishStatus["state"];
 }
 
-const sharesDictationShell = (state: OverlayState) =>
+const isDictating = (state: OverlayState) =>
   state === "preparing" || state === "recording" || state === "transcribing";
 
+// the words keep one panel from the first one to the paste; the pill before them is another face
+const dictationFace = (hasWords: boolean, state: OverlayState) => {
+  if (hasWords) {
+    return "live";
+  }
+  return state === "transcribing" ? "transcribing" : "dictation";
+};
+
 export const overlayContentKey = ({
+  hasWords,
   mode,
   overlayState,
   polishState,
 }: OverlayContentKeyOptions) => {
   if (mode === "recording") {
-    return `activity:${sharesDictationShell(overlayState) ? "dictation" : overlayState}`;
+    return `activity:${isDictating(overlayState) ? dictationFace(hasWords, overlayState) : overlayState}`;
   }
   if (mode === "panel") {
     return `panel:${polishState}`;

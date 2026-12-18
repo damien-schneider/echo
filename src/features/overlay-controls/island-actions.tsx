@@ -4,6 +4,7 @@ import { type MotionValue, m, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { RecordGlyph } from "@/features/overlay-controls/glyph/record-glyph";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
+import { ISLAND_ACTIONS_EXIT_SECONDS } from "@/features/overlay-controls/runtime/island-control-state";
 import { useShortcutKeys } from "@/features/shortcuts/use-shortcut-names";
 import { useFollowSettings } from "@/stores/settings-store";
 
@@ -32,10 +33,9 @@ const useActionTitles = (recordLabel: string) => {
     record: withKeys(recordLabel, useShortcutKeys("transcribe")),
   };
 };
+// they leave together, inside the time the shell waits before folding over them
 const ACTION_TOOLBAR_VARIANTS = {
-  hidden: {
-    transition: { staggerChildren: 0.02, staggerDirection: -1 },
-  },
+  hidden: {},
   visible: {
     transition: { staggerChildren: 0.02 },
   },
@@ -44,7 +44,7 @@ const ACTION_ITEM_VARIANTS = {
   hidden: {
     filter: "blur(2px)",
     opacity: 0,
-    transition: { duration: 0.12, ease: [0.4, 0, 1, 1] },
+    transition: { duration: ISLAND_ACTIONS_EXIT_SECONDS, ease: [0.4, 0, 1, 1] },
   },
   visible: {
     filter: "blur(0px)",

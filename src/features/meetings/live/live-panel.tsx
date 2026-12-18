@@ -125,11 +125,12 @@ export function LivePanel() {
             <h2 className="type-heading font-medium text-e-fg-1">
               {meeting?.title ?? "Meeting"}
             </h2>
-            {meeting ? (
-              <p className="type-section-desc text-e-fg-3">
-                Started {clockTime(meetingDate(meeting))}
-              </p>
-            ) : null}
+            {/* the line keeps its height while the meeting is looked up, so the transcript doesn't drop */}
+            <p className="type-section-desc text-e-fg-3">
+              {meeting
+                ? `Started ${clockTime(meetingDate(meeting))}`
+                : "\u00a0"}
+            </p>
           </div>
         </div>
         <div className="flex flex-col items-end gap-3.5">

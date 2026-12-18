@@ -94,8 +94,9 @@ const rowStatus = (
   if (isDeleting) {
     return { message: "Removing…", tone: "muted" };
   }
+  // The head says it downloads, so the option keeps its description.
   if (isDownloading) {
-    return { message: "Downloading…", tone: "muted" };
+    return;
   }
   const progress = progressStatus(input);
   if (progress) {

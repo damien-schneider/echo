@@ -20,24 +20,30 @@ export function Onboarding({ onModelReady }: OnboardingProps) {
     }
   }, [hasUsableModel, onModelReady]);
   return (
-    <div className="flex flex-col gap-10 overflow-y-auto pt-8 pb-12">
-      <div className="h-8 w-full shrink-0 select-none" data-tauri-drag-region />
-      <header
-        className="flex shrink-0 flex-col items-center gap-4 px-6"
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        className="absolute inset-x-0 top-0 h-8 select-none"
         data-tauri-drag-region
-      >
-        <EchoLogo data-tauri-drag-region variant="full" width={120} />
-        <div className="flex flex-col items-center gap-1.5 text-center">
-          <h1 className="type-section-title text-e-fg-1">
-            Choose a transcription model
-          </h1>
-          <p className="type-page-subtitle max-w-md text-e-fg-3">
-            {`It writes what you say, on ${thisDevice()}. You can switch later in Dictate › Transcribe.`}
-          </p>
+      />
+      {/* Centred in the window; scrolls from the top once the window is too short for it. */}
+      <div className="flex min-h-full flex-col justify-center gap-10 px-6 pt-14 pb-12">
+        <header
+          className="flex shrink-0 flex-col items-center gap-4"
+          data-tauri-drag-region
+        >
+          <EchoLogo data-tauri-drag-region variant="full" width={120} />
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <h1 className="type-section-title text-e-fg-1">
+              Choose a transcription model
+            </h1>
+            <p className="type-page-subtitle max-w-md text-balance text-e-fg-3">
+              {`It writes what you say, on ${thisDevice()}. You can switch later in Dictate\u00a0›\u00a0Transcribe.`}
+            </p>
+          </div>
+        </header>
+        <div className="mx-auto w-full max-w-[640px]">
+          <TranscriptionModels />
         </div>
-      </header>
-      <div className="mx-auto w-full max-w-[640px]">
-        <TranscriptionModels />
       </div>
     </div>
   );

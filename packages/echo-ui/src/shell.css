@@ -31,37 +31,14 @@
   }
 
   [data-skin="echo"]
-    :where(
-      .notch-tabs
-        [data-control-family="tabs"][data-slot="tab"][aria-selected="true"]:has(
-          > span
-        )
-    ) {
-    --cui-tabs-trigger-padding-inline-start: 12px;
-    --cui-tabs-trigger-padding-inline-end: 14px;
-    gap: 7px;
-  }
-
-  [data-skin="echo"]
     :where(.notch-tabs [data-control-family="tabs"][data-slot="tab"]) {
     flex-grow: 0;
   }
 
-  /* The lit pill slides and resizes with the tab it follows. */
+  /* Each tab paints its own lit pill (notch-tabs.tsx): a measured indicator lags a tab that is still growing. */
   [data-skin="echo"]
   :where(.notch-tabs [data-control-family="tabs"][data-slot="indicator"]) {
-    transition-timing-function: var(--e-ease-out);
-    transition-duration: var(--e-dur-2);
-    transition-property: width, left, transform, height;
-  }
-
-  /* On the gear it shrinks to the gear's 28px circle. */
-  [data-skin="echo"]
-  :where(
-    .notch-tabs[data-gear-active]
-      [data-control-family="tabs"][data-slot="indicator"]
-  ) {
-    --cui-tabs-trigger-height: 28px;
+    display: none;
   }
 
   [data-skin="echo"] :where(.rail-items [data-control-family="button"]) {

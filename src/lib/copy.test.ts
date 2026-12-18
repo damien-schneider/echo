@@ -5,6 +5,7 @@ import {
   clickAgainTo,
   couldnt,
   couldntLoad,
+  couldntLoadTitle,
   DOWNLOAD_FAILED,
 } from "@/lib/copy";
 
@@ -17,6 +18,12 @@ describe("shared copy", () => {
 
   it("words a load failure for a Try again button", () => {
     expect(couldntLoad("your meetings")).toBe("Couldn’t load your meetings.");
+  });
+
+  it("titles a load failure panel without a closing period", () => {
+    expect(couldntLoadTitle("your meetings")).toBe(
+      "Couldn’t load your meetings"
+    );
   });
 
   it("asks for a second click with the button's own verb", () => {

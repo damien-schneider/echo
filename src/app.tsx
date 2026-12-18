@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import { z } from "zod";
 import "@/app.css";
@@ -10,6 +10,7 @@ import { Onboarding } from "@/components/onboarding/onboarding";
 import { TranscriptionResultDialog } from "@/components/transcription-result-dialog";
 import { GlassWindow } from "@/components/ui/glass-window";
 import { Spinner } from "@/components/ui/spinner";
+import { CrossFade } from "@/features/cross-fade/cross-fade";
 import { useNavigationEvents } from "@/features/navigation/use-navigation-events";
 import { AppErrorBoundary } from "@/features/shell/app-error-boundary";
 import { AppShell } from "@/features/shell/app-shell";
@@ -139,6 +140,18 @@ const DropOverlay = () => (
   </div>
 );
 
+const StartingEcho = () => (
+  <div
+    className="flex flex-1 flex-col items-center justify-center gap-3 text-e-fg-3"
+    data-tauri-drag-region
+  >
+    <Spinner size={24} />
+    <p className="type-row-desc">Starting Echo…</p>
+  </div>
+);
+
+type Screen = "app" | "onboarding" | "starting";
+
 function App() {
   const { finishOnboarding, showOnboarding } = useShowOnboarding();
   const isLoading = useSettingsStore((s) => s.isLoading);
@@ -151,31 +164,37 @@ function App() {
 
   useReadySignal(isInitializing);
 
+  let screen: Screen = "app";
   if (isInitializing) {
-    return (
-      <GlassWindow data-tauri-drag-region>
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-e-fg-3">
-          <Spinner size={24} />
-          <p className="type-row-desc">Starting Echo…</p>
-        </div>
-      </GlassWindow>
-    );
+    screen = "starting";
+  } else if (showOnboarding) {
+    screen = "onboarding";
   }
+  const screens: Record<Screen, () => ReactNode> = {
+    app: () => (
+      <>
+        <AppShell />
+        <TranscriptionResultDialog />
+        {isDragging ? <DropOverlay /> : null}
+      </>
+    ),
+    onboarding: () => <Onboarding onModelReady={finishOnboarding} />,
+    starting: () => <StartingEcho />,
+  };
 
   return (
-    <GlassWindow data-model-state={showOnboarding ? undefined : modelState}>
-      <Toaster />
+    <GlassWindow data-model-state={screen === "app" ? modelState : undefined}>
+      {screen === "starting" ? null : <Toaster />}
       <AppErrorBoundary>
-        {showOnboarding ? (
-          <Onboarding onModelReady={finishOnboarding} />
-        ) : (
-          <>
-            <AppShell />
-            <TranscriptionResultDialog />
-            {isDragging ? <DropOverlay /> : null}
-          </>
-        )}
-        <ErrorDialog />
+        {/* The payoff moments (model ready, Echo started) cross-fade instead of cutting. */}
+        <CrossFade
+          className="min-h-0 flex-1"
+          contentClassName="min-h-0 flex-1"
+          swapKey={screen}
+        >
+          {screens[screen]()}
+        </CrossFade>
+        {screen === "starting" ? null : <ErrorDialog />}
       </AppErrorBoundary>
     </GlassWindow>
   );

@@ -1,13 +1,16 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { usePolishCatalog } from "@/components/settings/models/use-polish-catalog";
 import {
   NewPromptButton,
   PromptList,
+  PromptListSkeleton,
 } from "@/components/settings/prompts/prompt-list";
 import { VoiceCommandsSettings } from "@/components/settings/prompts/voice-commands";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { PromptLibraryError } from "@/features/prompts/prompt-library-error";
 import { useFreshPromptLibrary } from "@/features/prompts/prompt-library-store";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { useHasChanged } from "@/hooks/use-has-changed";
 import { dataOr } from "@/lib/async/load-state";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
@@ -16,17 +19,18 @@ const voiceCommandsAreAvailable = getNormalizedOsPlatform() !== "linux";
 
 const PromptLibraryState = () => {
   const library = useFreshPromptLibrary();
+  const arrived = useHasChanged(library.status);
   if (library.status === "loading") {
-    return (
-      <p className="type-row-desc px-6 text-e-fg-3" role="status">
-        Loading prompts…
-      </p>
-    );
+    return <PromptListSkeleton />;
   }
   if (library.status === "error") {
     return <PromptLibraryError detail={library.detail} />;
   }
-  return <PromptList entries={library.data} />;
+  return (
+    <div className={cn(arrived && "e-fade-in")}>
+      <PromptList entries={library.data} />
+    </div>
+  );
 };
 
 const VoiceCommandModelNeeded = () => {

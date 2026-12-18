@@ -76,7 +76,7 @@
   opacity: 1;
   scale: 1;
   transition:
-    opacity 120ms ease-out,
+    opacity var(--e-dur-1) var(--e-ease-out),
     scale 140ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -96,12 +96,22 @@
   border: 0;
   border-radius: 8px;
   opacity: 0;
-  transition: opacity 140ms ease-out;
+  transition: opacity var(--e-dur-1) var(--e-ease-out);
 }
 
+/* the hover toolbar lifts by its body, as designed; its grip only surfaces for the keyboard, over the leading shoulder */
 .echo-island-resident[data-orientation="horizontal"] .echo-island-dock-grip {
+  position: absolute;
+  inset-block: 0;
+  left: 20px;
   width: 16px;
   height: 32px;
+  margin-block: auto;
+}
+
+.echo-island-resident[data-orientation="horizontal"]
+  .echo-island-dock-grip:not(:focus-visible) {
+  opacity: 0;
 }
 
 .echo-island-dock-grip[data-live="true"] {
@@ -136,6 +146,14 @@
   cursor: grabbing;
 }
 
+.echo-island-resident[data-draggable="true"] {
+  cursor: grab;
+}
+
+.recording-overlay-root[data-dragging="true"] .echo-island-resident {
+  cursor: grabbing;
+}
+
 .echo-island-action-toolbar {
   display: flex;
   flex: none;
@@ -162,6 +180,7 @@
   border-radius: 999px;
 }
 
+/* buttons keep the arrow even on a body that lifts with a grab */
 .echo-island .echo-island-action {
   --cui-button-height: 28px;
   --cui-button-radius: 999px;
@@ -174,11 +193,12 @@
   --cui-button-shadow: none;
   --cui-button-hover-shadow: none;
   --cui-button-press-shadow: none;
+  cursor: default;
   scale: 1;
   transition:
     scale 120ms cubic-bezier(0.25, 1, 0.5, 1),
-    color 120ms ease-out,
-    background-color 120ms ease-out;
+    color var(--e-dur-1) var(--e-ease-out),
+    background-color var(--e-dur-1) var(--e-ease-out);
 }
 
 /* shared island hover paints the fill; the lift lands at once, only leaving fades */
