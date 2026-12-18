@@ -9,8 +9,7 @@ import {
 } from "@/lib/utils/time-format";
 
 const now = new Date(2026, 11, 17, 10, 30);
-const at = (day: number, hour = 9, month = 11, year = 2026) =>
-  new Date(year, month, day, hour);
+const at = (day: number, hour = 9) => new Date(2026, 11, day, hour);
 
 describe("day labels", () => {
   it("names today and yesterday", () => {
@@ -25,7 +24,7 @@ describe("day labels", () => {
 
   it("gives the date beyond a week, with the year only when it differs", () => {
     expect(dayLabel(at(10), now)).toBe("December 10");
-    expect(dayLabel(at(30, 9, 11, 2025), now)).toBe("December 30, 2025");
+    expect(dayLabel(new Date(2025, 11, 30, 9), now)).toBe("December 30, 2025");
   });
 });
 

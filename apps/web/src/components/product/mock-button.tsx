@@ -8,7 +8,7 @@ interface MockButtonProps {
   variant?: ButtonVariant;
 }
 
-// Product mock-ups render the app's real skinned Button, inert: a span outside the tab order.
+// The app's real skinned Button, inert: a span outside the tab order.
 export function MockButton({
   children,
   className,

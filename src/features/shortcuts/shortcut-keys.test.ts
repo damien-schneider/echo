@@ -3,7 +3,6 @@ import {
   SAVE_SELECTION_BINDING,
   shortcutKeyLabels,
   shortcutName,
-  withKeyIds,
 } from "@/features/shortcuts/shortcut-keys";
 
 describe("shortcut keycaps", () => {
@@ -77,11 +76,5 @@ describe("shortcut names in prose", () => {
       "Shift",
       "Shift",
     ]);
-  });
-});
-
-describe("keycap identity", () => {
-  it("tells repeated keys apart", () => {
-    expect(withKeyIds(["⇧", "⇧"]).map(({ id }) => id)).toEqual(["⇧-0", "⇧-1"]);
   });
 });

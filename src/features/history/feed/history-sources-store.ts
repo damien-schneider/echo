@@ -30,7 +30,6 @@ const UPDATE_EVENTS: Record<SourceName, string> = {
 
 interface HistorySourcesStore extends SourceLoads {
   reload: (source: SourceName) => Promise<void>;
-  /** Shows the loading state again, then loads the sources. */
   retry: (sources?: readonly SourceName[]) => Promise<void>;
 }
 

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@ctrl-ui/react/lib/cn";
 
 const RING = Array.from({ length: 8 }, (_, step) => {
   const angle = (step / 8) * 2 * Math.PI;
@@ -14,7 +14,7 @@ interface SpinnerProps {
   size?: number;
 }
 
-/** Eight dots in a ring, the brightest stepping round; decorative, so say what is loading in text. */
+/** Decorative: say what is loading in text. */
 export function Spinner({ className, size = 16 }: SpinnerProps) {
   return (
     <svg

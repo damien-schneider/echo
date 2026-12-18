@@ -9,7 +9,6 @@ import { formatModelSize } from "@/lib/utils/format";
 
 const LegacyFilesMbSchema = z.number().nonnegative().nullable();
 
-/** Models older Echo versions left behind; hidden once there are none. */
 export const LegacyModelFiles = () => {
   const { load, reload } = useInvokeOnce(
     "get_legacy_model_files_mb",
@@ -36,7 +35,7 @@ export const LegacyModelFiles = () => {
     >
       <div className="group/legacy flex items-center gap-3">
         {/* Steps aside while Delete asks for its second click and grows over it. */}
-        <span className="font-mono text-[11px] text-e-fg-3 tabular-nums transition-opacity duration-(--e-dur-2) ease-(--e-ease-out) group-has-[[data-tone=danger]]/legacy:opacity-0">
+        <span className="type-time text-e-fg-3 transition-opacity duration-(--e-dur-2) ease-(--e-ease-out) group-has-[[data-tone=danger]]/legacy:opacity-0">
           {formatModelSize(sizeMb)}
         </span>
         <div className="relative h-9 w-[104px]">

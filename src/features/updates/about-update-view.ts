@@ -31,7 +31,6 @@ const errorView = (snapshot: UpdateSnapshot): AboutUpdateView => {
     : { action: "check", actionLabel: "Check again", label, tone: "error" };
 };
 
-/** What the About window says about updates, and the one button it offers. */
 export const aboutUpdateView = (snapshot: UpdateSnapshot): AboutUpdateView => {
   switch (snapshot.phase) {
     case "available":

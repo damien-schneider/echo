@@ -7,6 +7,7 @@ import {
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Switch } from "@ctrl-ui/react/ui/switch";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { type KeyboardEvent, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -18,7 +19,6 @@ import {
   downloadDictionary,
   pickDictionaryFile,
 } from "@/components/settings/cleanup/dictionary-file";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { DictionaryEntry } from "@/lib/types";
 import {
@@ -84,7 +84,7 @@ interface DraftFieldsProps {
   onSubmit: () => void;
 }
 
-/** "Heard as → Written as"; Enter in either field saves. */
+/** Enter in either field saves. */
 const DraftFields = ({
   disabled,
   draft,
@@ -128,7 +128,6 @@ const DraftFields = ({
   );
 };
 
-/** Spelling fixes: what Echo hears → what it writes, applied while the switch is on. */
 export const DictionaryEditor = () => {
   const dictionary = useSettingOrDefault("cleanup_dictionary");
   const updating = useIsSettingUpdating("cleanup_dictionary");

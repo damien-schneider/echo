@@ -18,7 +18,7 @@ import {
   settle,
 } from "@/lib/async/load-state";
 import { couldnt, DOWNLOAD_FAILED } from "@/lib/copy";
-import { ModelStateEventSchema } from "@/lib/model-state";
+import { ModelStateEventSchema } from "@/lib/models/model-state";
 import { listenCancellable } from "@/lib/tauri-listener";
 import {
   type TranscriptionModelSize,
@@ -192,6 +192,40 @@ const applyDownloadProgress = (set: SetState, payload: unknown) => {
   });
 };
 
+const applyDownloadComplete = async (
+  set: SetState,
+  get: GetState,
+  payload: unknown
+) => {
+  if (!isTranscriptionModelId(payload)) {
+    return;
+  }
+  set((state) => ({
+    ...withoutDownload(state, payload),
+    modelStatus:
+      followsDictationModel(state, payload) &&
+      state.modelStatus === "downloading"
+        ? "unloaded"
+        : state.modelStatus,
+  }));
+  await get().loadProfiles();
+};
+
+const applyDownloadFailed = (set: SetState, payload: unknown) => {
+  if (!isTranscriptionModelId(payload)) {
+    return;
+  }
+  set((state) =>
+    followsDictationModel(state, payload)
+      ? {
+          ...withoutDownload(state, payload),
+          error: DOWNLOAD_FAILED,
+          modelStatus: "error",
+        }
+      : withoutDownload(state, payload)
+  );
+};
+
 const registerListeners = async (set: SetState, get: GetState) => {
   const registrations = await Promise.allSettled([
     listen<unknown>("model-state-changed", (event) =>
@@ -200,36 +234,12 @@ const registerListeners = async (set: SetState, get: GetState) => {
     listen<unknown>("model-download-progress", (event) =>
       applyDownloadProgress(set, event.payload)
     ),
-    listen<unknown>("model-download-complete", async (event) => {
-      if (!isTranscriptionModelId(event.payload)) {
-        return;
-      }
-      const modelId = event.payload;
-      set((state) => ({
-        ...withoutDownload(state, modelId),
-        modelStatus:
-          followsDictationModel(state, modelId) &&
-          state.modelStatus === "downloading"
-            ? "unloaded"
-            : state.modelStatus,
-      }));
-      await get().loadProfiles();
-    }),
-    listen<unknown>("model-download-failed", (event) => {
-      if (!isTranscriptionModelId(event.payload)) {
-        return;
-      }
-      const modelId = event.payload;
-      set((state) =>
-        followsDictationModel(state, modelId)
-          ? {
-              ...withoutDownload(state, modelId),
-              error: DOWNLOAD_FAILED,
-              modelStatus: "error",
-            }
-          : withoutDownload(state, modelId)
-      );
-    }),
+    listen<unknown>("model-download-complete", (event) =>
+      applyDownloadComplete(set, get, event.payload)
+    ),
+    listen<unknown>("model-download-failed", (event) =>
+      applyDownloadFailed(set, event.payload)
+    ),
   ]);
   const unlisteners = registrations.flatMap((registration) =>
     registration.status === "fulfilled" ? [registration.value] : []
@@ -309,7 +319,7 @@ export const useModelStore = create<ModelStore>((set, get) => ({
         set({ modelStatus: "unloaded" });
       }
     } catch (error) {
-      console.error("Couldn't read the transcription model status:", error);
+      console.error("Couldn’t read the transcription model status:", error);
       set({ error: STATUS_FAILED, modelStatus: "error" });
     }
   },
@@ -342,7 +352,7 @@ export const useModelStore = create<ModelStore>((set, get) => ({
         selectingSize: null,
       }));
     } catch (error) {
-      console.error(`Couldn't select the ${size} model:`, error);
+      console.error(`Couldn’t select the ${size} model:`, error);
       set((state) => ({
         ...withoutDownload(state, size),
         error: failedSelection(profile),
@@ -363,7 +373,6 @@ export const retryProfiles = () => {
   useModelStore.getState().loadProfiles();
 };
 
-/** Loads the transcription models and follows their events while mounted. */
 export const useModelStoreSync = () => {
   const initialize = useModelStore((state) => state.initialize);
   const setupListeners = useModelStore((state) => state.setupListeners);

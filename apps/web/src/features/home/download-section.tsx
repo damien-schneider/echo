@@ -70,10 +70,10 @@ function ReleaseBadge() {
         />
       </div>
       <div aria-live="polite" className="flex flex-col items-center gap-1">
-        <p className="font-medium text-[15px] text-e-fg-1">
+        <p className="type-copy-sm font-medium text-e-fg-1">
           {release ? `Echo ${release.version}` : "Echo"}
         </p>
-        <p className="font-mono text-[12px] text-e-fg-3">{statusText}</p>
+        <p className="type-mono text-e-fg-3">{statusText}</p>
       </div>
     </div>
   );
@@ -89,10 +89,8 @@ function PlatformRow({
   return (
     <li className="flex flex-col gap-4 py-4 sm:h-20 sm:flex-row sm:items-center sm:gap-5 sm:py-0">
       <div className="flex flex-1 flex-col gap-[3px]">
-        <h3 className="font-semibold text-[17px] text-e-fg-1 tracking-[-0.2px]">
-          {platform.name}
-        </h3>
-        <p className="text-[13px] text-e-fg-3">{platform.requirement}</p>
+        <h3 className="type-title text-e-fg-1">{platform.name}</h3>
+        <p className="type-label text-e-fg-3">{platform.requirement}</p>
       </div>
       <div className="flex flex-wrap items-center gap-1">
         {platform.downloads.map((download) => (
@@ -125,13 +123,10 @@ export function DownloadSection() {
         <ReleaseBadge />
         <div className="flex w-full flex-col gap-8">
           <div className="flex flex-col items-center gap-3 text-center">
-            <h2
-              className="font-dot font-extrabold text-[28px] text-e-fg-1 leading-[1.2] sm:text-[36px]"
-              id="download-title"
-            >
+            <h2 className="type-headline text-e-fg-1" id="download-title">
               Download Echo
             </h2>
-            <p className="text-[16px] text-e-fg-2 leading-[1.55]">
+            <p className="type-copy text-e-fg-2">
               Free under the MIT license. No account, no tracking, no cloud.
             </p>
           </div>
@@ -144,7 +139,7 @@ export function DownloadSection() {
               />
             ))}
           </ul>
-          <p className="flex flex-wrap items-center gap-2 text-[13px]">
+          <p className="type-label flex flex-wrap items-center gap-2">
             <span className="flex-1 text-e-fg-3">
               Release notes and older versions are on GitHub.
             </span>

@@ -1,19 +1,17 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 interface ChoiceGroupProps<T extends string> {
   children: ReactNode;
   className?: string;
   disabled?: boolean;
-  /** Accessible name of the group. */
   label: string;
   onChange: (value: T) => void;
   value: T;
 }
 
-/** One-of-many pick whose options are whole rows or tiles; arrow keys move the pick. */
 export function ChoiceGroup<T extends string>({
   children,
   className,
@@ -38,12 +36,11 @@ export function ChoiceGroup<T extends string>({
 interface ChoiceItemProps {
   children: ReactNode;
   className?: string;
-  /** Accessible name, when the visible content reads differently. */
   label?: string;
   value: string;
 }
 
-/** One option of a ChoiceGroup; draws only the focus ring, the content shows the pick. */
+/** Draws only the focus ring; the content shows the pick. */
 export function ChoiceItem({
   children,
   className,

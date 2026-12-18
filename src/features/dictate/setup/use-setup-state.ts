@@ -6,12 +6,12 @@ import {
 import { useTranscriptionReadiness } from "@/features/models/use-transcription-readiness";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
-import { microphonePermission } from "@/features/permissions/microphone-permission";
-import type { PermissionId } from "@/features/permissions/permission-lifecycle";
+import type { PermissionId } from "@/features/permissions/lifecycle/permission-lifecycle";
 import {
   usePermission,
   usePermissionsStore,
-} from "@/features/permissions/permissions-store";
+} from "@/features/permissions/lifecycle/permissions-store";
+import { microphonePermission } from "@/features/permissions/microphone-permission";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
 const usePermissionReadiness = (): Record<PermissionId, Readiness> => {
@@ -34,7 +34,6 @@ export const useSetupShowsPermission = (id: PermissionId) => {
   return isOnRecord && readiness[id] === "missing";
 };
 
-/** Which of microphone, accessibility and model are still missing, with the model's state. */
 export const useDictateReadiness = () => {
   const model = useTranscriptionReadiness();
   const readiness = {
@@ -44,7 +43,6 @@ export const useDictateReadiness = () => {
   return { model, readiness };
 };
 
-/** What still stands between the user and a first dictation. */
 export const useSetupState = () => {
   const microphone = usePermission(microphonePermission);
   const accessibility = usePermission(accessibilityPermission);

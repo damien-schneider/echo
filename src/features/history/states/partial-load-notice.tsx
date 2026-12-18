@@ -4,7 +4,6 @@ import type {
 } from "@/features/history/feed/history-feed";
 import { CouldntLoad } from "@/features/load-states/couldnt-load";
 
-/** What each source is called when it fails to load. */
 export const SOURCE_SUBJECTS: Record<SourceName, string> = {
   captures: "your captures",
   dictations: "your transcriptions",
@@ -16,7 +15,6 @@ interface PartialLoadNoticeProps {
   onRetry: () => void;
 }
 
-/** Above the entries that did load: which kinds are missing, and a way to load them again. */
 export function PartialLoadNotice({
   failures,
   onRetry,

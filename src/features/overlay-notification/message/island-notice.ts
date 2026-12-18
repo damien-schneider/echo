@@ -4,7 +4,6 @@ import { useDictateShortcutName } from "@/features/shortcuts/use-dictate-keys";
 import { usePolishShortcutName } from "@/features/shortcuts/use-shortcut-names";
 import { useFollowSettings } from "@/stores/settings-store";
 
-/// The keys a hint names, as the user set them.
 export interface NoticeKeys {
   dictate: string;
   polish: string;
@@ -96,7 +95,7 @@ const NOTICE_WORDING: Record<IslandNotice["code"], NoticeWording> = {
   }),
 };
 
-/// A notice without its model still reads as a sentence.
+// A notice without its model still reads as a sentence.
 const UNNAMED_MODEL = "speech";
 
 export const noticeMessage = (
@@ -105,7 +104,7 @@ export const noticeMessage = (
 ): IslandMessage =>
   NOTICE_WORDING[notice.code](notice.model ?? UNNAMED_MODEL, keys);
 
-/// The island window loads settings only to name the keys the user set.
+// The island window loads settings only to name the keys the user set.
 export const useNoticeKeys = (): NoticeKeys => {
   useFollowSettings();
   return {

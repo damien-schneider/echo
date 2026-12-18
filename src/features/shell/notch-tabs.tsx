@@ -1,9 +1,9 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Tabs, TabsList, TabsTab } from "@ctrl-ui/react/ui/tabs";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { NOTCH_TABS, TABS, type TabId } from "@/features/navigation/navigation";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { NotchShape } from "@/features/shell/notch-shape";
-import { cn } from "@/lib/utils";
 
 export const TAB_PANEL_ID = "tab-panel";
 export const notchTabId = (tab: TabId) => `notch-tab-${tab}`;
@@ -14,7 +14,6 @@ const MOTION = "duration-(--e-dur-3) ease-(--e-ease-out)";
 const TAB_MOTION =
   "transition-[padding,color] [transition-duration:var(--e-dur-3),var(--e-dur-1)] ease-(--e-ease-out)";
 
-// Design: idle 36×30 (9 | icon 18 | 9), active 12 | icon 17 | 7 | label | 14.
 const TAB_PADDING = {
   active:
     "[--cui-tabs-trigger-padding-inline-end:14px] [--cui-tabs-trigger-padding-inline-start:12px]",
@@ -63,7 +62,7 @@ const renderTab = (tab: TabId, activeTab: TabId) => {
   );
 };
 
-/** Title-bar tabs inside the island notch; the island stays black in light mode too. */
+/** The island stays black in light mode too. */
 export function NotchTabs() {
   const activeTab = useNavigationStore((state) => state.tab);
   const openTab = useNavigationStore((state) => state.openTab);

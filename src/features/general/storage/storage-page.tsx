@@ -1,5 +1,6 @@
-import { StorageBar } from "@/features/general/storage/storage-bar";
+import { StorageBar } from "@/features/general/storage/bar/storage-bar";
 import {
+  type StorageEntry,
   splitSize,
   summarizeStorage,
 } from "@/features/general/storage/storage-entries";
@@ -31,12 +32,84 @@ const MeasuringRows = () => (
   </ul>
 );
 
-export function StoragePage() {
-  const { act, entries, failure, isLoading, retry, rowError } =
-    useStorageEntries();
+interface StorageSummaryProps {
+  entries: StorageEntry[];
+  measuring: boolean;
+}
+
+const StorageSummary = ({ entries, measuring }: StorageSummaryProps) => {
   const summary = summarizeStorage(entries);
   const used = splitSize(summary.usedMb);
   const pending = splitSize(summary.pendingMb);
+  return (
+    <div className="flex flex-col gap-[18px] px-6 pt-2 pb-1">
+      <div className="flex items-end justify-between gap-4">
+        <StatFigure
+          caption={`On ${thisDevice()}`}
+          unit={measuring ? undefined : used.unit}
+          value={measuring ? "—" : used.value}
+        />
+        {summary.pendingCaption ? (
+          <StatFigure
+            align="end"
+            caption={summary.pendingCaption}
+            unit={pending.unit}
+            value={`+${pending.value}`}
+          />
+        ) : null}
+      </div>
+      {measuring ? (
+        <div className="h-3 w-full rounded-full bg-e-fill-1" />
+      ) : (
+        <StorageBar entries={entries} />
+      )}
+    </div>
+  );
+};
+
+type StorageModelsProps = StorageSummaryProps &
+  Pick<ReturnType<typeof useStorageEntries>, "act" | "rowError">;
+
+const StorageModels = ({
+  act,
+  entries,
+  measuring,
+  rowError,
+}: StorageModelsProps) => {
+  if (measuring) {
+    return (
+      <>
+        <p className="sr-only" role="status">
+          Measuring your models…
+        </p>
+        <MeasuringRows />
+      </>
+    );
+  }
+  if (entries.length === 0) {
+    return (
+      <p className="type-row-desc px-6 text-e-fg-3" role="status">
+        {`No models on ${thisDevice()} yet.`}
+      </p>
+    );
+  }
+  return (
+    <InfoList label="Models on disk">
+      {entries.map((entry) => (
+        <StorageModelRow
+          entry={entry}
+          error={rowError(entry)}
+          key={entry.id}
+          onAction={(action) => act(entry, action)}
+        />
+      ))}
+    </InfoList>
+  );
+};
+
+export function StoragePage() {
+  const { act, entries, failure, isLoading, retry, rowError } =
+    useStorageEntries();
   // a total missing one source would jump when it lands, so measure until all are in
   const measuring = isLoading;
   if (failure && entries.length === 0 && !isLoading) {
@@ -54,28 +127,7 @@ export function StoragePage() {
       aria-label="Storage"
       className="flex flex-col gap-3"
     >
-      <div className="flex flex-col gap-[18px] px-6 pt-2 pb-1">
-        <div className="flex items-end justify-between gap-4">
-          <StatFigure
-            caption={`On ${thisDevice()}`}
-            unit={measuring ? undefined : used.unit}
-            value={measuring ? "—" : used.value}
-          />
-          {summary.pendingCaption ? (
-            <StatFigure
-              align="end"
-              caption={summary.pendingCaption}
-              unit={pending.unit}
-              value={`+${pending.value}`}
-            />
-          ) : null}
-        </div>
-        {measuring ? (
-          <div className="h-3 w-full rounded-full bg-e-fill-1" />
-        ) : (
-          <StorageBar entries={entries} />
-        )}
-      </div>
+      <StorageSummary entries={entries} measuring={measuring} />
       {failure ? (
         <div className="flex px-6">
           <CouldntLoad
@@ -86,31 +138,12 @@ export function StoragePage() {
           />
         </div>
       ) : null}
-      {measuring ? (
-        <>
-          <p className="sr-only" role="status">
-            Measuring your models…
-          </p>
-          <MeasuringRows />
-        </>
-      ) : null}
-      {!measuring && entries.length === 0 ? (
-        <p className="type-row-desc px-6 text-e-fg-3" role="status">
-          {`No models on ${thisDevice()} yet.`}
-        </p>
-      ) : null}
-      {!measuring && entries.length > 0 ? (
-        <InfoList label="Models on disk">
-          {entries.map((entry) => (
-            <StorageModelRow
-              entry={entry}
-              error={rowError(entry)}
-              key={entry.id}
-              onAction={(action) => act(entry, action)}
-            />
-          ))}
-        </InfoList>
-      ) : null}
+      <StorageModels
+        act={act}
+        entries={entries}
+        measuring={measuring}
+        rowError={rowError}
+      />
     </section>
   );
 }

@@ -17,7 +17,7 @@ interface IslandProps {
   size?: IslandSize;
 }
 
-// Notch that hangs from the screen edge; always dark, whatever the page theme.
+// Always dark, whatever the page theme.
 export function Island({ children, className, size = "sm" }: IslandProps) {
   return (
     <div

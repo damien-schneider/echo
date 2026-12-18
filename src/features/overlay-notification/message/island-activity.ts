@@ -1,4 +1,4 @@
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import {
   modelDownloadTitle,
   type OverlayDownloadProgress,
@@ -15,8 +15,7 @@ import {
   noticeMessage,
 } from "@/features/overlay-notification/message/island-notice";
 
-/// What the island draws: the dictation band, its live transcript, or one line of status.
-export type ActivityLayout =
+type ActivityLayout =
   | "dictation"
   | "live"
   | "meeting"
@@ -28,14 +27,11 @@ export type ActivityLayout =
 export interface ActivityContent {
   layout: ActivityLayout;
   message: IslandMessage;
-  /// 0–100 for a determinate bar.
+  // 0–100 for a determinate bar.
   progress: number | null;
 }
 
-export const noticeContent = (
-  text: string,
-  tone: IslandTone
-): ActivityContent => ({
+const noticeContent = (text: string, tone: IslandTone): ActivityContent => ({
   layout: "notice",
   message: islandMessageFor({ text, tone }),
   progress: null,

@@ -1,5 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { DaySection } from "@/features/entry-list/day-section";
 import { DropZone } from "@/features/history/files/drop-zone";
 import { FileJobRow } from "@/features/history/files/file-job-row";
@@ -13,7 +13,6 @@ import {
 const newestFirst = (items: readonly FileTranscriptionItem[]) =>
   [...items].sort((a, b) => b.timestamp - a.timestamp);
 
-/** Files: drop zone, the file being transcribed now, and the ones that finished. */
 export function FilesPage() {
   const items = useFileTranscriptionStore((state) => state.items);
   const clearCompleted = useFileTranscriptionStore(

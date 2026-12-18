@@ -1,21 +1,19 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { speakerStamp } from "@/features/meetings/lib/speakers";
 import { type LiveLine, liveLines } from "@/features/meetings/live/live-lines";
 import { visibleTranscript } from "@/features/meetings/shared/transcript-order";
-import { cn } from "@/lib/utils";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const SHOWN_LINES = 6;
-// The newest line reads fully; the two before it fade, as in the design.
+// The newest line reads fully; the two before it fade.
 const FADE_BY_AGE = ["opacity-100", "opacity-70"] as const;
 
-const LineText = ({ line, newest }: { line: LiveLine; newest: boolean }) => {
+function LineText({ line, newest }: { line: LiveLine; newest: boolean }) {
   if (!newest) {
-    return (
-      <p className="text-[14.5px] text-e-fg-1 leading-[1.5]">{line.text}</p>
-    );
+    return <p className="type-body text-e-fg-1">{line.text}</p>;
   }
   return (
-    <p className="text-[16.5px] text-e-fg-1 leading-[1.5]">
+    <p className="type-body-lg text-e-fg-1">
       {line.text}
       {line.live ? (
         <span
@@ -25,25 +23,25 @@ const LineText = ({ line, newest }: { line: LiveLine; newest: boolean }) => {
       ) : null}
     </p>
   );
-};
+}
 
 // Without Voxtral the dictation model still writes live lines.
-const EmptyTranscript = () => {
-  const recording = useMeetingStore((s) => s.activity === "recording");
+function EmptyTranscript() {
+  const recording = useMeetingStore((state) => state.activity === "recording");
   return (
-    <p className="px-6 text-[13px] text-e-fg-3">
+    <p className="type-label px-6 text-e-fg-3">
       {recording
         ? "Lines appear here as people talk."
         : "Lines appear here as they are transcribed."}
     </p>
   );
-};
+}
 
-export const LiveTranscript = () => {
-  const streamingFinals = useMeetingStore((s) => s.streamingFinals);
-  const liveSegments = useMeetingStore((s) => s.liveSegments);
-  const batchProgress = useMeetingStore((s) => s.batchProgress);
-  const interims = useMeetingStore((s) => s.interimSegments);
+export function LiveTranscript() {
+  const streamingFinals = useMeetingStore((state) => state.streamingFinals);
+  const liveSegments = useMeetingStore((state) => state.liveSegments);
+  const batchProgress = useMeetingStore((state) => state.batchProgress);
+  const interims = useMeetingStore((state) => state.interimSegments);
   const lines = liveLines({
     interims: [interims.mic, interims.system],
     segments: visibleTranscript(streamingFinals, liveSegments, batchProgress),
@@ -82,4 +80,4 @@ export const LiveTranscript = () => {
       })}
     </ol>
   );
-};
+}

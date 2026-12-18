@@ -14,7 +14,7 @@ export interface NativeOverlayTransitionState<Mode extends OverlayMode> {
   staged: StagedNativeOverlayTransition<Mode>;
 }
 
-export type NativeOverlayTransitionEvent<Mode extends OverlayMode> =
+type NativeOverlayTransitionEvent<Mode extends OverlayMode> =
   | { type: "error_dismissed" }
   | { generation: number; type: "prepare_started" }
   | {

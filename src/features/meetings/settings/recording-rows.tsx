@@ -8,10 +8,10 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-export const CallAudioRow = () => {
+export function CallAudioRow() {
   const enabled = useSettingOrDefault("meeting_system_audio_enabled");
   const updating = useIsSettingUpdating("meeting_system_audio_enabled");
-  const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const updateSetting = useSettingsStore((state) => state.updateSetting);
   return (
     <SettingRow
       description={`What ${thisDevice()} plays, like the other side of a Zoom call. Those voices become Speaker 1, Speaker 2.`}
@@ -27,12 +27,12 @@ export const CallAudioRow = () => {
       />
     </SettingRow>
   );
-};
+}
 
-export const WriteSummaryRow = () => {
+export function WriteSummaryRow() {
   const enabled = useSettingOrDefault("meeting_auto_summary");
   const updating = useIsSettingUpdating("meeting_auto_summary");
-  const updateSetting = useSettingsStore((s) => s.updateSetting);
+  const updateSetting = useSettingsStore((state) => state.updateSetting);
   const modelName = useSummaryModelName();
   return (
     <SettingRow
@@ -51,4 +51,4 @@ export const WriteSummaryRow = () => {
       />
     </SettingRow>
   );
-};
+}

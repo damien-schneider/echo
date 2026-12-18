@@ -1,8 +1,7 @@
 import type { Meeting } from "@/lib/types";
 import { dateOfUnixSeconds, groupByDay } from "@/lib/utils/time-format";
 
-export const wholeMinutes = (ms: number) =>
-  Math.max(1, Math.floor(ms / 60_000));
+const wholeMinutes = (ms: number) => Math.max(1, Math.floor(ms / 60_000));
 
 /** Meeting length in whole minutes, like a timer: "14 min", "1 h 12 min". */
 export const formatLength = (ms: number | null | undefined) => {

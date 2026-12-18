@@ -7,9 +7,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { CopyAction } from "@/features/controls/copy-action";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { DialogSurface } from "@/features/shell/dialog-surface";
@@ -24,8 +24,8 @@ const isFilesPageOpen = () => {
   return tab === "history" && pages.history === "files";
 };
 
-/** Shows a finished file's transcript, unless History › Files already shows it. */
-export function TranscriptionResultDialog() {
+// History › Files already shows the result, so the dialog only opens elsewhere.
+const useFinishedFile = () => {
   const [result, setResult] = useState<FileJobCompletion | null>(null);
   useEffect(
     () =>
@@ -39,6 +39,11 @@ export function TranscriptionResultDialog() {
       ),
     []
   );
+  return [result, setResult] as const;
+};
+
+export function TranscriptionResultDialog() {
+  const [result, setResult] = useFinishedFile();
   const openFiles = () => {
     setResult(null);
     useNavigationStore.getState().openPage("history", "files");

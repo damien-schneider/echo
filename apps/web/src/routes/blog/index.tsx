@@ -26,17 +26,15 @@ function PostCard({ post }: { post: BlogPost }) {
         params={{ slug: post.slug }}
         to="/blog/$slug"
       >
-        <div className="flex items-center justify-between gap-4 font-medium font-mono text-[11px] text-e-fg-3 uppercase tracking-[0.6px]">
+        <div className="type-eyebrow flex items-center justify-between gap-4 text-e-fg-3">
           <span>{post.category}</span>
           <span>{post.readingTime}</span>
         </div>
-        <h2 className="font-semibold text-[20px] text-e-fg-1 leading-[1.3] tracking-[-0.2px]">
-          {post.title}
-        </h2>
-        <p className="flex-1 text-[15px] text-e-fg-2 leading-[1.6]">
+        <h2 className="type-heading text-e-fg-1 leading-[1.3]">{post.title}</h2>
+        <p className="type-copy-sm flex-1 text-e-fg-2 leading-[1.6]">
           {post.description}
         </p>
-        <div className="flex items-center justify-between gap-4 pt-2 text-[13px]">
+        <div className="type-label flex items-center justify-between gap-4 pt-2">
           <time className="text-e-fg-3" dateTime={post.publishedAt}>
             {formatPostDate(post.publishedAt)}
           </time>
@@ -59,7 +57,9 @@ function BlogIndexPage() {
       title="Privacy, voice"
     >
       {blogPosts.length === 0 ? (
-        <p className="mt-16 text-[16px] text-e-fg-2">No posts yet.</p>
+        <p className="type-copy mt-16 text-e-fg-2 leading-normal">
+          No posts yet.
+        </p>
       ) : (
         <ul className="mt-16 grid gap-4 md:grid-cols-2 lg:mt-20">
           {blogPosts.map((post) => (

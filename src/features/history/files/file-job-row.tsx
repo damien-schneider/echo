@@ -1,4 +1,5 @@
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { DotProgress } from "@/components/ui/dot-progress";
 import { CopyAction } from "@/features/controls/copy-action";
 import { IconAction } from "@/features/controls/icon-action";
@@ -9,7 +10,6 @@ import {
   jobPercent,
   jobStatusLine,
 } from "@/features/history/files/file-job-copy";
-import { cn } from "@/lib/utils";
 import { clockTime } from "@/lib/utils/time-format";
 import {
   type FileTranscriptionItem,
@@ -22,9 +22,28 @@ const TONE_GLYPHS: Record<JobTone, DotGlyphName> = {
   progress: "waveform",
 };
 
-/** One dropped file: what Echo is doing with it, or how it ended. */
-export function FileJobRow({ item }: { item: FileTranscriptionItem }) {
+interface FinishedJobProps {
+  item: FileTranscriptionItem;
+  transcript: string | undefined;
+}
+
+const FinishedJobActions = ({ item, transcript }: FinishedJobProps) => {
   const removeItem = useFileTranscriptionStore((state) => state.removeItem);
+  return (
+    <div className="flex shrink-0 items-start gap-0.5">
+      {transcript ? (
+        <CopyAction subject="transcript" text={transcript} />
+      ) : null}
+      <IconAction
+        glyph="close"
+        label={`Dismiss ${item.fileName}`}
+        onClick={() => removeItem(item.id)}
+      />
+    </div>
+  );
+};
+
+export function FileJobRow({ item }: { item: FileTranscriptionItem }) {
   const line = jobStatusLine(item);
   const running = line.tone === "progress";
   const transcript = item.status === "complete" ? item.text?.trim() : undefined;
@@ -38,26 +57,15 @@ export function FileJobRow({ item }: { item: FileTranscriptionItem }) {
       }
       trailing={
         running ? null : (
-          <div className="flex shrink-0 items-start gap-0.5">
-            {transcript ? (
-              <CopyAction subject="transcript" text={transcript} />
-            ) : null}
-            <IconAction
-              glyph="close"
-              label={`Dismiss ${item.fileName}`}
-              onClick={() => removeItem(item.id)}
-            />
-          </div>
+          <FinishedJobActions item={item} transcript={transcript} />
         )
       }
     >
-      <p className="truncate font-medium text-[14.5px] text-e-fg-1">
+      <p className="type-body truncate font-medium text-e-fg-1">
         {item.fileName}
       </p>
       {transcript ? (
-        <p className="line-clamp-3 text-[14px] text-e-fg-2 leading-[1.45]">
-          {transcript}
-        </p>
+        <p className="type-body-sm line-clamp-3 text-e-fg-2">{transcript}</p>
       ) : null}
       <MetaLine
         lead={

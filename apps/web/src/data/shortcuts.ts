@@ -13,5 +13,4 @@ export const defaultShortcuts = {
 /** Wayland shortcuts don't swallow the keys, so Echo defaults to Ctrl Shift Space there. */
 export const waylandDictateKeys = ["Ctrl", "Shift", "Space"] as const;
 
-/** Keys in a sentence: "⌥ Space", "Ctrl Space". */
 export const keysInProse = (keys: readonly string[]) => keys.join(" ");

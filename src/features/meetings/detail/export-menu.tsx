@@ -5,8 +5,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { reportFailure } from "@/lib/async/report-failure";
 import type { ExportFormat } from "@/lib/types";
 import { useMeetingStore } from "@/stores/meeting-store";
@@ -39,13 +39,9 @@ interface ExportMenuProps {
   meetingTitle: string;
 }
 
-export const ExportMenu = ({
-  audioSrc,
-  meetingId,
-  meetingTitle,
-}: ExportMenuProps) => {
+const useMeetingExport = (meetingId: number, meetingTitle: string) => {
   const [exporting, setExporting] = useState(false);
-  const exportMeeting = useMeetingStore((s) => s.exportMeeting);
+  const exportMeeting = useMeetingStore((state) => state.exportMeeting);
   const run = async (save: () => Promise<void>) => {
     setExporting(true);
     try {
@@ -72,6 +68,18 @@ export const ExportMenu = ({
       }
       saveBlob(await response.blob(), `${meetingTitle}.wav`);
     });
+  return { exportAudio, exportTranscript, exporting };
+};
+
+export function ExportMenu({
+  audioSrc,
+  meetingId,
+  meetingTitle,
+}: ExportMenuProps) {
+  const { exportAudio, exportTranscript, exporting } = useMeetingExport(
+    meetingId,
+    meetingTitle
+  );
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -104,4 +112,4 @@ export const ExportMenu = ({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-};
+}

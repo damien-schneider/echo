@@ -56,7 +56,6 @@ const canSwitchTo = (row: RowState) =>
   !row.action.disabled &&
   row.status?.tone !== "error";
 
-/** One language model: name, footprint, what it is doing, and its one action. */
 export function PolishModelOption(props: PolishModelOptionProps) {
   const { model, onRepair, onSelect } = props;
   const row = polishModelRowState(props);

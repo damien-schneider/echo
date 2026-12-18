@@ -24,7 +24,7 @@ interface MicrophonePickerProps {
 const shownDevice = (stored: string | null | undefined) =>
   !stored || stored === "default" ? "Default" : stored;
 
-/** Device picker for a microphone setting; the list refreshes each time it opens. */
+/** The list refreshes each time it opens. */
 export function MicrophonePicker({ label, setting }: MicrophonePickerProps) {
   const stored = useSetting(setting);
   const isUpdating = useIsSettingUpdating(setting);
@@ -59,7 +59,6 @@ export function MicrophonePicker({ label, setting }: MicrophonePickerProps) {
 
 interface MicrophoneSelectorProps {
   description?: string;
-  /** Live input dots beside the picker (they move while the microphone is open). */
   showLevel?: boolean;
   title?: string;
 }

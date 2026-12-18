@@ -24,7 +24,6 @@ interface SurfacePromptPickerProps {
   surface: PromptSurface;
 }
 
-/** Borderless "Natural ▾" picker for the prompt a surface runs. */
 export const SurfacePromptPicker = ({
   label,
   surface,

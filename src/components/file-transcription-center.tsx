@@ -4,14 +4,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import {
   isFinishedJob,
   useFileTranscriptionStore,
 } from "@/stores/file-transcription-store";
 
-/** Title-bar shortcut to History › Files, counting files still being transcribed. */
 export function FileTranscriptionCenter() {
   const openPage = useNavigationStore((state) => state.openPage);
   const runningCount = useFileTranscriptionStore(
@@ -37,7 +36,7 @@ export function FileTranscriptionCenter() {
       >
         <DotIcon name="waveform" size={15} />
         {runningCount > 0 ? (
-          <span className="e-enter absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-e-lit font-semibold text-[10px] text-e-on-lit tabular-nums">
+          <span className="e-enter type-time absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-e-lit font-semibold text-e-on-lit">
             {runningCount}
           </span>
         ) : null}

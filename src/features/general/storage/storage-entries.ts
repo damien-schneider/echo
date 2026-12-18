@@ -1,7 +1,7 @@
 import type { TranscriptionProfileStatus } from "@/lib/types";
 import { formatModelSize } from "@/lib/utils/format";
 
-export interface PolishSource {
+interface PolishSource {
   downloadingPercent: number | null;
   id: string;
   isActive: boolean;
@@ -34,7 +34,7 @@ export interface StorageSources {
   })[];
 }
 
-export type StorageKind = "transcription" | "polish" | "meeting";
+type StorageKind = "transcription" | "polish" | "meeting";
 export type StorageAction = "remove" | "resume" | "download";
 export type StorageTone =
   | "fg-1"

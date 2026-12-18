@@ -1,28 +1,32 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
 
+const HEADING_SIZES = {
+  page: "type-hero",
+  "page-compact": "type-headline-lg",
+  section: "type-headline",
+} as const;
+
 interface DotHeadingProps {
   as?: "h1" | "h2";
   className?: string;
   id?: string;
   muted?: string;
+  size?: keyof typeof HEADING_SIZES;
   title: string;
 }
 
-// Two-tone Doto title: the second line is the quieter half of one sentence.
 export function DotHeading({
   as: Heading = "h2",
   className,
   id,
   muted,
+  size = "section",
   title,
 }: DotHeadingProps) {
   return (
     <Heading
-      className={cn(
-        "font-dot font-extrabold text-[28px] text-e-fg-1 leading-[1.2] sm:text-[36px]",
-        className
-      )}
+      className={cn(HEADING_SIZES[size], "text-e-fg-1", className)}
       id={id}
     >
       <span className="block">{title}</span>
@@ -49,11 +53,7 @@ export function SectionHead({
   return (
     <div className="flex flex-col gap-5">
       <DotHeading id={id} muted={muted} title={title} />
-      {lead && (
-        <p className="max-w-[560px] text-[16px] text-e-fg-2 leading-[1.55]">
-          {lead}
-        </p>
-      )}
+      {lead && <p className="type-copy max-w-[560px] text-e-fg-2">{lead}</p>}
       {children}
     </div>
   );

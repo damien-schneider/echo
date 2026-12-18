@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 /** initial: there at first render (no entrance); added: arrived later; exiting: removed, still leaving. */
 export type PresencePhase = "initial" | "added" | "exiting";
 
-export interface Presence<T> {
+interface Presence<T> {
   item: T;
   key: string;
   phase: PresencePhase;
@@ -56,7 +56,6 @@ export const mergePresence = <T>(
 export const settlePresence = <T>(entries: readonly Presence<T>[]) =>
   entries.filter((entry) => entry.phase !== "exiting");
 
-/** Items plus the ones still leaving; pair with PresenceItem for the shared enter/exit motion. */
 export const usePresence = <T>(
   items: readonly T[],
   keyOf: (item: T) => string

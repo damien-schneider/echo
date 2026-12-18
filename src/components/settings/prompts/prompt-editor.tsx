@@ -1,10 +1,10 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { Textarea } from "@ctrl-ui/react/ui/textarea";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useId, useState } from "react";
 import { SurfaceToggles } from "@/components/settings/prompts/surface-chips";
 import { usePromptActions } from "@/components/settings/prompts/use-prompt-actions";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { ConfirmButton } from "@/features/controls/confirm-button";
 import { InlineError } from "@/features/load-states/inline-error";
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
@@ -12,14 +12,13 @@ import {
   canLeaveSurface,
   type PromptSurface,
 } from "@/features/prompts/prompt-surfaces";
+import { errorDetail } from "@/lib/async/error-detail";
 import { tellOnFailure } from "@/lib/async/report-failure";
 import { couldnt } from "@/lib/copy";
-import { errorDetail } from "@/lib/utils";
 
 const SAVE_FAILED = couldnt("save the prompt");
 
 interface PromptEditorProps {
-  /** Surfaces the prompt runs on now. */
   current: readonly PromptSurface[];
   /** Absent for a new prompt. */
   entry?: PromptEntry;
@@ -146,7 +145,6 @@ const SurfacePicks = ({
   );
 };
 
-/** Inline editor: name, instruction, and the surfaces that run the prompt. */
 export const PromptEditor = (props: PromptEditorProps) => {
   const { current, entry, onClose } = props;
   const draft = usePromptDraft(props);

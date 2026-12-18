@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import { z } from "zod";
 import "@/app.css";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { ErrorDialog } from "@/components/error-dialog";
 import { Onboarding } from "@/components/onboarding/onboarding";
 import { TranscriptionResultDialog } from "@/components/transcription-result-dialog";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { GlassWindow } from "@/components/ui/glass-window";
 import { Spinner } from "@/components/ui/spinner";
 import { useNavigationEvents } from "@/features/navigation/use-navigation-events";
@@ -22,7 +22,7 @@ import {
   initialModelState,
   type ModelState,
   subscribeModelState,
-} from "@/lib/model-state";
+} from "@/lib/models/model-state";
 import { listenCancellable } from "@/lib/tauri-listener";
 import { useModelStoreSync } from "@/stores/model-store";
 import { useSettingOrDefault, useSettingsStore } from "@/stores/settings-store";
@@ -38,7 +38,6 @@ const useShowOnboarding = () => {
   return { finishOnboarding: () => setModelReady(true), showOnboarding };
 };
 
-/** Cmd/Ctrl+Shift+D turns debug mode on and off. */
 const useDebugShortcut = () => {
   const debugMode = useSettingOrDefault("debug_mode");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
@@ -63,7 +62,6 @@ const useDebugShortcut = () => {
   }, [debugMode, updateSetting]);
 };
 
-/** Tells the backend the window can be shown, retrying until it hears. */
 const useReadySignal = (isInitializing: boolean) => {
   const hasSignaledReady = useRef(false);
   useEffect(() => {
@@ -86,7 +84,7 @@ const useReadySignal = (isInitializing: boolean) => {
   }, [isInitializing]);
 };
 
-/** True while a file is dragged over the window; a transcription or an error ends it. */
+/** A transcription or an error ends the drag too. */
 const useIsDraggingFile = () => {
   const [isDragging, setIsDragging] = useState(false);
   useEffect(() => {
@@ -110,7 +108,6 @@ const useIsDraggingFile = () => {
   return isDragging;
 };
 
-/** The loaded model's state, which tints the window. */
 const useModelState = () => {
   const [modelState, setModelState] = useState<ModelState>(initialModelState());
   useEffect(
@@ -120,7 +117,6 @@ const useModelState = () => {
   return modelState;
 };
 
-/** Settings, stores and backend events the whole window follows. */
 const useWindowSync = () => {
   const initialize = useSettingsStore((s) => s.initialize);
   useFileTranscriptionListener();
@@ -134,7 +130,6 @@ const useWindowSync = () => {
   }, [initialize]);
 };
 
-/** Shown while a file is dragged over the window. */
 const DropOverlay = () => (
   <div className="e-fade-in pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-e-bg-deep/60 backdrop-blur-sm">
     <div className="flex flex-col items-center gap-3 text-e-fg-2">

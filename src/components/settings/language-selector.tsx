@@ -12,8 +12,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useId, useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import {
   LANGUAGES,
   type TranscriptionLanguage,
@@ -26,7 +26,6 @@ import {
 
 const AUTO_DETECT = "Auto-detect";
 
-/** "Language  Auto-detect ⌄": the label, then a quiet trigger that opens a searchable list. */
 export const LanguageSelector = () => {
   const id = useId();
   const selectedLanguage = useSettingOrDefault("selected_language");
@@ -43,7 +42,7 @@ export const LanguageSelector = () => {
   };
   return (
     <div className="flex items-center gap-2.5">
-      <label className="text-[13px] text-e-fg-3" htmlFor={id}>
+      <label className="type-label text-e-fg-3" htmlFor={id}>
         Language
       </label>
       <Popover onOpenChange={setIsOpen} open={isOpen}>

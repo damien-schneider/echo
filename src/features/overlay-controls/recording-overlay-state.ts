@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { NotificationRequest } from "@/features/overlay-controls/runtime/overlay-windows";
 import { couldnt } from "@/lib/copy";
-import type { ModelState } from "@/lib/model-state";
+import type { ModelState } from "@/lib/models/model-state";
 import type { PolishStatus } from "@/lib/types";
 
 /// What the island can do about the block it is showing — Rust names it, the island offers it.
@@ -74,15 +74,15 @@ export const activityDismissalFor = ({
   return null;
 };
 
-/// A worded button: lit when it is the way forward, raised when it stops or retries.
-export interface ActivityActionFace {
+// Lit when it is the way forward, raised when it stops or retries.
+interface ActivityActionFace {
   label: string;
   tone: "lit" | "raised";
 }
 
 /// The one button the activity bar offers, whatever is speaking through it.
 export interface ActivityAction {
-  /// Null for the finish mark, which speaks through its glyph.
+  // Null for the finish mark, which speaks through its glyph.
   face: ActivityActionFace | null;
   intent:
     | OverlayRemedy
@@ -270,7 +270,7 @@ export const modelStateLabel = ({
 
 export const isDisplayableProgress = (text: string) => text.trim().length > 0;
 
-/// Named by kind: every language model id starts "polish-", the speaker model "diarization-".
+// Every language model id starts "polish-", the speaker model "diarization-".
 export const modelDownloadTitle = (modelId: string) => {
   if (modelId.startsWith("polish-")) {
     return "Downloading the language model…";

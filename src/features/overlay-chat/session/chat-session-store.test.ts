@@ -46,11 +46,16 @@ const answer = (turn: StreamingTurn, text: string) =>
     messages: updateAssistantMessage(current.messages, turn.assistantId, text),
   }));
 
+const STARTUP_FAILURE = {
+  detail: "The local model failed to start",
+  title: "Couldn’t get a reply. Try again.",
+};
+
 const fail = (turn: StreamingTurn, question: string | null) =>
   changeChatSessionFromRequest(turn.handle, (current) =>
     failedTurn(current, {
       assistantId: turn.assistantId,
-      message: "The local model failed to start",
+      failure: STARTUP_FAILURE,
       question,
     })
   );
@@ -126,10 +131,10 @@ describe("a new chat request", () => {
     const previous = startTurn(1, "Old question");
     changeChatSession(2, () => ({ input: "New question" }));
 
-    changeChatSession(1, () => ({ error: "Late failure" }));
+    changeChatSession(1, () => ({ error: { title: "Late failure" } }));
     answer(previous, "Late answer");
 
-    expect(sessionOf(2).error).toBe("");
+    expect(sessionOf(2).error).toBeNull();
     expect(sessionOf(2).input).toBe("New question");
     expect(sessionOf(2).messages).toEqual([]);
   });
@@ -158,7 +163,7 @@ describe("switching prompt while an answer streams", () => {
     changeChatSessionFromRequest(first.handle, () => ({ request: null }));
 
     expect(sessionOf(1).request).toBe(second.handle);
-    expect(sessionOf(1).error).toBe("");
+    expect(sessionOf(1).error).toBeNull();
     expect(sessionOf(1).messages).toHaveLength(2);
   });
 });
@@ -169,7 +174,7 @@ describe("a question that fails", () => {
 
     fail(turn, "What does this mean?");
 
-    expect(sessionOf(1).error).toBe("The local model failed to start");
+    expect(sessionOf(1).error).toEqual(STARTUP_FAILURE);
     expect(sessionOf(1).input).toBe("What does this mean?");
     expect(sessionOf(1).messages).toEqual([]);
   });

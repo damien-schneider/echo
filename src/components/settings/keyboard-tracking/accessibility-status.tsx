@@ -1,8 +1,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
-import type { PermissionState } from "@/features/permissions/permission-lifecycle";
-import { usePermission } from "@/features/permissions/permissions-store";
+import type { PermissionState } from "@/features/permissions/lifecycle/permission-lifecycle";
+import { usePermission } from "@/features/permissions/lifecycle/permissions-store";
 import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingRow } from "@/features/settings/setting-row";
 import { getNormalizedOsPlatform } from "@/lib/os";
@@ -35,7 +35,6 @@ const AccessControl = ({
   );
 };
 
-/** macOS Accessibility status for typed-text tracking, with a way to grant it. */
 export const AccessibilityStatus = () => {
   const { act, state } = usePermission(accessibilityPermission);
   if (getNormalizedOsPlatform() !== "mac") {

@@ -9,7 +9,7 @@ const POST_PROCESS_RESULT_KINDS = {
 type PostProcessResultKind =
   (typeof POST_PROCESS_RESULT_KINDS)[keyof typeof POST_PROCESS_RESULT_KINDS];
 
-export interface PostProcessResult {
+interface PostProcessResult {
   content: string;
   kind: PostProcessResultKind;
   promptName?: string;

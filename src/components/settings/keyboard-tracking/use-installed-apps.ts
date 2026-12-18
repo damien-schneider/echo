@@ -10,7 +10,6 @@ export type InstalledApp = z.infer<typeof InstalledAppsSchema>[number];
 
 const NO_APPS: InstalledApp[] = [];
 
-/** Apps Echo can skip, minus those already skipped, and names for skipped bundle IDs. */
 export const useInstalledApps = (skippedBundleIds: string[]) => {
   const { load } = useInvokeOnce("get_installed_apps", InstalledAppsSchema);
   const apps = dataOr(load, NO_APPS);

@@ -58,8 +58,8 @@ function Lanes({ geometry }: { geometry: Geometry }) {
       <text
         className={
           position === 0
-            ? "fill-e-fg-1 font-sans text-[11.5px]"
-            : "fill-e-fg-2 font-sans text-[11.5px]"
+            ? "type-row-desc fill-e-fg-1"
+            : "type-row-desc fill-e-fg-2"
         }
         dominantBaseline="middle"
         x={0}
@@ -136,7 +136,7 @@ function Axis({ elapsedGradient, geometry, nowGradient }: AxisProps) {
       />
       {ticks.map((minute) => (
         <text
-          className="fill-e-fg-3 font-mono text-[10px]"
+          className="type-key fill-e-fg-3"
           key={minute}
           textAnchor="middle"
           x={laneStart + minute * scale}
@@ -146,7 +146,7 @@ function Axis({ elapsedGradient, geometry, nowGradient }: AxisProps) {
         </text>
       ))}
       <text
-        className="fill-e-fg-1 font-mono text-[10px]"
+        className="type-key fill-e-fg-1"
         textAnchor="middle"
         x={nowX}
         y={132}
@@ -194,7 +194,6 @@ function LanesDrawing({
 
 export const meetingMinutes = elapsedMinutes;
 
-// Your microphone and the call are recorded as two lanes; turns fill in as minutes pass.
 export function SpeakerLanes({ elapsed }: { elapsed: number }) {
   return (
     <>

@@ -19,7 +19,7 @@ function SearchResults({
   if (matches.length === 0) {
     return (
       <p className="type-row-desc px-2.5 text-e-fg-3" role="status">
-        No page matches.
+        No page found.
       </p>
     );
   }
@@ -50,7 +50,6 @@ function SearchResults({
   );
 }
 
-/** Left column: search pill, then the active tab's sub-pages or the search results. */
 export function RailColumn() {
   const [query, setQuery] = useState("");
   const openPage = useNavigationStore((state) => state.openPage);

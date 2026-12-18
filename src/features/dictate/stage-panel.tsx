@@ -1,6 +1,6 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
 import { LastDictationStrip } from "@/features/dictate/last-dictation/last-dictation-strip";
-import { cn } from "@/lib/utils";
 
 interface StagePanelProps {
   children: ReactNode;
@@ -8,7 +8,6 @@ interface StagePanelProps {
   spacing: "tight" | "loose";
 }
 
-/** Head of every Dictate page: the last dictation, then what this stage does to it. */
 export function StagePanel({ children, spacing }: StagePanelProps) {
   return (
     <div

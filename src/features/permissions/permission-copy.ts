@@ -1,4 +1,4 @@
-import type { MacosPermission } from "@/features/permissions/permission-lifecycle";
+import type { MacosPermission } from "@/features/permissions/lifecycle/permission-lifecycle";
 
 interface PermissionCopyOptions {
   /** Only development builds: their permission belongs to another app identity. */
@@ -12,7 +12,6 @@ interface PermissionCopyOptions {
   purpose: string;
 }
 
-/** Banner words for every state of one macOS permission. */
 export const permissionCopy = ({
   developmentNote,
   isDevelopment,

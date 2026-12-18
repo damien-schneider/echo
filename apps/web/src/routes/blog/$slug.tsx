@@ -63,7 +63,7 @@ function BlogPostPage() {
       title={post.title}
     >
       <article className="mt-14 max-w-[720px] lg:mt-20">
-        <p className="mb-10 border-e-edge border-b pb-6 text-[14px] text-e-fg-3">
+        <p className="type-body-sm mb-10 border-e-edge border-b pb-6 text-e-fg-3">
           Published{" "}
           <time dateTime={post.publishedAt}>
             {formatPostDate(post.publishedAt)}
@@ -73,7 +73,7 @@ function BlogPostPage() {
         <ul className="mt-14 flex flex-wrap gap-2">
           {post.tags.map((tag) => (
             <li
-              className="rounded-full bg-e-fill-2 px-3 py-1 font-mono text-[12px] text-e-fg-2"
+              className="type-mono rounded-full bg-e-fill-2 px-3 py-1 text-e-fg-2"
               key={tag}
             >
               {tag}

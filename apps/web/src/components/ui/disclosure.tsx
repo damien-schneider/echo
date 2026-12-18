@@ -56,7 +56,7 @@ export function DisclosureItem({
         }
       >
         {/* 14 px inset on top and right keeps the 36 px button concentric with the 32 px corner. */}
-        <Accordion.Trigger className="group/trigger flex w-full cursor-pointer items-start justify-between gap-4 rounded-[inherit] py-3.5 pr-3.5 pl-5 text-left font-medium text-[16px] text-e-fg-2 leading-snug transition-colors hover:text-e-fg-1 group-data-[open]:text-e-fg-1 sm:pl-7">
+        <Accordion.Trigger className="group/trigger type-copy flex w-full cursor-pointer items-start justify-between gap-4 rounded-[inherit] py-3.5 pr-3.5 pl-5 text-left font-medium text-e-fg-2 leading-snug transition-colors hover:text-e-fg-1 group-data-[open]:text-e-fg-1 sm:pl-7">
           <span className="py-[7px]">{question}</span>
           <span
             aria-hidden="true"
@@ -74,7 +74,7 @@ export function DisclosureItem({
         </Accordion.Trigger>
       </Accordion.Header>
       <Accordion.Panel className="h-(--accordion-panel-height) overflow-hidden transition-[height,opacity] duration-(--e-dur-3) ease-(--e-ease-out) data-[ending-style]:h-0 data-[starting-style]:h-0 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
-        <div className="max-w-[680px] pr-6 pb-[26px] pl-5 text-[15px] text-e-fg-2 leading-[1.6] sm:pr-16 sm:pl-7">
+        <div className="type-copy-sm max-w-[680px] pr-6 pb-[26px] pl-5 text-e-fg-2 leading-[1.6] sm:pr-16 sm:pl-7">
           {answer}
         </div>
       </Accordion.Panel>

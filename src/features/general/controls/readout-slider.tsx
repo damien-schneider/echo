@@ -13,7 +13,6 @@ interface ReadoutSliderProps {
   value: number;
 }
 
-/** Setting row with a 180px slider and its value in mono on the right ("70%", "0.18"). */
 export function ReadoutSlider({
   title,
   description,

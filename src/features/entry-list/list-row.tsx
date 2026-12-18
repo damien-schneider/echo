@@ -1,26 +1,22 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
 import type { PresencePhase } from "@/features/controls/presence";
 import { PresenceItem } from "@/features/controls/presence-item";
-import { cn } from "@/lib/utils";
 
 interface ListRowProps {
   /** Shown on hover, focus or while a delete awaits its second click, over the end of the first line. */
   actions?: ReactNode;
-  /** Title or text, then the MetaLine and anything below it. */
   children: ReactNode;
-  /** Accessible name of the row. */
   label?: string;
   /** PlayCapsule, or a LeadGlyph when there is nothing to play. */
   lead: ReactNode;
   /** From usePresence: rows added or removed after the list showed open and close. */
   phase?: PresencePhase;
-  /** Always-visible control at the row's end, e.g. Transcribe. */
   trailing?: ReactNode;
 }
 
-/** One entry of History, Files or Meetings: lead, text, meta, hover actions. */
 export function ListRow({
   actions,
   children,
@@ -47,7 +43,6 @@ export function ListRow({
   );
 }
 
-/** Lead of an entry with nothing to play: its kind, or what a job is doing. */
 export function LeadGlyph({
   className,
   glyph,

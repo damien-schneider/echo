@@ -8,7 +8,7 @@ import {
 } from "@/features/overlay-controls/recording-overlay-state";
 import type { OverlaySurface } from "@/features/overlay-controls/runtime/overlay-surface";
 
-export interface HudPresentation {
+interface HudPresentation {
   actionState: IslandActionState;
   hasActiveOperation: boolean;
   mode: HudMode;

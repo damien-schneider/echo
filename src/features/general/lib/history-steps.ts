@@ -1,4 +1,4 @@
-export const HISTORY_SIZES = [5, 10, 25, 50, 100, 250, 500, 1000] as const;
+const HISTORY_SIZES = [5, 10, 25, 50, 100, 250, 500, 1000] as const;
 const SMALLEST = Math.min(...HISTORY_SIZES);
 const LARGEST = Math.max(...HISTORY_SIZES);
 

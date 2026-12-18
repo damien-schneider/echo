@@ -1,19 +1,18 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { summaryBlocks } from "@/features/meetings/lib/summary-blocks";
 import { useSummaryModelName } from "@/features/meetings/settings/use-summary-model-name";
 import { ChooseLanguageModelButton } from "@/features/models/language-model-link";
 import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { errorDetail } from "@/lib/async/error-detail";
 import { couldnt } from "@/lib/copy";
 import { MeetingSummaryError } from "@/lib/llm/meeting-summary";
 import { thisDevice } from "@/lib/os";
-import { errorDetail } from "@/lib/utils";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 interface SummaryFailure {
-  /** The backend's reason, muted under the message. */
   detail?: string;
   message: string;
   needsSetup: boolean;
@@ -28,41 +27,40 @@ const toFailure = (error: unknown): SummaryFailure =>
         needsSetup: false,
       };
 
-const SummaryText = ({ summary }: { summary: string }) => (
-  <div className="flex flex-col px-6 py-1">
-    {summaryBlocks(summary).map((block, index) => {
-      const key = `${index}-${block.text}`;
-      if (block.kind === "heading") {
+function SummaryText({ summary }: { summary: string }) {
+  return (
+    <div className="flex flex-col px-6 py-1">
+      {summaryBlocks(summary).map((block, index) => {
+        const key = `${index}-${block.text}`;
+        if (block.kind === "heading") {
+          return (
+            <MonoLabel className="pt-3 pb-1 first:pt-1" key={key} tone="faint">
+              {block.text}
+            </MonoLabel>
+          );
+        }
+        if (block.kind === "point") {
+          return (
+            <p
+              className="type-body-sm flex gap-3 py-[7px] text-e-fg-1"
+              key={key}
+            >
+              <span className="flex h-5 w-[5px] shrink-0 items-center">
+                <span className="size-[5px] rounded-full bg-e-fg-2" />
+              </span>
+              {block.text}
+            </p>
+          );
+        }
         return (
-          <MonoLabel className="pt-3 pb-1 first:pt-1" key={key} tone="faint">
-            {block.text}
-          </MonoLabel>
-        );
-      }
-      if (block.kind === "point") {
-        return (
-          <p
-            className="flex gap-3 py-[7px] text-[14px] text-e-fg-1 leading-[1.45]"
-            key={key}
-          >
-            <span className="flex h-5 w-[5px] shrink-0 items-center">
-              <span className="size-[5px] rounded-full bg-e-fg-2" />
-            </span>
+          <p className="type-body-sm py-[7px] text-e-fg-1" key={key}>
             {block.text}
           </p>
         );
-      }
-      return (
-        <p
-          className="py-[7px] text-[14px] text-e-fg-1 leading-[1.45]"
-          key={key}
-        >
-          {block.text}
-        </p>
-      );
-    })}
-  </div>
-);
+      })}
+    </div>
+  );
+}
 
 const summaryCredit = (summary: string | null, modelName: string | null) => {
   if (!summary) {
@@ -78,8 +76,20 @@ interface SummarySectionProps {
   summary: string | null;
 }
 
-export const SummarySection = ({ meetingId, summary }: SummarySectionProps) => {
-  const generateSummary = useMeetingStore((s) => s.generateSummary);
+const SummaryFailureNote = ({ failure }: { failure: SummaryFailure }) => (
+  <div className="flex items-center gap-3 px-6" role="alert">
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <p className="type-row-desc text-e-rec-text">{failure.message}</p>
+      {failure.detail ? (
+        <p className="type-row-desc text-e-fg-3">{failure.detail}</p>
+      ) : null}
+    </div>
+    {failure.needsSetup ? <ChooseLanguageModelButton /> : null}
+  </div>
+);
+
+export function SummarySection({ meetingId, summary }: SummarySectionProps) {
+  const generateSummary = useMeetingStore((state) => state.generateSummary);
   const modelName = useSummaryModelName();
   const [writing, setWriting] = useState(false);
   const [failure, setFailure] = useState<SummaryFailure>();
@@ -115,18 +125,8 @@ export const SummarySection = ({ meetingId, summary }: SummarySectionProps) => {
         headingLevel="h3"
         title="Summary"
       />
-      {failure ? (
-        <div className="flex items-center gap-3 px-6" role="alert">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="type-row-desc text-e-rec-text">{failure.message}</p>
-            {failure.detail ? (
-              <p className="type-row-desc text-e-fg-3">{failure.detail}</p>
-            ) : null}
-          </div>
-          {failure.needsSetup ? <ChooseLanguageModelButton /> : null}
-        </div>
-      ) : null}
+      {failure ? <SummaryFailureNote failure={failure} /> : null}
       {summary ? <SummaryText summary={summary} /> : null}
     </div>
   );
-};
+}

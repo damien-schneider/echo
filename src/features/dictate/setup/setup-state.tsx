@@ -1,6 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { DotProgress } from "@/components/ui/dot-progress";
 import {
   type SetupStepId,
@@ -62,9 +62,7 @@ const ModelStep = ({ setup }: { setup: DictateSetup }) => {
   if (line.download) {
     return (
       <div className="flex flex-col gap-2 px-6">
-        <p className="text-[14px] text-e-fg-2 tabular-nums leading-[1.5]">
-          {line.text}
-        </p>
+        <p className="type-body-sm text-e-fg-2 tabular-nums">{line.text}</p>
         <DotProgress
           label={`${line.active.label} model download`}
           value={line.download.percentage}
@@ -74,7 +72,7 @@ const ModelStep = ({ setup }: { setup: DictateSetup }) => {
   }
   return (
     <div className="flex items-center gap-5 px-6">
-      <p className="flex-1 text-[14px] text-e-fg-2 leading-[1.5]">
+      <p className="type-body-sm flex-1 text-e-fg-2">
         {`Echo needs the ${line.active.label} model to write what you say (${formatModelSize(line.active.download_size_mb)}).`}
       </p>
       <Button onClick={setup.model.resolve} size="md" variant="surface">
@@ -87,7 +85,7 @@ const ModelStep = ({ setup }: { setup: DictateSetup }) => {
 
 const AccessibilityStep = ({ setup }: { setup: DictateSetup }) => (
   <div className="flex items-center gap-5 px-6">
-    <p className="flex-1 text-[14px] text-e-fg-2 leading-[1.5]">
+    <p className="type-body-sm flex-1 text-e-fg-2">
       Echo needs Accessibility to paste into other apps.
     </p>
     <Button
@@ -109,7 +107,6 @@ const STEP_VIEWS: Record<
   model: ModelStep,
 };
 
-/** "3 steps before your first dictation", with the action for each. */
 export function DictateSetupSteps({ setup }: { setup: DictateSetup }) {
   const count = setup.steps.length;
   return (
@@ -118,11 +115,9 @@ export function DictateSetupSteps({ setup }: { setup: DictateSetup }) {
       className="flex flex-col gap-7"
     >
       <div className="flex items-center gap-[18px] px-6">
-        <span className="font-bold font-dot text-[64px] text-e-fg-1 leading-none">
-          {count}
-        </span>
+        <span className="type-display text-e-fg-1">{count}</span>
         <h2
-          className="font-medium text-[18px] text-e-fg-1"
+          className="type-heading font-medium text-e-fg-1"
           id="dictate-setup-title"
         >
           {count === 1 ? "step" : "steps"} before your first dictation
@@ -134,7 +129,7 @@ export function DictateSetupSteps({ setup }: { setup: DictateSetup }) {
           return <StepView key={step} setup={setup} />;
         })}
       </div>
-      <p className="flex items-center gap-2 px-6 text-[12px] text-e-fg-3">
+      <p className="type-row-desc flex items-center gap-2 px-6 text-e-fg-3">
         <DotIcon name="lock" size={13} />
         {`Everything stays on ${thisDevice()}.`}
       </p>

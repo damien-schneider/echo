@@ -1,8 +1,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { KeyCombo } from "@echo/ui/key-cap";
 import type { FeedFilter } from "@/features/history/feed/history-feed";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
-import { KeyCombo } from "@/features/settings/key-cap";
 import { StatusPanel } from "@/features/settings/status-panel";
 import {
   SAVE_SELECTION_BINDING,
@@ -103,7 +103,6 @@ function NoCaptures() {
   );
 }
 
-/** What an empty filter says, and how to fill it. */
 export function HistoryEmptyState({ filter }: { filter: FeedFilter }) {
   if (filter === "typed") {
     return <NoTypedText />;

@@ -8,7 +8,7 @@ const pad2 = (value: number) => String(value).padStart(2, "0");
 export const dayKey = (date: Date) =>
   `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 
-export const startOfDay = (date: Date) =>
+const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 /** Midnight `days` calendar days before `date`. */
@@ -43,7 +43,7 @@ export const dayLabel = (date: Date, now: Date) => {
   });
 };
 
-export interface DayGroup<T> {
+interface DayGroup<T> {
   items: T[];
   key: string;
   label: string;

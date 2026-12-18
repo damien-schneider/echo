@@ -39,7 +39,7 @@ function HeroActions() {
       >
         <GithubIcon className="size-[19px]" />
         View on GitHub
-        <StarCount className="text-[12.5px]" />
+        <StarCount className="type-mono" />
       </ButtonLink>
     </div>
   );
@@ -61,10 +61,7 @@ export function HeroSection() {
       />
       <HeroIsland step={stage.id} words={words} />
       <div className="relative mx-auto flex max-w-[1440px] flex-col gap-11 px-5 pt-32 sm:px-10 sm:pt-40 lg:px-40 lg:pt-[196px]">
-        <h1
-          className="text-balance font-dot font-extrabold text-[34px] text-e-fg-1 leading-[1.15] sm:text-[48px] xl:text-[62px]"
-          id="hero-title"
-        >
+        <h1 className="type-hero text-balance text-e-fg-1" id="hero-title">
           <span className="block">Speak into any app</span>
           <span className="block text-e-fg-3">
             Nothing leaves your computer

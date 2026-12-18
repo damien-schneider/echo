@@ -1,6 +1,5 @@
 import { splitWords } from "@/components/motion/stagger";
 
-// The hero loop: the island hears a sentence, Echo pastes it, the mail clears, the island listens again.
 export const heroSteps = [
   { id: "heard", ms: 1400 },
   { id: "pasted", ms: 2600 },

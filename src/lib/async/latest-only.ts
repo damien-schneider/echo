@@ -1,4 +1,4 @@
-export type LatestResult<T> = { current: false } | { current: true; value: T };
+type LatestResult<T> = { current: false } | { current: true; value: T };
 
 /** Wraps a loader so only its newest call reports: older calls that settle later come back `current: false`. */
 export const latestOnly = <Args extends unknown[], T>(

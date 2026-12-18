@@ -41,14 +41,13 @@ const neverSent = [
 
 function RegionLabel({ glyph, label }: { glyph: DotGlyphName; label: string }) {
   return (
-    <p className="flex items-center gap-2 font-medium text-[13px] text-e-fg-2">
+    <p className="type-label flex items-center gap-2 font-medium text-e-fg-2">
       <DotIcon name={glyph} size={14} />
       {label}
     </p>
   );
 }
 
-// Data travels from one local step to the next; nothing in the line leaves the row.
 const flowTimings = [
   ["[animation-delay:0s]", "[animation-delay:-1.4s]"],
   ["[animation-delay:-0.5s]", "[animation-delay:-1.9s]"],
@@ -90,7 +89,7 @@ function LocalFlows() {
         const [toModel, toOutput] = flowTimings[position] ?? flowTimings[0];
         return (
           <li
-            className="flex flex-col gap-2 text-[14px] sm:flex-row sm:items-center sm:gap-3.5"
+            className="type-body-sm flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3.5"
             key={flow.input}
           >
             <span className="flex items-center gap-2 font-medium text-e-fg-1 sm:w-[140px]">
@@ -101,7 +100,7 @@ function LocalFlows() {
             <span className="flex items-center gap-2 font-medium text-e-fg-1 sm:w-[196px]">
               {model?.name}
               {model && (
-                <span className="font-mono text-[11px] text-e-fg-3">
+                <span className="type-time text-e-fg-3">
                   {formatMegabytes(model.megabytes)}
                 </span>
               )}
@@ -140,10 +139,10 @@ export function PrivacySection() {
           <ul className="flex flex-col gap-3.5">
             {onlineReasons.map((reason) => (
               <li className="flex flex-col gap-[3px]" key={reason.title}>
-                <span className="font-medium text-[14px] text-e-fg-1">
+                <span className="type-body-sm font-medium text-e-fg-1">
                   {reason.title}
                 </span>
-                <span className="text-[13px] text-e-fg-3 leading-[1.45]">
+                <span className="type-label text-e-fg-3 leading-[1.45]">
                   {reason.text}
                 </span>
               </li>
@@ -154,7 +153,7 @@ export function PrivacySection() {
           </div>
           <ul className="flex flex-col gap-2">
             {neverSent.map((item) => (
-              <li className="text-[14px] text-e-fg-1" key={item}>
+              <li className="type-body-sm text-e-fg-1" key={item}>
                 {item}
               </li>
             ))}

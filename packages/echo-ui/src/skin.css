@@ -1,5 +1,4 @@
-/* ctrl-ui base variables, remapped onto the Echo palette so every control matches.
-   Re-declared on nested .dark (the island notch) so they resolve to dark values there. */
+/* Re-declared on nested .dark (the island notch) so the remapped ctrl-ui variables resolve to dark there. */
 :root,
 [data-skin="echo"],
 [data-skin="echo"] .dark {
@@ -55,28 +54,30 @@
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 240ms;
-  /* Composites: the design's raised pill, lit pill, recessed well, cards and mock windows. */
   --e-raised-fill: linear-gradient(180deg, var(--e-raised-hi), var(--e-raised));
-  --e-raised-shadow: 0 2px 6px var(--e-shadow-1), inset 0 1px 0 #ffffff24;
+  --e-raised-shadow:
+    0 2px 6px var(--e-shadow-1), inset 0 1px 0 var(--e-highlight-2);
   --e-lit-fill: linear-gradient(180deg, var(--e-lit), var(--e-lit-low));
   --e-lit-shadow:
     inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-3),
     0 4px 12px var(--e-shadow-2), 0 0 16px var(--e-glow-1);
-  --e-well-shadow: inset 0 1px 3px var(--e-inset-3), inset 0 -1px 0 #ffffff14;
-  --e-field-shadow: inset 0 1px 0 #ffffff17;
+  --e-well-shadow:
+    inset 0 1px 3px var(--e-inset-3), inset 0 -1px 0 var(--e-highlight-1);
+  --e-field-shadow: inset 0 1px 0 var(--e-highlight-1);
   --e-key-shadow:
-    inset 0 1px 0 #ffffff14, inset 0 -2px 0 var(--e-inset-2),
+    inset 0 1px 0 var(--e-highlight-1), inset 0 -2px 0 var(--e-inset-2),
     0 2px 0 var(--e-shadow-3), 0 4px 8px var(--e-shadow-1);
   --e-card-shadow:
-    inset 0 1px 0 #ffffff14, 0 1px 1px var(--e-shadow-3),
+    inset 0 1px 0 var(--e-highlight-1), 0 1px 1px var(--e-shadow-3),
     0 6px 16px var(--e-shadow-1);
   --e-window-shadow:
-    inset 0 1px 0 #ffffff14, 0 1px 1px var(--e-shadow-3),
+    inset 0 1px 0 var(--e-highlight-1), 0 1px 1px var(--e-shadow-3),
     0 24px 48px var(--e-shadow-2);
-  --e-stage-shadow: inset 0 1px 0 #ffffff14, 0 24px 60px var(--e-shadow-2);
+  --e-stage-shadow:
+    inset 0 1px 0 var(--e-highlight-1), 0 24px 60px var(--e-shadow-2);
   --e-thumb-fill: linear-gradient(180deg, var(--e-thumb-hi), var(--e-thumb));
   --e-thumb-shadow:
-    inset 0 1px 1px #ffffff33, inset 0 -2px 4px var(--e-inset-2),
+    inset 0 1px 1px var(--e-highlight-3), inset 0 -2px 4px var(--e-inset-2),
     0 1px 1px var(--e-shadow-3), 0 4px 10px var(--e-shadow-2);
   --e-window-fill:
     radial-gradient(62% 42% at 42% -2%, var(--e-haze-1), var(--e-haze-0)),
@@ -97,6 +98,11 @@
     --cui-button-font-weight: 500;
     --cui-button-press-scale: 0.97;
     letter-spacing: -0.1px;
+    /* The recipe only eases scale; hover, press and tone changes ease too. */
+    transition-timing-function: var(--e-ease-out);
+    transition-duration: var(--e-dur-1);
+    transition-property:
+      scale, translate, color, background-color, border-color, box-shadow;
   }
 
   [data-skin="echo"] :where([data-control-family="button"][data-size="xs"]) {
@@ -123,9 +129,8 @@
     --cui-button-font-size: 16px;
   }
 
-  /* L Button tone="raised" */
   [data-skin="echo"]
-  :where([data-control-family="button"][data-variant="surface"]) {
+    :where([data-control-family="button"][data-variant="surface"]) {
     --cui-button-background: transparent;
     --cui-button-background-image: var(--e-raised-fill);
     --cui-button-foreground: var(--e-fg-1);
@@ -136,9 +141,8 @@
     --cui-button-active-hover-background: var(--e-fill-2);
   }
 
-  /* L Button tone="primary" */
   [data-skin="echo"]
-  :where([data-control-family="button"][data-variant="solid"]) {
+    :where([data-control-family="button"][data-variant="solid"]) {
     --cui-button-background: var(--e-lit-low);
     --cui-button-background-image: var(--e-lit-fill);
     --cui-button-foreground: var(--e-on-lit);
@@ -149,14 +153,13 @@
     --cui-button-font-weight: 600;
   }
 
-  /* L Button tone="ghost" */
   [data-skin="echo"]
-  :where(
-    [data-control-family="button"]:is(
-      [data-variant="ghost"],
-      [data-variant="quiet"]
-    )
-  ) {
+    :where(
+      [data-control-family="button"]:is(
+        [data-variant="ghost"],
+        [data-variant="quiet"]
+      )
+    ) {
     --cui-button-foreground: var(--e-fg-2);
     --cui-button-hover-background: var(--e-fill-1);
     --cui-button-hover-foreground: var(--e-fg-1);
@@ -190,6 +193,14 @@
     --cui-popup-item-font-size: 13.5px;
   }
 
+  /* ctrl-ui inverts tooltip text for a dark bubble; on the raised surface it must stay fg-1. */
+  [data-skin="echo"]
+  :where(
+    [data-control-family="popup"][data-popup-kind="tooltip"][data-popup-part="surface"]
+  ) {
+    --cui-popup-foreground: var(--e-fg-1);
+  }
+
   [data-skin="echo"]
     :where([data-control-family="collapsible"][data-slot="root"]) {
     --cui-collapsible-trigger-hover-background: transparent;
@@ -200,11 +211,10 @@
     transition: none;
   }
 
-  /* Setting rows: no cards, no dividers, design paddings (row 13×4 inside a 4×20 list). */
   [data-skin="echo"]
-  :where(
-    [data-control-family="field"][data-field-kind="field"][data-slot="group"][data-variant="card"]
-  ) {
+    :where(
+      [data-control-family="field"][data-field-kind="field"][data-slot="group"][data-variant="card"]
+    ) {
     --cui-field-group-background: transparent;
     --cui-field-group-border-width: 0px;
     --cui-field-group-radius: 0px;
@@ -221,9 +231,8 @@
     --cui-field-description-font-size: 12px;
   }
 
-  /* L Search / text inputs: recessed pill */
   [data-skin="echo"]
-  :where([data-control-family="field"][data-control="true"]) {
+    :where([data-control-family="field"][data-control="true"]) {
     --cui-field-radius: 18px;
     --cui-field-background: var(--e-fill-1);
     --cui-field-hover-background: var(--e-fill-2);
@@ -235,11 +244,10 @@
     --cui-field-font-size: 13.5px;
   }
 
-  /* L Select tone="raised" */
   [data-skin="echo"]
-  :where(
-    [data-control-family="field"][data-field-kind="select"][data-slot="trigger"]
-  ) {
+    :where(
+      [data-control-family="field"][data-field-kind="select"][data-slot="trigger"]
+    ) {
     --cui-field-radius: 9999px;
     --cui-field-background: var(--e-raised-hi);
     --cui-field-hover-background: var(--e-fill-2);
@@ -275,7 +283,6 @@
     --cui-field-font-size: 12.5px;
   }
 
-  /* L Switch: 56×22 track, 34×26 knob overhanging the track by 2px. */
   [data-skin="echo"] :where([data-control-family="switch"][data-slot="root"]) {
     --cui-switch-inline-size: 56px;
     --cui-switch-height: 22px;
@@ -287,13 +294,13 @@
     --cui-switch-hover-background: var(--e-fill-3);
     --cui-switch-press-background: var(--e-fill-3);
     --cui-switch-shadow:
-      inset 0 1px 2px var(--e-inset-2), inset 0 -1px 0 #ffffff0f;
+      inset 0 1px 2px var(--e-inset-2), inset 0 -1px 0 var(--e-highlight-1);
     --cui-switch-checked-background: var(--e-lit-track);
     --cui-switch-checked-hover-background: var(--e-lit-track-hi);
     --cui-switch-checked-press-background: var(--e-lit-track-hi);
     --cui-switch-thumb-background: var(--e-knob-off);
     --cui-switch-thumb-shadow:
-      inset 0 1px 0 #ffffff66, inset 0 -1.5px 2px var(--e-inset-1),
+      inset 0 1px 0 var(--e-highlight-4), inset 0 -1.5px 2px var(--e-inset-1),
       0 1px 1px var(--e-shadow-3), 0 4px 10px var(--e-shadow-2);
   }
 
@@ -311,7 +318,6 @@
     margin: -2px;
   }
 
-  /* L Segmented: deep well, raised thumb. */
   [data-skin="echo"] :where([data-control-family="tabs"][data-slot="root"]) {
     --cui-tabs-trigger-radius: 9999px;
     --cui-tabs-list-padding: 4px;
@@ -339,7 +345,6 @@
     --cui-tabs-trigger-padding-inline: 16px;
   }
 
-  /* L Key */
   [data-skin="echo"] :where([data-control-family="kbd"][data-slot="root"]) {
     --cui-kbd-radius: 6px;
     --cui-kbd-background: var(--e-surface-hi);
@@ -350,11 +355,10 @@
     --cui-kbd-font-size: 11px;
   }
 
-  /* Volume track: lit fill on a recessed groove, knob like the switch. */
   [data-skin="echo"]
-  :where(
-    [data-control-family="range"][data-range-kind="slider"][data-slot="root"]
-  ) {
+    :where(
+      [data-control-family="range"][data-range-kind="slider"][data-slot="root"]
+    ) {
     --cui-range-track-size: 8px;
     --cui-range-track-background: var(--e-fill-2);
     --cui-range-track-dragging-background: var(--e-fill-2);

@@ -13,7 +13,7 @@ import { textLinkRecipe } from "@/components/ui/interactive";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { githubRepoUrl } from "@/lib/site-links";
 
-const navLinkClass = cn(textLinkRecipe, "font-medium text-[14px] text-e-fg-2");
+const navLinkClass = cn(textLinkRecipe, "type-body-sm font-medium text-e-fg-2");
 
 function GithubButton() {
   return (
@@ -26,7 +26,7 @@ function GithubButton() {
     >
       <GithubIcon className="size-4" />
       GitHub
-      <StarCount className="text-[11px]" />
+      <StarCount className="type-time" />
     </ButtonLink>
   );
 }

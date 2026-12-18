@@ -1,7 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { formatMegabytes } from "@/data/models";
 
-export type DotTone = "lit" | "muted";
+type DotTone = "lit" | "muted";
 
 export interface DotSegment {
   label?: string;
@@ -86,7 +86,6 @@ function placeSegments(segments: readonly DotSegment[]) {
   return { dots, starts, width: (slot - 1) * segmentPitch };
 }
 
-// Segments sit one empty slot apart with their labels under each start.
 export function SegmentedDots({
   segments,
 }: {
@@ -115,11 +114,9 @@ export function SegmentedDots({
           x={(starts[position] ?? 0) * segmentPitch + 2}
           y={38}
         >
-          <tspan className="fill-e-fg-2 font-sans text-[13px]">
-            {segment.label}
-          </tspan>
+          <tspan className="type-label fill-e-fg-2">{segment.label}</tspan>
           <tspan
-            className="fill-e-fg-1 font-medium font-mono text-[12px]"
+            className="type-mono fill-e-fg-1 font-medium"
             dy={20}
             x={(starts[position] ?? 0) * segmentPitch + 2}
           >

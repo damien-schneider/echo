@@ -22,7 +22,6 @@ interface DotWaveformProps {
   isLive: boolean;
 }
 
-// Silence is a row of dots; speech grows them into round bars, the app's dot-matrix voice.
 export function DotWaveform({ bars = 9, className, isLive }: DotWaveformProps) {
   return (
     <span

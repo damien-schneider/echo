@@ -13,12 +13,12 @@ export const downloadDictionary = (dictionary: readonly DictionaryEntry[]) => {
   URL.revokeObjectURL(url);
 };
 
-export type PickedDictionary =
+type PickedDictionary =
   | { status: "cancelled" }
   | { status: "invalid" }
   | { entries: DictionaryEntry[]; status: "ok" };
 
-const readPicked = async (
+export const readPickedDictionary = async (
   file: File | undefined
 ): Promise<PickedDictionary> => {
   if (!file) {
@@ -35,7 +35,7 @@ export const pickDictionaryFile = () =>
     input.type = "file";
     input.accept = "application/json";
     input.addEventListener("change", () => {
-      readPicked(input.files?.[0])
+      readPickedDictionary(input.files?.[0])
         .then(resolve)
         .catch(() => resolve({ status: "invalid" }));
     });

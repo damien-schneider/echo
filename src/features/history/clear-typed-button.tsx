@@ -8,7 +8,6 @@ const clearTyped = async () => {
   }
 };
 
-/** Deletes every typed-text entry, on a second click. */
 export function ClearTypedButton() {
   const hasTyped = useHistorySourcesStore(
     (state) => state.typed.status === "ready" && state.typed.data.length > 0

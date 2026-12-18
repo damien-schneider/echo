@@ -5,7 +5,6 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-/** Section switch that shows or hides the island on screen. */
 export const ShowIslandSwitch = () => {
   const isShown = useSettingOrDefault("overlay_position") === "edge";
   const updating = useIsSettingUpdating("overlay_position");

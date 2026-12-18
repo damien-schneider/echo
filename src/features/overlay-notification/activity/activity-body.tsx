@@ -31,7 +31,6 @@ const ProgressBody = ({ content }: Pick<ActivityBodyProps, "content">) => {
   );
 };
 
-/// The words between the island's glyph and its buttons, drawn the way the layout reads.
 export const ActivityBody = ({
   content,
   isAlert,

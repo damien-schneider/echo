@@ -10,17 +10,21 @@ import type { MeetingSegment } from "@/lib/types";
 const line = (
   source: "mic" | "system",
   label: string,
-  startMs: number,
-  endMs = startMs + 1000
+  startMs: number
 ): MeetingSegment => ({
   audio_source: source,
   confidence: null,
-  end_ms: endMs,
+  end_ms: startMs + 1000,
   id: startMs,
   meeting_id: 1,
   speaker_label: label,
   start_ms: startMs,
   text: "…",
+});
+
+const until = (segment: MeetingSegment, endMs: number): MeetingSegment => ({
+  ...segment,
+  end_ms: endMs,
 });
 
 describe("speakerNamer", () => {
@@ -82,14 +86,14 @@ describe("talkShare", () => {
   it("is the share of speech that came from the mic", () => {
     expect(
       talkShare([
-        line("mic", "Speaker", 0, 4000),
-        line("system", "Guest", 4000, 10_000),
+        until(line("mic", "Speaker", 0), 4000),
+        until(line("system", "Guest", 4000), 10_000),
       ])
     ).toBe(40);
   });
 
   it("is unknown until both the mic and the call have spoken", () => {
-    expect(talkShare([line("mic", "Speaker", 0, 4000)])).toBeNull();
+    expect(talkShare([until(line("mic", "Speaker", 0), 4000)])).toBeNull();
     expect(talkShare([])).toBeNull();
   });
 });
@@ -98,7 +102,7 @@ describe("speakerLanes", () => {
   it("puts You first, then voices in the order they first spoke", () => {
     const lanes = speakerLanes([
       line("system", "Guest 2", 0),
-      line("mic", "Speaker 1", 1000, 3000),
+      until(line("mic", "Speaker 1", 1000), 3000),
       line("system", "Guest 1", 4000),
       line("system", "Guest 2", 6000),
     ]);

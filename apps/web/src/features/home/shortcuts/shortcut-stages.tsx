@@ -21,14 +21,14 @@ export const dictateSteps = [
   { id: "pressed", ms: 400 },
   { id: "listening", ms: 2200 },
 ] as const;
-export type DictateStep = (typeof dictateSteps)[number]["id"];
+type DictateStep = (typeof dictateSteps)[number]["id"];
 
 export const polishSteps = [
   { id: "polished", ms: 2600 },
   { id: "selected", ms: 1300 },
   { id: "pressed", ms: 600 },
 ] as const;
-export type PolishStep = (typeof polishSteps)[number]["id"];
+type PolishStep = (typeof polishSteps)[number]["id"];
 
 export const chatSteps = [
   { id: "answered", ms: 2800 },
@@ -36,7 +36,7 @@ export const chatSteps = [
   { id: "pressed", ms: 500 },
   { id: "asked", ms: 900 },
 ] as const;
-export type ChatStep = (typeof chatSteps)[number]["id"];
+type ChatStep = (typeof chatSteps)[number]["id"];
 
 const shown = (isShown: boolean, position = 0) =>
   isShown
@@ -96,11 +96,11 @@ export function DictateStage({ step }: { step: DictateStep }) {
         </span>
       </Island>
       <div className="mx-5 mt-[82px] flex flex-col gap-2.5">
-        <p className="flex items-center gap-1.5 text-[12px]">
+        <p className="type-row-desc flex items-center gap-1.5">
           <span className="font-semibold text-e-fg-2">Slack</span>
           <span className="text-e-fg-3">#launch</span>
         </p>
-        <p className="text-[14px] text-e-fg-1 leading-[1.5]">
+        <p className="type-body-sm text-e-fg-1">
           <Words isShown={step === "typed"} words={typedMessage} />
         </p>
       </div>
@@ -118,7 +118,7 @@ export function PolishStage({ step }: { step: PolishStep }) {
         {polishLevels.map((level) => (
           <span
             className={cn(
-              "flex h-7 items-center rounded-full px-3.5 font-medium text-[13px] text-e-fg-3",
+              "type-label flex h-7 items-center rounded-full px-3.5 font-medium text-e-fg-3",
               level === "Natural" &&
                 "bg-linear-to-b from-e-thumb-hi to-e-thumb font-semibold text-e-fg-1 shadow-(--e-thumb-shadow)"
             )}
@@ -129,8 +129,8 @@ export function PolishStage({ step }: { step: PolishStep }) {
         ))}
       </span>
       <div className="flex w-full flex-col gap-1.5 px-1 pt-1">
-        <span className="font-medium text-[11px] text-e-fg-3">Selected</span>
-        <p className="text-[14px] text-e-fg-3 leading-[1.5]">
+        <span className="type-hint font-medium text-e-fg-3">Selected</span>
+        <p className="type-body-sm text-e-fg-3">
           <span
             className={cn(
               "rounded-[3px] box-decoration-clone transition-colors duration-(--e-dur-2)",
@@ -143,8 +143,8 @@ export function PolishStage({ step }: { step: PolishStep }) {
         </p>
       </div>
       <div className="flex w-full flex-col gap-1.5">
-        <span className="font-medium text-[11px] text-e-fg-3">Polished</span>
-        <p className="text-[14px] text-e-fg-1 leading-[1.5]">
+        <span className="type-hint font-medium text-e-fg-3">Polished</span>
+        <p className="type-body-sm text-e-fg-1">
           <Words isShown={isPolished} words={polishedText} />
         </p>
       </div>
@@ -164,7 +164,7 @@ function ChatAnswer({ step }: { step: ChatStep }) {
     <>
       <p
         className={cn(
-          "flex h-[30px] items-center self-end rounded-full bg-e-fill-2 px-3 font-medium text-[12px] text-e-fg-1 transition-opacity",
+          "type-row-desc flex h-[30px] items-center self-end rounded-full bg-e-fill-2 px-3 font-medium text-e-fg-1 transition-opacity",
           shown(isAsked)
         )}
       >
@@ -174,7 +174,7 @@ function ChatAnswer({ step }: { step: ChatStep }) {
         {checklist.map((item, position) => (
           <li
             className={cn(
-              "flex items-center gap-2 text-[12px] text-e-fg-1 transition-opacity",
+              "type-row-desc flex items-center gap-2 text-e-fg-1 transition-opacity",
               shown(step === "answered", position * 2)
             )}
             key={item}
@@ -196,17 +196,13 @@ export function ChatStage({ step }: { step: ChatStep }) {
           Free chat
           <DotIcon className="text-e-fg-3" name="chevron-down" />
         </MockButton>
-        <span className="font-medium font-mono text-[11px] text-e-fg-3">
-          Qwen3 4B
-        </span>
+        <span className="type-time font-medium text-e-fg-3">Qwen3 4B</span>
       </div>
       <div className="flex flex-col gap-[3px]">
-        <span className="font-medium text-[11px] text-e-fg-3">
-          Selected text
-        </span>
+        <span className="type-hint font-medium text-e-fg-3">Selected text</span>
         <p
           className={cn(
-            "rounded-[3px] text-[12px] leading-[1.45] transition-colors duration-(--e-dur-2)",
+            "type-row-desc rounded-[3px] transition-colors duration-(--e-dur-2)",
             step === "selected" || step === "pressed"
               ? "bg-e-fill-3 text-e-fg-1"
               : "text-e-fg-2"
@@ -217,7 +213,7 @@ export function ChatStage({ step }: { step: ChatStep }) {
         </p>
       </div>
       <ChatAnswer step={step} />
-      <p className="mt-auto flex h-9 items-center rounded-full bg-e-surface-hi pr-1 pl-3.5 text-[12px] text-e-fg-3 shadow-(--e-card-shadow)">
+      <p className="type-row-desc mt-auto flex h-9 items-center rounded-full bg-e-surface-hi pr-1 pl-3.5 text-e-fg-3 shadow-(--e-card-shadow)">
         <span className="flex-1">Ask about this text</span>
         <span className="flex size-7 items-center justify-center rounded-full bg-linear-to-b from-e-lit to-e-lit-low text-e-on-lit shadow-[inset_0_-1px_0_var(--e-inset-1),0_0_10px_var(--e-glow-2),0_0_32px_var(--e-glow-1)]">
           <DotIcon name="send" size={12} />

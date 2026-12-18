@@ -20,7 +20,7 @@ export type FeedEntry =
   | (FeedFields & { entry: InputEntry; kind: "typed" })
   | (FeedFields & { entry: Capture; kind: "capture" });
 
-export type FeedKind = FeedEntry["kind"];
+type FeedKind = FeedEntry["kind"];
 
 export type FeedFilter = Exclude<SubPageId<"history">, "files">;
 
@@ -45,7 +45,7 @@ export const dictationText = (entry: HistoryEntry): string =>
     ? entry.post_processed_text
     : entry.transcription_text;
 
-export const dictationToFeed = (entry: HistoryEntry): FeedEntry => ({
+const dictationToFeed = (entry: HistoryEntry): FeedEntry => ({
   app: fileSourceOf(entry),
   entry,
   key: `dictation-${entry.id}`,
@@ -54,7 +54,7 @@ export const dictationToFeed = (entry: HistoryEntry): FeedEntry => ({
   timestamp: entry.timestamp,
 });
 
-export const typedToFeed = (entry: InputEntry): FeedEntry => ({
+const typedToFeed = (entry: InputEntry): FeedEntry => ({
   app: entry.app_name.trim() || null,
   entry,
   key: `typed-${entry.id}`,
@@ -63,7 +63,7 @@ export const typedToFeed = (entry: InputEntry): FeedEntry => ({
   timestamp: entry.timestamp,
 });
 
-export const captureToFeed = (entry: Capture): FeedEntry => ({
+const captureToFeed = (entry: Capture): FeedEntry => ({
   app: entry.app_name?.trim() || null,
   entry,
   key: `capture-${entry.id}`,
@@ -72,13 +72,12 @@ export const captureToFeed = (entry: Capture): FeedEntry => ({
   timestamp: entry.timestamp,
 });
 
-export interface FeedSources {
+interface FeedSources {
   captures: readonly Capture[];
   dictations: readonly HistoryEntry[];
   typed: readonly InputEntry[];
 }
 
-/** Entries the filter shows, newest first. */
 export const feedFor = (
   filter: FeedFilter,
   sources: FeedSources
@@ -118,17 +117,15 @@ export const sourcesFor = (filter: FeedFilter) =>
   KINDS_BY_FILTER[filter].map((kind) => SOURCES_BY_KIND[kind]);
 
 export interface SourceFailure {
-  /** The backend's reason, when it gave one. */
   detail?: string;
   source: SourceName;
 }
 
-export type SourcesView =
+type SourcesView =
   | { status: "loading" }
   | { failures: SourceFailure[]; status: "error" }
   | { failures: SourceFailure[]; sources: FeedSources; status: "ready" };
 
-/** The sources a page needs, once all are in: what loaded, and which failed. */
 export const combineSources = (
   sources: SourceLoads,
   needed: readonly SourceName[]

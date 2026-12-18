@@ -41,7 +41,6 @@ export function useHeardWords({
   return step === "cleared" ? [] : dictatedWords;
 }
 
-// New words fade in at the end of the line; the line follows the latest word like the app.
 function LiveLine({
   className,
   words,
@@ -71,7 +70,6 @@ function LiveLine({
   );
 }
 
-// Grows out of the notch to listen and folds back into it once the text is pasted.
 function foldClasses(step: HeroStep) {
   return isIslandOpen(step)
     ? "scale-100 ease-(--e-ease-out)"
@@ -121,7 +119,7 @@ export function HeroIsland({ step, words }: HeroIslandProps) {
             variant="solid"
           />
           <LiveLine
-            className="inset-x-5 top-[50px] h-10 text-[19px] tracking-[-0.2px]"
+            className="type-heading inset-x-5 top-[50px] h-10 font-normal tracking-[-0.2px]"
             words={words}
           />
           <IslandLevelLine className="w-[300px]" />
@@ -153,7 +151,7 @@ export function HeroWindowIsland({ step, words }: HeroIslandProps) {
             isLive={step === "listening"}
           />
           <LiveLine
-            className="top-2.5 right-3.5 left-[58px] h-6 text-[13px]"
+            className="type-label top-2.5 right-3.5 left-[58px] h-6"
             words={words}
           />
           <IslandLevelLine className="w-[90px]" />

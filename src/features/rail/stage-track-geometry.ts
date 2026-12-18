@@ -10,12 +10,12 @@ interface StageTrackInput {
   current: number;
 }
 
-export interface StageBead {
+interface StageBead {
   kind: "done" | "next";
   y: number;
 }
 
-export interface StageTrackGeometry {
+interface StageTrackGeometry {
   beads: StageBead[];
   doneLine: { from: number; to: number } | null;
   dots: number[];
@@ -23,7 +23,7 @@ export interface StageTrackGeometry {
 
 export const centreOf = (index: number) => ROW_HEIGHT / 2 + index * ROW_PITCH;
 
-/** Port of the design's rail-track.js: y positions in px from the top of the rail list. */
+/** Y positions in px from the top of the rail list. */
 export const stageTrackGeometry = ({
   count,
   current,

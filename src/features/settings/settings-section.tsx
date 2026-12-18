@@ -1,6 +1,6 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { FieldGroup } from "@ctrl-ui/react/ui/field";
 import { type ReactNode, useId } from "react";
-import { cn } from "@/lib/utils";
 
 interface SettingsSectionProps {
   /** Control on the right of the heading, e.g. the switch that turns the whole section on. */

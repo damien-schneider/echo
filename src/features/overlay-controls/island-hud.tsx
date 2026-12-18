@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 type IslandHudLayout = "activity" | "chat";
 
@@ -11,7 +11,6 @@ interface IslandHudProps {
   layout: IslandHudLayout;
   leftFlank: ReactNode;
   rightFlank: ReactNode;
-  /// Sets how wide the island rounds: a one-line band, a tall panel, or ears round a notch.
   shape?: "band" | "ears" | "tall";
 }
 

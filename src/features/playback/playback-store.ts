@@ -143,7 +143,6 @@ export const useSourcePlayback = (sourceId: string) => {
   return { duration, loaded, playing, position };
 };
 
-/** Silences the player when the surface showing its controls goes away. */
 export const useStopPlaybackOnUnmount = () => {
   useEffect(() => () => usePlaybackStore.getState().stop(), []);
 };

@@ -21,7 +21,7 @@ function EmptyState({
         className
       )}
     >
-      <p className="font-medium text-[16px] text-e-fg-1">
+      <p className="type-copy font-medium text-e-fg-1 leading-normal">
         No questions match your search.
       </p>
       <Button onClick={onClear} size="md" variant="surface">

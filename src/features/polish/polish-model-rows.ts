@@ -29,12 +29,12 @@ export interface PolishModelRowInput {
   transfer?: ModelTransfer;
 }
 
-export interface PolishModelRowStatus {
+interface PolishModelRowStatus {
   message: string;
   tone: "error" | "muted";
 }
 
-export type PolishModelRowAction =
+type PolishModelRowAction =
   | { kind: "none" }
   | { kind: "repair" }
   | ({ kind: "model" } & ModelActionPresentation);
@@ -146,7 +146,6 @@ const downloadedPercentage = (
   }
 };
 
-/** Download asked for, nothing received yet. */
 const isStartingDownload = ({ isSelecting, model }: PolishModelRowInput) =>
   isSelecting && !model.is_downloaded;
 
@@ -171,7 +170,6 @@ const isVerifyingRow = ({
   (transfer?.phase === "verifying" && (isSelecting || model.is_downloading)) ||
   activeStatus?.state === "verifying";
 
-/** What one language model row shows: progress, a status line and its one action. */
 export const polishModelRowState = (input: PolishModelRowInput) => {
   const isDownloading = isDownloadingRow(input);
   const isVerifying = isVerifyingRow(input);
@@ -219,7 +217,7 @@ const activeStatusOf = ({
   return followsActive ? status : undefined;
 };
 
-/** Row inputs for every catalog model; the whole list is busy while any model changes. */
+/** The whole list is busy while any model changes. */
 export const polishCatalogRows = (
   options: PolishCatalogRowsOptions
 ): PolishModelRowInput[] => {

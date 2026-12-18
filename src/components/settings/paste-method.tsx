@@ -1,5 +1,5 @@
-import { useIsWayland } from "@/components/settings/shortcut-wayland";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { ChoiceGroup, ChoiceItem } from "@/features/controls/choice-group";
 import {
   type PasteMethodOption,
@@ -10,9 +10,9 @@ import {
   INFO_ROW_CLASS,
 } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { useIsWayland } from "@/features/shortcuts/recording/shortcut-wayland";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import type { PasteMethod } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import {
   useIsSettingUpdating,
   useSettingOrDefault,
@@ -52,7 +52,6 @@ const MethodRow = ({
   </ChoiceItem>
 );
 
-/** "How text arrives": paste, type it out, or copy only. */
 export const PasteMethodSetting = () => {
   const pasteMethod = useSettingOrDefault("paste_method");
   const updating = useIsSettingUpdating("paste_method");

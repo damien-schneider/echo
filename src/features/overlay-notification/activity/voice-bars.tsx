@@ -1,5 +1,7 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import {
   animate,
+  type MotionStyle,
   type MotionValue,
   m,
   useMotionValue,
@@ -8,9 +10,7 @@ import {
   useTransform,
 } from "motion/react";
 import { useEffect } from "react";
-import { cn } from "@/lib/utils";
 
-// the design's listening bars at full voice: 6 12 20 14 8 16 10 5 px
 const BAR_HEIGHTS = [
   "h-1.5",
   "h-3",
@@ -30,6 +30,10 @@ const SWAYING = {
   repeat: Number.POSITIVE_INFINITY,
 } as const;
 
+interface VoiceBarStyle extends MotionStyle {
+  "--echo-voice-bar": MotionValue<number>;
+}
+
 interface VoiceBarProps {
   height: (typeof BAR_HEIGHTS)[number];
   index: number;
@@ -43,15 +47,18 @@ const VoiceBar = ({ height, index, level, phase }: VoiceBarProps) => {
       1 - SWAY + SWAY * Math.sin(2 * Math.PI * (phase.get() + index / 8));
     return QUIET_SCALE + (1 - QUIET_SCALE) * level.get() * sway;
   });
+  const barScale: VoiceBarStyle = { "--echo-voice-bar": scaleY };
   return (
     <m.span
-      className={cn(height, "w-[3px] rounded-[1.5px] bg-current")}
-      style={{ scaleY }}
+      className={cn(
+        height,
+        "w-[3px] scale-y-(--echo-voice-bar) rounded-[1.5px] bg-current"
+      )}
+      style={barScale}
     />
   );
 };
 
-/// Eight bars that follow the voice level — the island's listening mark.
 export const VoiceBars = ({ voice }: { voice: MotionValue<number> }) => {
   const level = useSpring(voice, VOICE_FOLLOW);
   const phase = useMotionValue(0);

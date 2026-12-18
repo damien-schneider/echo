@@ -1,17 +1,16 @@
-/* Window shell knobs: island notch tabs and the sub-page rail. Load after skin.css. */
+/* Load after skin.css. */
 
 @layer components {
-  /* Island tabs in the title-bar notch: lit pill on the island's black. */
   [data-skin="echo"]
-  :where(
-    .notch-tabs,
-    .notch-tabs
-      [data-control-family="tabs"]:is(
-        [data-slot="list"],
-        [data-slot="tab"],
-        [data-slot="indicator"]
-      )
-  ) {
+    :where(
+      .notch-tabs,
+      .notch-tabs
+        [data-control-family="tabs"]:is(
+          [data-slot="list"],
+          [data-slot="tab"],
+          [data-slot="indicator"]
+        )
+    ) {
     --cui-tabs-list-padding: 0px;
     --cui-tabs-list-background: transparent;
     --cui-tabs-list-shadow: none;
@@ -48,7 +47,23 @@
     flex-grow: 0;
   }
 
-  /* Rail Items: 32px ghost rows, label 13/500, active row 600 on fill-1 */
+  /* The lit pill slides and resizes with the tab it follows. */
+  [data-skin="echo"]
+  :where(.notch-tabs [data-control-family="tabs"][data-slot="indicator"]) {
+    transition-timing-function: var(--e-ease-out);
+    transition-duration: var(--e-dur-2);
+    transition-property: width, left, transform, height;
+  }
+
+  /* On the gear it shrinks to the gear's 28px circle. */
+  [data-skin="echo"]
+  :where(
+    .notch-tabs[data-gear-active]
+      [data-control-family="tabs"][data-slot="indicator"]
+  ) {
+    --cui-tabs-trigger-height: 28px;
+  }
+
   [data-skin="echo"] :where(.rail-items [data-control-family="button"]) {
     --cui-button-height: 32px;
     --cui-button-padding-inline: 8px;

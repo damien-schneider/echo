@@ -12,11 +12,12 @@ import {
   AudioDeviceSchema,
   type Settings,
 } from "@/lib/types";
+import { parseSavedSettings } from "@/stores/settings/saved-settings";
 import {
   SETTING_DEFAULTS,
   type SettingDefaults,
-} from "@/stores/setting-defaults";
-import { runSettingUpdater } from "@/stores/setting-updaters";
+} from "@/stores/settings/setting-defaults";
+import { runSettingUpdater } from "@/stores/settings/setting-updaters";
 
 let cachedStorePromise: ReturnType<typeof LoadFn> | null = null;
 const getSettingsStore = () => {
@@ -68,7 +69,7 @@ const announceShortcutFailure = (error: unknown) =>
 
 const readSettings = async (): Promise<Settings | null> => {
   const store = await getSettingsStore();
-  const settings = await store.get<Settings>("settings");
+  const settings = parseSavedSettings(await store.get("settings"));
   if (!settings) {
     return null;
   }
@@ -111,7 +112,7 @@ const readSettings = async (): Promise<Settings | null> => {
 const latestChange = new Map<keyof Settings, symbol>();
 
 /** Rust sends it after writing settings itself: an island drag, a voice command. */
-export const SETTINGS_CHANGED_EVENT = "settings-changed";
+const SETTINGS_CHANGED_EVENT = "settings-changed";
 
 let followsChanges = false;
 
@@ -156,6 +157,14 @@ const bindingUpdateKey = (id: string) => `binding_${id}`;
 const CustomSoundsSchema = z.object({ start: z.boolean(), stop: z.boolean() });
 
 const AudioDevicesSchema = AudioDeviceSchema.array();
+
+// The system default leads; the backend's own "Default" entry would repeat it.
+const readDevices = async (command: string) => [
+  DEFAULT_AUDIO_DEVICE,
+  ...(await readCommand(command, AudioDevicesSchema)).filter(
+    (device) => device.name !== "Default" && device.name !== "default"
+  ),
+];
 
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
   audioDevices: [],
@@ -214,15 +223,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   refreshAudioDevices: async () => {
     try {
-      const devices = await readCommand(
-        "get_available_microphones",
-        AudioDevicesSchema
-      );
-      const devicesWithDefault = [
-        DEFAULT_AUDIO_DEVICE,
-        ...devices.filter((d) => d.name !== "Default" && d.name !== "default"),
-      ];
-      set({ audioDevices: devicesWithDefault });
+      set({ audioDevices: await readDevices("get_available_microphones") });
     } catch (error) {
       console.error("Failed to load audio devices:", error);
       set({ audioDevices: [DEFAULT_AUDIO_DEVICE] });
@@ -231,15 +232,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   refreshOutputDevices: async () => {
     try {
-      const devices = await readCommand(
-        "get_available_output_devices",
-        AudioDevicesSchema
-      );
-      const devicesWithDefault = [
-        DEFAULT_AUDIO_DEVICE,
-        ...devices.filter((d) => d.name !== "Default" && d.name !== "default"),
-      ];
-      set({ outputDevices: devicesWithDefault });
+      set({ outputDevices: await readDevices("get_available_output_devices") });
     } catch (error) {
       console.error("Failed to load output devices:", error);
       set({ outputDevices: [DEFAULT_AUDIO_DEVICE] });
@@ -348,7 +341,6 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
 // single-value subscriptions — a whole-store selector cascades re-renders across every consumer
 
-/** For windows that only read settings: loads them once and follows Rust's writes. */
 export const useFollowSettings = () => {
   useEffect(() => {
     useSettingsStore.getState().followSettings();

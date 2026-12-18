@@ -14,7 +14,7 @@ export interface OverlayActivity {
   /// A replayed state only fills the silence before the first live show or hide.
   hasHeardVisibility: boolean;
   isVisible: boolean;
-  /// What the line means, when Rust sent a code the island words itself.
+  // When Rust sent a code the island words itself.
   notice: IslandNotice | null;
   remedy: OverlayRemedy | null;
   state: OverlayState;

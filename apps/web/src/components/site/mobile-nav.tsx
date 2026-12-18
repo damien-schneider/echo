@@ -22,7 +22,7 @@ function MobileLinks({ onNavigate }: { onNavigate: () => void }) {
     <nav aria-label="Mobile" className="flex flex-col gap-1">
       {navLinks.map((link) => (
         <Link
-          className="flex min-h-11 items-center rounded-full px-4 font-medium text-[15px] text-e-fg-2 transition-[background-color,color] hover:bg-e-fill-1 hover:text-e-fg-1 active:bg-e-fill-2"
+          className="type-copy-sm flex min-h-11 items-center rounded-full px-4 font-medium text-e-fg-2 transition-[background-color,color] hover:bg-e-fill-1 hover:text-e-fg-1 active:bg-e-fill-2"
           hash={link.hash}
           key={link.hash}
           onClick={onNavigate}

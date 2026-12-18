@@ -1,8 +1,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
 import { toast } from "sonner";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { IconAction } from "@/features/controls/icon-action";
 import { customWordToAdd } from "@/features/dictate/fix-words/custom-word";
 import { InlineError } from "@/features/load-states/inline-error";
@@ -17,20 +17,18 @@ interface FixWordRowProps {
   onDone: () => void;
 }
 
-/** Field + "Add to words" under a dictation, prefilled with the words selected in it. */
-export function FixWordRow({ heard, onDone }: FixWordRowProps) {
-  const [spelling, setSpelling] = useState(heard.replace(/\s+/g, ""));
-  const [problem, setProblem] = useState<string | null>(null);
+// Resolves to why the word can't be added, or null once it is.
+const useAddWord = (onDone: () => void) => {
   const words = useSettingOrDefault("custom_words");
   const updating = useIsSettingUpdating("custom_words");
   const updateSetting = useSettingsStore((state) => state.updateSetting);
-  const addWord = async () => {
+  const addWord = async (spelling: string) => {
     const check = customWordToAdd(spelling, words);
     if ("problem" in check) {
-      setProblem(check.problem);
-      return;
+      return check.problem;
     }
     await updateSetting("custom_words", [...words, check.word]);
+    // a refused save rolls the setting back and says why itself
     const saved =
       useSettingsStore.getState().settings?.custom_words.includes(check.word) ??
       true;
@@ -38,13 +36,23 @@ export function FixWordRow({ heard, onDone }: FixWordRowProps) {
       toast.success(`Added “${check.word}” to your words`);
       onDone();
     }
+    return null;
   };
+  return { addWord, updating };
+};
+
+export function FixWordRow({ heard, onDone }: FixWordRowProps) {
+  const [spelling, setSpelling] = useState(heard.replace(/\s+/g, ""));
+  const [problem, setProblem] = useState<string | null>(null);
+  const { addWord, updating } = useAddWord(onDone);
   return (
     <form
       className="flex w-full max-w-[396px] flex-col gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
-        addWord();
+        addWord(spelling)
+          .then(setProblem)
+          .catch(() => undefined);
       }}
     >
       <div className="flex items-center gap-2">

@@ -18,7 +18,7 @@ export const faqCategories = [
   { id: "troubleshooting", label: "Troubleshooting" },
 ] as const;
 
-export type FaqCategory = (typeof faqCategories)[number]["id"];
+type FaqCategory = (typeof faqCategories)[number]["id"];
 
 export interface FaqEntry {
   answer: string;

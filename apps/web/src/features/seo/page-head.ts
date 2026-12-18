@@ -7,7 +7,6 @@ interface PageHeadOptions {
   title: string;
 }
 
-/** Title, description, canonical and share tags for one page; every route calls it. */
 export function pageHead({
   description,
   noIndex = false,

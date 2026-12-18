@@ -88,7 +88,6 @@ const LoadingProfiles = () => (
   </div>
 );
 
-/** Small, Medium, Large: pick one, download or resume it. */
 export function TranscriptionModels() {
   const load = useModelStore((state) => state.profiles);
   const progress = useModelStore((state) => state.downloadProgress);

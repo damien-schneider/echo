@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const repoSchema = z.object({ stargazers_count: z.number() });
+const repoSchema = z.object({ stargazers_count: z.number() });
 
-export const releaseSchema = z.object({
+const releaseSchema = z.object({
   assets: z.array(
     z.object({ browser_download_url: z.url(), name: z.string() })
   ),

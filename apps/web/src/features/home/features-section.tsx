@@ -72,10 +72,8 @@ export function FeaturesSection() {
               {feature.keys && <KeyCombo keys={feature.keys} />}
             </div>
             <div className="flex flex-col gap-1.5">
-              <h3 className="font-semibold text-[16px] text-e-fg-1 tracking-[-0.2px]">
-                {feature.title}
-              </h3>
-              <p className="text-[14px] text-e-fg-2 leading-[1.55]">
+              <h3 className="type-title text-e-fg-1">{feature.title}</h3>
+              <p className="type-body-sm text-e-fg-2 leading-[1.55]">
                 {feature.text}
               </p>
             </div>

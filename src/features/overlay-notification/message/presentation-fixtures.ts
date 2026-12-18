@@ -4,8 +4,7 @@ import { lineContent } from "@/features/overlay-notification/message/island-acti
 import type { NoticeKeys } from "@/features/overlay-notification/message/island-notice";
 import type { UpdateNotice } from "@/features/overlay-notification/update-notice";
 
-/// Test inputs for the notification presentation: quiet events, a running meeting, an offered update.
-export type OverlayEvents = ReturnType<typeof useOverlayEvents>;
+type OverlayEvents = ReturnType<typeof useOverlayEvents>;
 
 export const events = (
   overrides: Partial<OverlayEvents> = {}
@@ -24,7 +23,7 @@ export const events = (
   ...overrides,
 });
 
-/// The keys as a Mac user with the default bindings sees them.
+// A Mac user's default bindings.
 export const noticeKeys: NoticeKeys = { dictate: "⌥ Space", polish: "⌥ 1" };
 
 export const meetingNotice = (

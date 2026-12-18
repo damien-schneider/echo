@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { useId } from "react";
 import { TABS, type TabId } from "@/features/navigation/navigation";
@@ -6,7 +7,6 @@ import {
   useNavigationStore,
 } from "@/features/navigation/navigation-store";
 import { StageTrack } from "@/features/rail/stage-track";
-import { cn } from "@/lib/utils";
 
 interface RailItemProps {
   badge?: RailBadge;
@@ -24,7 +24,6 @@ const badgeSummary = (badge: RailBadge | undefined) =>
     badge?.alert ? "needs attention" : null,
   ].filter((part) => part !== null);
 
-/** One rail row: red dot on alert, optional count; the here-bead slides over the rail (SubPageRail). */
 export function RailItem({ label, badge, isActive, onSelect }: RailItemProps) {
   const summary = badgeSummary(badge).join(", ");
   const summaryId = useId();
@@ -52,7 +51,7 @@ export function RailItem({ label, badge, isActive, onSelect }: RailItemProps) {
           <span
             aria-hidden="true"
             className={cn(
-              "type-mono text-[11px] transition-colors duration-(--e-dur-1)",
+              "type-time transition-colors duration-(--e-dur-1)",
               isActive ? "text-e-fg-2" : "text-e-fg-3"
             )}
           >
@@ -82,7 +81,6 @@ const BEAD_OFFSETS = [
   "translate-y-[238px]",
 ] as const;
 
-/** Glowing dot on the open sub-page; it glides from row to row instead of jumping. */
 const HereBead = ({ index }: { index: number }) => (
   <span
     aria-hidden="true"
@@ -94,7 +92,6 @@ const HereBead = ({ index }: { index: number }) => (
   />
 );
 
-/** Sub-pages of the active tab; Dictate draws its stages on a dotted track. */
 export function SubPageRail() {
   const tab: TabId = useNavigationStore((state) => state.tab);
   const activePage = useNavigationStore((state) => state.pages[state.tab]);

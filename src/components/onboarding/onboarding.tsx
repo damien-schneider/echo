@@ -8,7 +8,6 @@ interface OnboardingProps {
   onModelReady: () => void;
 }
 
-/** First run: pick and download the model that writes what you say. */
 export function Onboarding({ onModelReady }: OnboardingProps) {
   const hasUsableModel = useModelStore((state) =>
     profilesOf(state).some(

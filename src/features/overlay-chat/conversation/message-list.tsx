@@ -1,14 +1,15 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { ScrollArea } from "@ctrl-ui/react/ui/scroll-area";
 import { AnimatePresence, m } from "motion/react";
 import { lazy, type ReactNode, Suspense } from "react";
 import {
   CHAT_ROLES,
   type ChatMessage,
+  type ChatNotice,
   visibleMessages,
 } from "@/features/overlay-chat/chat";
 import { useStickToBottom } from "@/features/overlay-chat/conversation/use-stick-to-bottom";
 import { PendingDots } from "@/features/overlay-notification/activity/pending-dots";
-import { cn } from "@/lib/utils";
 
 const AssistantMarkdown = lazy(async () => ({
   default: (
@@ -29,7 +30,7 @@ const PlainText = ({ text }: { text: string }) => (
   </span>
 );
 const PendingAnswer = ({ isThinking }: { isThinking: boolean }) => (
-  <output className="flex items-center gap-2.5 text-[13.5px] text-e-fg-2">
+  <output className="type-row-label flex items-center gap-2.5 font-normal text-e-fg-2">
     <PendingDots />
     <span className="echo-chat-shimmer shimmer-text">
       {isThinking ? "Thinking…" : "Answering…"}
@@ -69,11 +70,24 @@ const EnteringRow = ({ chatRole, children, className }: EnteringRowProps) => (
   </m.div>
 );
 interface MessageListProps {
-  error: string;
+  error: ChatNotice | null;
   isResponding: boolean;
   isThinking: boolean;
   messages: ChatMessage[];
 }
+// A plain element, not a component: AnimatePresence keys its direct children.
+const errorRow = (error: NonNullable<MessageListProps["error"]>) => (
+  <EnteringRow
+    className="flex flex-col gap-1 break-words [overflow-wrap:anywhere]"
+    key="error"
+  >
+    <p className="type-label text-e-fg-1">{error.title}</p>
+    {error.detail ? (
+      <p className="type-key text-e-fg-3">{error.detail}</p>
+    ) : null}
+  </EnteringRow>
+);
+
 export const MessageList = ({
   error,
   isResponding,
@@ -103,8 +117,8 @@ export const MessageList = ({
               className={cn(
                 "min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]",
                 message.role === CHAT_ROLES.user
-                  ? "echo-chat-question ml-auto w-fit max-w-[82%] text-right text-[14px] text-e-fg-2"
-                  : "mr-auto max-w-full py-1 text-[14.5px] text-e-fg-1"
+                  ? "echo-chat-question type-body-sm ml-auto w-fit max-w-[82%] text-right text-e-fg-2"
+                  : "type-body mr-auto max-w-full py-1 text-e-fg-1"
               )}
               key={message.id}
             >
@@ -115,14 +129,7 @@ export const MessageList = ({
               />
             </EnteringRow>
           ))}
-          {error ? (
-            <EnteringRow
-              className="flex items-start gap-2.5 break-words text-[13px] text-e-fg-1 [overflow-wrap:anywhere]"
-              key="error"
-            >
-              {error}
-            </EnteringRow>
-          ) : null}
+          {error ? errorRow(error) : null}
         </AnimatePresence>
       </div>
     </ScrollArea>

@@ -87,7 +87,7 @@ export interface SpeakerLane {
   turns: SpeakerTurn[];
 }
 
-/** One lane per voice for the playback timeline, You first. */
+/** You first. */
 export const speakerLanes = (lines: readonly SpeakerLine[]): SpeakerLane[] => {
   const name = speakerNamer(lines);
   const lanes = new Map<string, SpeakerLane>();

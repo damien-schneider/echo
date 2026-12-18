@@ -8,7 +8,6 @@ const EXAMPLE_CHANGES = [
   { heard: "lea", wrote: "Léa" },
 ] as const;
 
-/** Illustrative sentence: how your words change what Echo heard. */
 const FixWordsExample = () => (
   <div className="flex flex-col gap-3.5">
     <ExampleText className="opacity-45" label="Heard">
@@ -22,11 +21,11 @@ const FixWordsExample = () => (
     <ul className="flex flex-wrap gap-x-[22px] px-6">
       {EXAMPLE_CHANGES.map((change) => (
         <li className="flex h-[30px] items-center gap-2" key={change.heard}>
-          <span className="text-[12.5px] text-e-fg-3">{change.heard}</span>
-          <span aria-hidden="true" className="text-e-fg-4 text-xs">
+          <span className="type-section-desc text-e-fg-3">{change.heard}</span>
+          <span aria-hidden="true" className="type-row-desc text-e-fg-4">
             →
           </span>
-          <span className="font-medium text-[12.5px] text-e-fg-1">
+          <span className="type-section-desc font-medium text-e-fg-1">
             {change.wrote}
           </span>
         </li>

@@ -1,21 +1,21 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { useSetupShowsPermission } from "@/features/dictate/setup/use-setup-state";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
-import { microphonePermission } from "@/features/permissions/microphone-permission";
 import type {
   MacosPermission,
   PermissionId,
   PermissionState,
-} from "@/features/permissions/permission-lifecycle";
+} from "@/features/permissions/lifecycle/permission-lifecycle";
 import {
   usePermission,
   usePermissionWatch,
-} from "@/features/permissions/permissions-store";
+} from "@/features/permissions/lifecycle/permissions-store";
+import { microphonePermission } from "@/features/permissions/microphone-permission";
 import { useHasChanged } from "@/hooks/use-has-changed";
-import { cn } from "@/lib/utils";
 
 const PERMISSION_GLYPHS: Record<PermissionId, DotGlyphName> = {
   accessibility: "keyboard",
@@ -110,7 +110,7 @@ const PermissionBanner = ({ permission }: { permission: MacosPermission }) => {
   );
 };
 
-/** System access Echo still lacks, above every page; also keeps the shared permission state fresh. */
+/** Also keeps the shared permission state fresh. */
 export const PermissionBanners = () => (
   // -mb-4 cancels the page gap; each open banner brings its own
   <div className="-mb-4 flex flex-col">

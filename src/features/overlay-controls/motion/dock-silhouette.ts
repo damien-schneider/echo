@@ -13,13 +13,11 @@ import type {
 } from "@/features/overlay-controls/runtime/overlay-surface";
 
 export interface ResidentOutline {
-  /// Body rounding away from the edge.
   corner: number;
-  /// Concave flare into the edge.
   shoulder: number;
 }
 
-/// Outlines for the sizes in outline/resident-geometry.json (RESTING_SLIVER, HOVER_TOOLBAR, SIDE_DOCK in surface.rs), shoulders included.
+// Sizes from outline/resident-geometry.json, shoulders included.
 const RESTING_OUTLINE: ResidentOutline = { corner: 4, shoulder: 4 };
 const OPENED_OUTLINE: ResidentOutline = { corner: 20, shoulder: 10 };
 // round ends: the 28 px buttons sit 10 in from every side, so 14 + 10 = 24, half the width
@@ -131,14 +129,14 @@ const panelEnd = (edge: PanelEdge): SilhouetteSegment[] => {
 };
 
 interface DockSilhouetteOptions extends SilhouetteBox {
-  /// Body rounding off the edge — a lifted panel needs it, border-radius cannot reach a panel ending mid-frame.
+  // A lifted panel needs it: border-radius cannot reach a panel ending mid-frame.
   corner?: number;
   /// Shoulders retract into the body instead of stretching it — the ends stay where they sat docked.
   isLifted?: boolean;
   shoulder: number;
 }
 
-/// Concave shoulders melt the island into the edge it hangs from; with none it traces its own box.
+// With no shoulders it traces its own box.
 export const dockSilhouettePath = ({
   corner = 0,
   isLifted = false,
@@ -177,7 +175,7 @@ export const dockSilhouettePath = ({
   return `path("${outline} Z")`;
 };
 
-/// A message hangs by the outline it measures; only a resident takes one from its dock.
+// A message hangs by the outline it measures; only a resident takes one from its dock.
 export const residentOutline = (
   surface: Pick<OverlaySurface, "anchor" | "presentation">,
   mode: OverlayMode

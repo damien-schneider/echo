@@ -1,12 +1,12 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import {
   type AboutUpdateView,
   aboutUpdateView,
 } from "@/features/updates/about-update-view";
 import { useUpdateStatus } from "@/features/updates/use-update-status";
-import { cn } from "@/lib/utils";
 
 const TONE_GLYPHS = {
   busy: "redo",
@@ -24,7 +24,6 @@ const TONE_CLASSES = {
   ok: "text-e-fg-1",
 } as const satisfies Record<AboutUpdateView["tone"], string>;
 
-/** "Up to date · Check again", or the update in progress, from the real updater. */
 export function UpdateStatusLine() {
   const { check, install, snapshot } = useUpdateStatus();
   const view = aboutUpdateView(snapshot);
@@ -33,7 +32,7 @@ export function UpdateStatusLine() {
       <p
         aria-live="polite"
         className={cn(
-          "flex items-center gap-1.5 font-medium text-[13px]",
+          "type-label flex items-center gap-1.5 font-medium",
           TONE_CLASSES[view.tone]
         )}
         role={view.tone === "error" ? "alert" : "status"}

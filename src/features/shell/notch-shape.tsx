@@ -1,4 +1,4 @@
-// Geometry from the design's "Island Shape": a concave shoulder, a straight run that stretches with the tabs, then the bump around the gear.
+// A concave shoulder, a straight run that stretches with the tabs, then the bump around the gear.
 const SHOULDER_EDGE = "M0 0c11.046 0 20 8.954 20 20s8.954 20 20 20";
 const GEAR_BUMP_EDGE =
   "M0 40c7.544 0 14.446-4.245 17.849-10.978c5.82-11.514 22.175-11.759 28.337-0.425c4.311 7.931 13.829 11.441 22.257 8.21c8.429-3.231 13.16-12.205 11.066-20.984c-1.926-8.072 4.193-15.823 12.491-15.823";
@@ -22,7 +22,7 @@ function NotchPiece({ edge, width }: { edge: string; width: number }) {
   );
 }
 
-/** The black island the tabs sit in; fills its positioned parent, whatever the tabs' width. */
+/** Fills its positioned parent, whatever the tabs' width. */
 export function NotchShape() {
   return (
     <div

@@ -1,4 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { MotionValue } from "motion/react";
 import {
   type CSSProperties,
@@ -9,7 +10,6 @@ import {
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { IslandActions } from "@/features/overlay-controls/island-actions";
 import residentGeometry from "@/features/overlay-controls/outline/resident-geometry.json";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
@@ -29,7 +29,7 @@ interface ResidentSizeStyle extends CSSProperties {
   "--echo-resident-width": string;
 }
 
-/// The box Rust reserves for this dock, from the size table both sides read.
+// From the size table Rust reads too.
 const residentSize = (orientation: ResidentOrientation): ResidentSizeStyle => {
   const size =
     orientation === "vertical"

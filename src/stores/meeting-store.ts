@@ -6,6 +6,7 @@ import {
   dataOr,
   LOADING,
   type Load,
+  loaded,
   readCommand,
   settle,
 } from "@/lib/async/load-state";
@@ -32,7 +33,7 @@ export interface InterimSegmentState {
   tentativeText: string;
 }
 
-export type MeetingActivity = "idle" | "recording" | "processing";
+type MeetingActivity = "idle" | "recording" | "processing";
 
 interface MeetingStore {
   // What the backend is doing, as it last pushed it; nothing on the page decides this.
@@ -54,11 +55,6 @@ interface MeetingStore {
   liveSegments: MeetingSegment[];
   loadMeetings: () => Promise<void>;
   meetings: Load<Meeting[]>;
-  renameSpeaker: (
-    meetingId: number,
-    oldLabel: string,
-    newLabel: string
-  ) => Promise<void>;
   retranscribeMeeting: (id: number) => Promise<MeetingStatus>;
   selectedMeeting: Meeting | null;
   selectedMeetingId: number | null;
@@ -131,6 +127,30 @@ export const retryMeetings = () => {
   refreshMeetings();
 };
 
+// id=0 marks not-yet-persisted; post-meeting batch creates canonical row.
+const streamedSegment = (event: StreamingFinal): MeetingSegment => ({
+  audio_source: event.source,
+  confidence: null,
+  end_ms: event.end_ms,
+  id: 0,
+  meeting_id: event.meeting_id,
+  speaker_label: event.source === "system" ? "Guest" : "Speaker",
+  start_ms: event.start_ms,
+  text: event.text,
+});
+
+const markProcessing = (
+  meetings: Load<Meeting[]>,
+  id: number
+): Load<Meeting[]> =>
+  meetings.status === "ready"
+    ? loaded(
+        meetings.data.map((meeting) =>
+          meeting.id === id ? { ...meeting, status: "processing" } : meeting
+        )
+      )
+    : meetings;
+
 export const useMeetingStore = create<MeetingStore>((set, get) => ({
   activity: "idle",
 
@@ -192,20 +212,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
           ...state.interimSegments,
           [event.source]: null,
         },
-        // id=0 marks not-yet-persisted; post-meeting batch creates canonical row.
-        streamingFinals: [
-          ...state.streamingFinals,
-          {
-            audio_source: event.source,
-            confidence: null,
-            end_ms: event.end_ms,
-            id: 0,
-            meeting_id: event.meeting_id,
-            speaker_label: event.source === "system" ? "Guest" : "Speaker",
-            start_ms: event.start_ms,
-            text: event.text,
-          },
-        ],
+        streamingFinals: [...state.streamingFinals, streamedSegment(event)],
       };
     });
   },
@@ -278,35 +285,13 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   },
   meetings: LOADING,
 
-  renameSpeaker: async (meetingId, oldLabel, newLabel) => {
-    await invoke("rename_meeting_speaker", {
-      meetingId,
-      newLabel,
-      oldLabel,
-    });
-    const segments = await readSegments(meetingId);
-    if (get().selectedMeetingId === meetingId) {
-      set({ selectedSegments: segments });
-    }
-  },
-
   retranscribeMeeting: async (id) => {
     set((state) => ({
       batchProgress: {},
       currentMeetingId: id,
       interimSegments: emptyInterimSegments(),
       liveSegments: [],
-      meetings:
-        state.meetings.status === "ready"
-          ? {
-              data: state.meetings.data.map((meeting) =>
-                meeting.id === id
-                  ? { ...meeting, status: "processing" as const }
-                  : meeting
-              ),
-              status: "ready",
-            }
-          : state.meetings,
+      meetings: markProcessing(state.meetings, id),
       streamingFinals: [],
     }));
     try {
@@ -373,7 +358,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   },
 }));
 
-export type PastPageView = "detail" | "list";
+type PastPageView = "detail" | "list";
 
 /** A past meeting shows once it has loaded; until then the list stays. */
 export const pastPageView = (

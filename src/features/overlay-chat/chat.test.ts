@@ -2,7 +2,7 @@ import { describe, expect, it, test } from "bun:test";
 import {
   buildChatSystemPrompt,
   type ChatMessage,
-  chatFailureMessage,
+  chatFailure,
   chatModelBlock,
   composerHint,
   dropEmptyAssistantTurn,
@@ -233,20 +233,25 @@ describe("a turn that failed before any answer", () => {
 });
 
 describe("a failed chat request", () => {
-  test("shows the reason the backend gave", () => {
+  test("keeps the backend reason as muted detail under a friendly title", () => {
     const reason = "Failed to prepare the local model for chat: missing file";
 
-    expect(chatFailureMessage(reason)).toBe(reason);
-    expect(chatFailureMessage(new Error("listener unavailable"))).toBe(
-      "listener unavailable"
-    );
+    expect(chatFailure(reason, "get a reply")).toEqual({
+      detail: reason,
+      title: "Couldn’t get a reply. Try again.",
+    });
+    expect(chatFailure(new Error("listener unavailable"), "dictate")).toEqual({
+      detail: "listener unavailable",
+      title: "Couldn’t dictate. Try again.",
+    });
   });
 
-  test("falls back when the failure carries no reason", () => {
-    expect(chatFailureMessage(undefined)).toBe(
-      "Couldn’t get a reply. Try again."
-    );
-    expect(chatFailureMessage("")).toBe("Couldn’t get a reply. Try again.");
+  test("shows the title alone when the failure carries no reason", () => {
+    expect(chatFailure(undefined, "get a reply")).toEqual({
+      detail: undefined,
+      title: "Couldn’t get a reply. Try again.",
+    });
+    expect(chatFailure("", "get a reply").detail).toBeUndefined();
   });
 });
 

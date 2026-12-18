@@ -1,10 +1,13 @@
-import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import {
   type ModelTransfer,
   type PolishCatalogModel,
   usePolishCatalog,
 } from "@/components/settings/models/use-polish-catalog";
+import {
+  runStorageAction,
+  type StorageActors,
+} from "@/features/general/storage/storage-actions";
 import {
   buildStorageEntries,
   type MeetingSource,
@@ -19,10 +22,9 @@ import {
   meetingModelId,
   useMeetingModel,
 } from "@/features/model-download/use-meeting-model";
+import { errorDetail } from "@/lib/async/error-detail";
 import { dataOr, type Load } from "@/lib/async/load-state";
 import { couldnt, DOWNLOAD_FAILED } from "@/lib/copy";
-import { TranscriptionModelSizeSchema } from "@/lib/types";
-import { errorDetail } from "@/lib/utils";
 import { profilesOf, retryProfiles, useModelStore } from "@/stores/model-store";
 
 // The app shell keeps the model store loaded and listening (useModelStoreSync).
@@ -98,30 +100,18 @@ const storageEntries = (sources: StorageSources) =>
     })),
   });
 
-/** Storage only fetches files; choosing the model in use stays on its own page. */
-const runStorageAction = async (
-  { models, polish, speakers, voxtral }: StorageSources,
-  entry: StorageEntry,
-  action: StorageAction
-) => {
-  if (entry.kind === "polish") {
-    return action === "remove"
-      ? polish.run("delete_model", entry.id)
-      : invoke("download_language_model", { modelId: entry.id });
-  }
-  if (entry.kind === "meeting") {
-    const model = entry.id === meetingModelId ? voxtral : speakers;
-    return action === "remove" ? model.remove() : model.download();
-  }
-  const size = TranscriptionModelSizeSchema.parse(entry.id);
-  if (action === "remove") {
-    return models.deleteProfile(size);
-  }
-  await invoke("download_transcription_profile", { size });
-  await models.loadProfiles();
-};
+const storageActors = ({
+  models,
+  polish,
+  speakers,
+  voxtral,
+}: StorageSources): StorageActors => ({
+  deleteProfile: models.deleteProfile,
+  loadProfiles: models.loadProfiles,
+  meetingModel: (id) => (id === meetingModelId ? voxtral : speakers),
+  removeLanguageModel: (id) => polish.run("delete_model", id),
+});
 
-/** What a row says after its action failed: our sentence, then the backend's reason. */
 export interface RowFailure {
   detail?: string;
   message: string;
@@ -143,7 +133,6 @@ const hookErrors = ({ polish, speakers, voxtral }: StorageSources) => {
   return errors;
 };
 
-/** The first of the model lists that failed to load, with the backend's reason. */
 const storageFailure = (
   ...loads: Load<unknown>[]
 ): { detail?: string } | null => {
@@ -151,7 +140,6 @@ const storageFailure = (
   return failed?.status === "error" ? { detail: failed.detail } : null;
 };
 
-/** Every model on disk, from all three model sources, with the actions Storage offers. */
 export const useStorageEntries = () => {
   const sources: StorageSources = {
     models: useTranscriptionProfiles(),
@@ -169,7 +157,7 @@ export const useStorageEntries = () => {
       return next;
     });
     try {
-      await runStorageAction(sources, entry, action);
+      await runStorageAction(storageActors(sources), entry, action);
     } catch (error) {
       console.error(`Storage ${action} of ${entry.id} failed:`, error);
       const message =

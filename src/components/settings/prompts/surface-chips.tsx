@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import {
   canLeaveSurface,
@@ -5,7 +6,6 @@ import {
   PROMPT_SURFACES,
   type PromptSurface,
 } from "@/features/prompts/prompt-surfaces";
-import { cn } from "@/lib/utils";
 
 const ChipLabel = ({ isOn, label }: { isOn: boolean; label: string }) => (
   <span className="inline-flex items-center gap-1.5">
@@ -15,18 +15,12 @@ const ChipLabel = ({ isOn, label }: { isOn: boolean; label: string }) => (
         isOn ? "bg-e-lit shadow-[0_0_6px_var(--e-glow-2)]" : "bg-e-fill-3"
       )}
     />
-    <span
-      className={cn(
-        "font-mono text-[10.5px] tracking-[0.5px]",
-        isOn ? "text-e-fg-1" : "text-e-fg-3"
-      )}
-    >
+    <span className={cn("type-key", isOn ? "text-e-fg-1" : "text-e-fg-3")}>
       {label}
     </span>
   </span>
 );
 
-/** Where a prompt runs, as lit dots: "• Dictation • Polish", or "Not used yet". */
 export const SurfaceDots = ({
   surfaces,
 }: {
@@ -48,7 +42,7 @@ export const SurfaceDots = ({
 );
 
 interface SurfaceTogglesProps {
-  /** Surfaces this prompt already runs on; Polish cannot be left without a prompt. */
+  /** Polish cannot be left without a prompt. */
   current: readonly PromptSurface[];
   onChange: (picked: PromptSurface[]) => void;
   picked: readonly PromptSurface[];

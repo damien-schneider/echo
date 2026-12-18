@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { useId } from "react";
-import { cn } from "@/lib/utils";
 
 interface DotProgressProps {
   className?: string;
@@ -10,7 +10,28 @@ interface DotProgressProps {
 
 const UNKNOWN_SPAN = 18;
 
-/** Glowing line up to the done point, then the dotted track still to go (design: progress.js). */
+// A nested svg so the dots keep their spacing while the done part grows.
+const RemainingDots = ({ done }: { done: number }) => (
+  <svg
+    aria-hidden="true"
+    className="transition-[x,width] duration-(--e-dur-2) ease-(--e-ease-out)"
+    overflow="visible"
+    width={`${100 - done}%`}
+    x={`${done}%`}
+  >
+    <line
+      className="stroke-e-fill-3"
+      strokeDasharray="0 7.3"
+      strokeLinecap="round"
+      strokeWidth="2.4"
+      x1="14"
+      x2="100%"
+      y1="3"
+      y2="3"
+    />
+  </svg>
+);
+
 export const DotProgress = ({ className, label, value }: DotProgressProps) => {
   const gradientId = useId();
   const done = Math.min(100, Math.max(0, value ?? UNKNOWN_SPAN));
@@ -39,24 +60,7 @@ export const DotProgress = ({ className, label, value }: DotProgressProps) => {
         width={`${done}%`}
         y="2.25"
       />
-      <svg
-        aria-hidden="true"
-        className="transition-[x,width] duration-(--e-dur-2) ease-(--e-ease-out)"
-        overflow="visible"
-        width={`${100 - done}%`}
-        x={`${done}%`}
-      >
-        <line
-          className="stroke-e-fill-3"
-          strokeDasharray="0 7.3"
-          strokeLinecap="round"
-          strokeWidth="2.4"
-          x1="14"
-          x2="100%"
-          y1="3"
-          y2="3"
-        />
-      </svg>
+      <RemainingDots done={done} />
       <circle
         className="fill-e-lit transition-[cx] duration-(--e-dur-2) ease-(--e-ease-out) [filter:drop-shadow(0_0_4px_var(--e-glow-3))]"
         cx={`${done}%`}

@@ -5,8 +5,7 @@ import { create } from "zustand";
 
 const AudioPathSchema = z.string();
 
-/** Asset URL of a dictation's recording. */
-export const recordingSrc = async (fileName: string) =>
+const recordingSrc = async (fileName: string) =>
   convertFileSrc(
     AudioPathSchema.parse(
       await invoke<unknown>("get_audio_file_path", { fileName })
@@ -14,7 +13,7 @@ export const recordingSrc = async (fileName: string) =>
     "asset"
   );
 
-export type RecordingInfo =
+type RecordingInfo =
   | { status: "missing" }
   | { duration: number; src: string; status: "ready" };
 

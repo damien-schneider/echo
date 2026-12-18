@@ -4,12 +4,12 @@ export interface StageStep<TId extends string> {
   ms: number;
 }
 
-export interface StageState {
+interface StageState {
   index: number;
   isPaused: boolean;
 }
 
-export type StageAction =
+type StageAction =
   | { length: number; type: "advance" }
   | { index: number; type: "jump" }
   | { type: "toggle-pause" };

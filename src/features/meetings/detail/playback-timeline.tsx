@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { useId } from "react";
 import { timelineTicks } from "@/features/meetings/lib/meeting-format";
 import type {
@@ -5,8 +6,7 @@ import type {
   SpeakerTurn,
 } from "@/features/meetings/lib/speakers";
 import { SeekSurface } from "@/features/playback/waveform/seek-surface";
-import { useElementWidth } from "@/features/playback/waveform/use-element-width";
-import { cn } from "@/lib/utils";
+import { useElementWidth } from "@/hooks/use-element-width";
 import { formatClock } from "@/lib/utils/time-format";
 
 const LANE_HEIGHT = 26;
@@ -41,7 +41,7 @@ export const turnSpan = (turn: SpeakerTurn, track: Track) => {
   return { width: Math.min(track.end - x, Math.max(MIN_TURN_PX, width)), x };
 };
 
-const Lanes = ({
+function Lanes({
   at,
   lanes,
   track,
@@ -49,8 +49,8 @@ const Lanes = ({
   at: number;
   lanes: readonly SpeakerLane[];
   track: Track;
-}) =>
-  lanes.map((lane, index) => {
+}) {
+  return lanes.map((lane, index) => {
     const y = FIRST_LANE_Y + index * LANE_HEIGHT;
     return (
       <g key={lane.key}>
@@ -85,6 +85,7 @@ const Lanes = ({
       </g>
     );
   });
+}
 
 interface AxisProps {
   /** Px of the playhead. */
@@ -95,13 +96,39 @@ interface AxisProps {
   track: Track;
 }
 
-/** Glowing played line, dotted rest, the playhead dot and minute labels (design: playback.js). */
-const Axis = ({ at, axisY, duration, track }: AxisProps) => {
-  const playedId = useId();
+// Minute marks, then the playhead's own time, which the nearby marks make way for.
+function AxisLabels({ at, axisY, duration, track }: AxisProps) {
   const labelY = axisY + 22;
   const ticks = timelineTicks(duration * 1000)
     .map((minute) => ({ minute, x: minute * 60 * track.scale }))
     .filter((tick) => Math.abs(tick.x - at) > LABEL_CLEARANCE_PX);
+  return (
+    <>
+      {ticks.map((tick) => (
+        <text
+          className="type-key fill-e-fg-3"
+          key={tick.minute}
+          textAnchor="middle"
+          x={tick.x}
+          y={labelY}
+        >
+          {tick.minute === 0 ? "0" : `${tick.minute} min`}
+        </text>
+      ))}
+      <text
+        className="type-key fill-e-fg-1 tabular-nums"
+        textAnchor="middle"
+        x={at}
+        y={labelY}
+      >
+        {formatClock(track.scale > 0 ? at / track.scale : 0)}
+      </text>
+    </>
+  );
+}
+
+function Axis({ at, axisY, duration, track }: AxisProps) {
+  const playedId = useId();
   return (
     <>
       <defs>
@@ -133,25 +160,44 @@ const Axis = ({ at, axisY, duration, track }: AxisProps) => {
         cy={axisY}
         r="4.5"
       />
-      {ticks.map((tick) => (
-        <text
-          className="fill-e-fg-3 font-mono text-[10px]"
-          key={tick.minute}
-          textAnchor="middle"
-          x={tick.x}
-          y={labelY}
-        >
-          {tick.minute === 0 ? "0" : `${tick.minute} min`}
-        </text>
-      ))}
-      <text
-        className="fill-e-fg-1 font-mono text-[10px] tabular-nums"
-        textAnchor="middle"
-        x={at}
-        y={labelY}
+      <AxisLabels at={at} axisY={axisY} duration={duration} track={track} />
+    </>
+  );
+}
+
+const LaneNames = ({ lanes }: { lanes: readonly SpeakerLane[] }) => (
+  <div className="flex w-26 shrink-0 flex-col pt-[3px]">
+    {lanes.map((lane, index) => (
+      <span
+        className={cn(
+          "type-row-desc flex h-6.5 items-center truncate pr-2",
+          index === 0 ? "text-e-fg-1" : "text-e-fg-2"
+        )}
+        key={lane.key}
       >
-        {formatClock(track.scale > 0 ? at / track.scale : 0)}
-      </text>
+        {lane.name}
+      </span>
+    ))}
+  </div>
+);
+
+// Fades in from the top so it reads as a line through the lanes, not a bar.
+const Playhead = ({ at, height }: { at: number; height: number }) => {
+  const gradientId = useId();
+  return (
+    <>
+      <defs>
+        <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+          <stop className="[stop-color:var(--e-haze-0)]" offset="0" />
+          <stop className="[stop-color:var(--e-haze-3)]" offset="1" />
+        </linearGradient>
+      </defs>
+      <rect
+        fill={`url(#${gradientId})`}
+        height={height}
+        width="1.5"
+        x={at - 0.75}
+      />
     </>
   );
 };
@@ -166,15 +212,13 @@ interface PlaybackTimelineProps {
   position: number;
 }
 
-/** One lane per voice with its turns, the playhead and a minute axis; click, drag or keys to seek. */
-export const PlaybackTimeline = ({
+export function PlaybackTimeline({
   disabled,
   duration,
   lanes,
   onSeek,
   position,
-}: PlaybackTimelineProps) => {
-  const playheadId = useId();
+}: PlaybackTimelineProps) {
   const { measure, width } = useElementWidth<SVGSVGElement>();
   const length = Math.max(1, duration);
   const end = Math.max(0, width - TRACK_END_INSET);
@@ -183,19 +227,7 @@ export const PlaybackTimeline = ({
   const axisY = FIRST_LANE_Y + lanes.length * LANE_HEIGHT + 4;
   return (
     <div className="flex">
-      <div className="flex w-26 shrink-0 flex-col pt-[3px]">
-        {lanes.map((lane, index) => (
-          <span
-            className={cn(
-              "flex h-6.5 items-center truncate pr-2 text-[11.5px]",
-              index === 0 ? "text-e-fg-1" : "text-e-fg-2"
-            )}
-            key={lane.key}
-          >
-            {lane.name}
-          </span>
-        ))}
-      </div>
+      <LaneNames lanes={lanes} />
       <SeekSurface
         className="min-w-0 flex-1"
         disabled={disabled}
@@ -209,21 +241,10 @@ export const PlaybackTimeline = ({
           height={axisY + 30}
           ref={measure}
         >
-          <defs>
-            <linearGradient id={playheadId} x1="0" x2="0" y1="0" y2="1">
-              <stop className="[stop-color:var(--e-haze-0)]" offset="0" />
-              <stop className="[stop-color:var(--e-haze-3)]" offset="1" />
-            </linearGradient>
-          </defs>
           {width > 0 ? (
             <>
               <Lanes at={at} lanes={lanes} track={track} />
-              <rect
-                fill={`url(#${playheadId})`}
-                height={axisY - 6}
-                width="1.5"
-                x={at - 0.75}
-              />
+              <Playhead at={at} height={axisY - 6} />
               <Axis at={at} axisY={axisY} duration={length} track={track} />
             </>
           ) : null}
@@ -231,4 +252,4 @@ export const PlaybackTimeline = ({
       </SeekSurface>
     </div>
   );
-};
+}

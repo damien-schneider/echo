@@ -33,7 +33,6 @@ const useInputLevels = () => {
   return levels;
 };
 
-/** Live microphone level: dots grow and light while you speak. */
 export function InputLevelDots() {
   const levels = useInputLevels();
   return (

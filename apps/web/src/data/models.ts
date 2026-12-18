@@ -111,7 +111,7 @@ export const modelJobs = [
   },
 ] as const satisfies readonly ModelJob[];
 
-export type ModelId = (typeof modelJobs)[number]["models"][number]["id"];
+type ModelId = (typeof modelJobs)[number]["models"][number]["id"];
 
 export function defaultMegabytes(job: ModelJob) {
   return job.models

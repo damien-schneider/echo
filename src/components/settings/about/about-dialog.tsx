@@ -1,12 +1,12 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Dialog, DialogTitle, DialogTrigger } from "@ctrl-ui/react/ui/dialog";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ReactElement, useEffect, useState } from "react";
 import EchoLogo from "@/components/icons/echo-logo";
 import { UpdateStatusLine } from "@/components/settings/about/update-status-line";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { InfoList, InfoRow } from "@/features/settings/setting-row";
 import { DialogSurface } from "@/features/shell/dialog-surface";
 import { tellOnFailure } from "@/lib/async/report-failure";
@@ -79,7 +79,7 @@ export const AboutDialog = ({ trigger }: { trigger: ReactElement }) => {
             className="h-9 w-[132px] text-e-fg-1"
             variant="full"
           />
-          <p className="font-mono text-[11px] text-e-fg-3 uppercase tracking-[0.6px]">
+          <p className="type-micro text-e-fg-3">
             {version ? `Version ${version}` : "Version …"}
           </p>
           <UpdateStatusLine />

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TranscriptionLanguageSchema } from "@/lib/constants/languages";
 
-const ShortcutBindingSchema = z.object({
+export const ShortcutBindingSchema = z.object({
   current_binding: z.string(),
   default_binding: z.string(),
   description: z.string(),
@@ -117,7 +117,7 @@ export type Capture = z.infer<typeof CaptureSchema>;
 
 export const CapturesSchema = z.array(CaptureSchema);
 
-const SettingsSchema = z.object({
+export const SettingsSchema = z.object({
   always_on_microphone: z.boolean(),
   audio_feedback: z.boolean(),
   audio_feedback_volume: z.number().optional().default(1.0),

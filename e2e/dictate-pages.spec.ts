@@ -1,5 +1,12 @@
-import { invokedCommandPayloads, invokedCommands, test } from "@e2e/fixtures";
-import { openSettingsPage } from "@e2e/settings-navigation";
+import {
+  emitTauriEvent,
+  invokedCommandPayloads,
+  invokedCommands,
+  test,
+  waitForTauriListener,
+} from "@e2e/fixtures";
+import { serveRecordings } from "@e2e/harness/recording";
+import { openSettingsPage } from "@e2e/settings/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
 const CLEAR_STYLE = /^Clear/;
@@ -8,13 +15,6 @@ const COPY_ONLY = /^Copy only/;
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const state = window.__ECHO_TEST_STATE__;
-    // The last dictation strip reads History; the real backend answers a list.
-    state.invokeDefaults.get_history_entries = [];
-    state.invokeDefaults.list_prompts = [
-      { id: "correct", instruction: "", locked: true, name: "Correct" },
-      { id: "natural", instruction: "", locked: true, name: "Natural" },
-      { id: "clear", instruction: "", locked: true, name: "Clear" },
-    ];
     const respond = state.respond;
     state.respond = (command, args) => {
       if (command === "plugin:store|get") {
@@ -43,7 +43,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// Missing pieces Echo reports before the first dictation.
 const blockFirstDictation = (page: Page) =>
   page.addInitScript(() => {
     Object.assign(window.__ECHO_TEST_STATE__.invokeDefaults, {
@@ -54,7 +53,7 @@ const blockFirstDictation = (page: Page) =>
 test("record shows the shortcut, the microphone and an empty last dictation", async ({
   page,
 }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await expect(page.getByText("Your dictations play back here.")).toBeVisible();
   await expect(page.getByText("Started with", { exact: true })).toBeVisible();
   await expect(
@@ -72,7 +71,7 @@ test("record shows the shortcut, the microphone and an empty last dictation", as
 });
 
 test("record new starts a dictation", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await page.getByRole("button", { name: "Record new", exact: true }).click();
   await expect
     .poll(() => invokedCommands(page))
@@ -80,7 +79,7 @@ test("record new starts a dictation", async ({ page }) => {
 });
 
 test("clean up picks a style by its example", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await openSettingsPage(page, "Dictate", "Clean up");
   const styles = page.getByRole("radiogroup", { name: "Clean-up style" });
   await styles.getByRole("radio", { name: CLEAR_STYLE }).click();
@@ -90,7 +89,7 @@ test("clean up picks a style by its example", async ({ page }) => {
 });
 
 test("fix words adds a custom word", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await openSettingsPage(page, "Dictate", "Fix words");
   await page.getByRole("textbox", { name: "Add a word" }).fill("Kubernetes");
   await page.getByRole("button", { name: "Add word", exact: true }).click();
@@ -103,7 +102,7 @@ test("fix words adds a custom word", async ({ page }) => {
 });
 
 test("fix words says why a word can't be added", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await openSettingsPage(page, "Dictate", "Fix words");
   const field = page.getByRole("textbox", { name: "Add a word" });
   await field.fill("two words");
@@ -121,7 +120,7 @@ test("fix words says why a word can't be added", async ({ page }) => {
 test("paste switches to copy only and drops the clipboard choice", async ({
   page,
 }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await openSettingsPage(page, "Dictate", "Paste");
   await expect(
     page.getByRole("tablist", { name: "Clipboard after pasting" })
@@ -156,4 +155,87 @@ test("record lists the steps left before the first dictation", async ({
   await expect(
     page.getByRole("switch", { name: "Translate to English", exact: true })
   ).toBeVisible();
+});
+
+test("the last dictation plays back from the record page", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__ECHO_TEST_STATE__.invokeDefaults.get_history_entries = [
+      {
+        file_name: "echo-7.wav",
+        id: 7,
+        post_process_prompt: null,
+        post_processed_text: null,
+        saved: false,
+        timestamp: Math.floor(Date.now() / 1000) - 60,
+        title: "Dictation",
+        transcription_text: "Sounds good, ship it.",
+      },
+    ];
+  });
+  await serveRecordings(page, 6);
+  await page.goto("/");
+
+  const play = page.getByRole("button", { name: "Play your last dictation" });
+  await expect(play).toBeVisible();
+  await expect(page.getByText("0:06", { exact: true })).toBeVisible();
+  await play.click();
+  await expect(
+    page.getByRole("button", { name: "Pause your last dictation" })
+  ).toBeVisible();
+});
+
+test("transcribe downloads a model and follows its progress", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const state = window.__ECHO_TEST_STATE__;
+    const respond = state.respond;
+    state.respond = (command, args) => {
+      const answer = respond(command, args);
+      // the download outlasts the test, as a real one would
+      return command === "select_transcription_model_size"
+        ? new Promise(() => undefined)
+        : answer;
+    };
+  });
+  await page.goto("/");
+  await waitForTauriListener(page, "model-download-progress");
+  await openSettingsPage(page, "Dictate", "Transcribe");
+
+  await page
+    .getByRole("button", { name: "Download Small", exact: true })
+    .click();
+  await expect
+    .poll(() => invokedCommandPayloads(page, "select_transcription_model_size"))
+    .toEqual(['{"size":"small"}']);
+  await emitTauriEvent(page, "model-download-progress", {
+    downloaded: 76,
+    model_id: "small",
+    percentage: 40,
+    total: 190,
+  });
+  await expect(
+    page.getByRole("progressbar", { name: "Small model download" })
+  ).toHaveAttribute("aria-valuenow", "40");
+});
+
+test("transcribe switches to a model that is already downloaded", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const defaults = window.__ECHO_TEST_STATE__.invokeDefaults;
+    const profiles = defaults.get_transcription_profiles;
+    if (Array.isArray(profiles)) {
+      defaults.get_transcription_profiles = profiles.map((profile) =>
+        profile.size === "large" ? { ...profile, is_downloaded: true } : profile
+      );
+    }
+  });
+  await page.goto("/");
+  await openSettingsPage(page, "Dictate", "Transcribe");
+
+  await page.getByRole("button", { name: "Use Large", exact: true }).click();
+  await expect
+    .poll(() => invokedCommandPayloads(page, "select_transcription_model_size"))
+    .toEqual(['{"size":"large"}']);
 });

@@ -1,12 +1,13 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Dialog,
   DialogBody,
+  DialogClose,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@ctrl-ui/react/ui/dialog";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { listen } from "@tauri-apps/api/event";
 import type React from "react";
 import { useEffect, useState } from "react";
@@ -14,7 +15,6 @@ import {
   type ErrorDialogContent,
   errorDialogContent,
 } from "@/components/error-dialog-payload";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { DialogSurface } from "@/features/shell/dialog-surface";
 import { listenCancellable } from "@/lib/tauri-listener";
 
@@ -34,12 +34,9 @@ export const ErrorDialog: React.FC = () => {
       ),
     []
   );
-  const handleClose = () => {
-    setIsOpen(false);
-  };
   return (
     <Dialog onOpenChange={setIsOpen} open={isOpen}>
-      <DialogSurface>
+      <DialogSurface showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <DotIcon className="text-e-rec-text" name="warning" size={15} />
@@ -57,9 +54,9 @@ export const ErrorDialog: React.FC = () => {
         ) : null}
 
         <DialogFooter>
-          <Button onClick={handleClose} size="md" variant="solid">
+          <DialogClose size="md" variant="solid">
             Close
-          </Button>
+          </DialogClose>
         </DialogFooter>
       </DialogSurface>
     </Dialog>

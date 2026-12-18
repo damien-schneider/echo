@@ -24,10 +24,8 @@ export function DownloadCta({
         className
       )}
     >
-      <h2 className="font-dot font-extrabold text-[28px] text-e-fg-1 leading-[1.2] sm:text-[32px]">
-        {title}
-      </h2>
-      <p className="max-w-[440px] text-[15px] text-e-fg-2 leading-[1.6]">
+      <h2 className="type-headline text-e-fg-1">{title}</h2>
+      <p className="type-copy-sm max-w-[440px] text-e-fg-2 leading-[1.6]">
         {text}
       </p>
       <ButtonLink
@@ -39,7 +37,7 @@ export function DownloadCta({
         <DotIcon name="download" />
         Download Echo, free
       </ButtonLink>
-      {footer && <p className="text-[13px] text-e-fg-3">{footer}</p>}
+      {footer && <p className="type-label text-e-fg-3">{footer}</p>}
     </aside>
   );
 }

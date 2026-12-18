@@ -33,7 +33,7 @@ test("a model downloaded from the notch prompt ends onboarding", async ({
       return respond(command, args);
     };
   }, SMALL_DOWNLOADED_FLAG);
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Choose a transcription model" })
   ).toBeVisible();

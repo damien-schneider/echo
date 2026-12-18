@@ -12,7 +12,6 @@ import {
   sourcesFor,
 } from "@/features/history/feed/history-feed";
 import { useHistorySourcesStore } from "@/features/history/feed/history-sources-store";
-import { weekActivity } from "@/features/history/feed/history-time";
 import { useFixWordSelection } from "@/features/history/fix-word/fix-word-store";
 import { HistoryEntryRow } from "@/features/history/list/history-entry-row";
 import { OlderEntries } from "@/features/history/list/older-entries";
@@ -23,6 +22,7 @@ import {
   PartialLoadNotice,
   SOURCE_SUBJECTS,
 } from "@/features/history/states/partial-load-notice";
+import { weekActivity } from "@/features/history/time/history-time";
 import { dateOfUnixSeconds, dayKey, groupByDay } from "@/lib/utils/time-format";
 
 // Rows render a page at a time: thousands at once froze the tab for seconds.
@@ -119,7 +119,6 @@ function LoadedFeed({
   );
 }
 
-/** All, Dictations, Typed or Captures: the entries of that kind, grouped by day. */
 export function HistoryListPage({ filter }: { filter: FeedFilter }) {
   const dictations = useHistorySourcesStore((state) => state.dictations);
   const typed = useHistorySourcesStore((state) => state.typed);

@@ -1,15 +1,15 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { IconAction } from "@/features/controls/icon-action";
 import { usePresence } from "@/features/controls/presence";
 import { PresenceItem } from "@/features/controls/presence-item";
 import { customWordToAdd } from "@/features/dictate/fix-words/custom-word";
 import { InlineError } from "@/features/load-states/inline-error";
 import { MonoLabel } from "@/features/settings/mono-label";
-import { cn } from "@/lib/utils";
 import {
   useIsSettingUpdating,
   useSettingOrDefault,
@@ -62,7 +62,7 @@ const WordField = ({
   </InputGroup>
 );
 
-/** Why Add is off; grows open instead of pushing the words down at once. */
+/** Grows open instead of pushing the words down at once. */
 const WordProblem = ({ problem }: { problem: string | null }) => (
   // -mt cancels the section gap while closed.
   <div
@@ -116,7 +116,6 @@ const WordChips = ({ disabled, onRemove, words }: WordChipsProps) => {
   );
 };
 
-/** "YOUR WORDS · 20": an add field, then every word; hover one to remove it. */
 export const CustomWords = () => {
   const customWords = useSettingOrDefault("custom_words");
   const updating = useIsSettingUpdating("custom_words");

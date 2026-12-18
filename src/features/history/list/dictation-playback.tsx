@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { useState } from "react";
 import { LeadGlyph } from "@/features/entry-list/list-row";
 import { PlaybackTime, PlayCapsule } from "@/features/playback/play-capsule";
@@ -10,14 +11,13 @@ import { useRecordingInfo } from "@/features/playback/recordings";
 import { SeekSurface } from "@/features/playback/waveform/seek-surface";
 import { useWaveformPeaks } from "@/features/playback/waveform/use-waveform-peaks";
 import { Waveform } from "@/features/playback/waveform/waveform";
-import { cn } from "@/lib/utils";
 
 interface DictationProps {
   entryId: number;
   fileName: string;
 }
 
-/** Play pill of a dictation; its kind glyph until the recording is read, or when it is gone. */
+/** Its kind glyph until the recording is read, or when it is gone. */
 export function DictationLead({ entryId, fileName }: DictationProps) {
   const info = useRecordingInfo(fileName);
   const sourceId = entrySourceId(entryId);
@@ -43,14 +43,54 @@ export function DictationLead({ entryId, fileName }: DictationProps) {
   );
 }
 
-/** Bars of the dictation in the player, opening under the row once it plays: click, drag or arrow keys move the playhead. */
+interface ScrubberRowProps {
+  duration: number;
+  levels: ReturnType<typeof useWaveformPeaks>;
+  onSeek: (seconds: number) => void;
+  position: number;
+}
+
+// The time shows where the pointer would seek to while it hovers.
+const ScrubberRow = ({
+  duration,
+  levels,
+  onSeek,
+  position,
+}: ScrubberRowProps) => {
+  const [hovered, setHovered] = useState<number | null>(null);
+  return (
+    <div className="flex items-center gap-2.5 px-1.5 pt-[13px] pb-1.5">
+      <SeekSurface
+        className="min-w-0 flex-1"
+        duration={duration}
+        onHover={setHovered}
+        onSeek={onSeek}
+        position={position}
+      >
+        <Waveform
+          levels={levels}
+          playhead
+          progress={duration > 0 ? position / duration : 0}
+          size="row"
+        />
+      </SeekSurface>
+      <PlaybackTime
+        className={cn(
+          "transition-colors duration-(--e-dur-1)",
+          hovered === null ? "text-e-fg-3" : "text-e-fg-1"
+        )}
+        seconds={hovered ?? duration}
+      />
+    </div>
+  );
+};
+
 export function DictationScrubber({ entryId, fileName }: DictationProps) {
   const info = useRecordingInfo(fileName);
   const sourceId = entrySourceId(entryId);
   const playback = useSourcePlayback(sourceId);
   const seek = usePlaybackStore((state) => state.seek);
   const [opened, setOpened] = useState(false);
-  const [hovered, setHovered] = useState<number | null>(null);
   // Stays mounted once played, so it can close as smoothly as it opened.
   if (playback.loaded && !opened) {
     setOpened(true);
@@ -72,29 +112,12 @@ export function DictationScrubber({ entryId, fileName }: DictationProps) {
       inert={!playback.loaded}
     >
       <div className="-mx-1.5 min-h-0 overflow-hidden">
-        <div className="flex items-center gap-2.5 px-1.5 pt-[13px] pb-1.5">
-          <SeekSurface
-            className="min-w-0 flex-1"
-            duration={duration}
-            onHover={setHovered}
-            onSeek={(seconds) => seek({ id: sourceId, src }, seconds)}
-            position={playback.position}
-          >
-            <Waveform
-              levels={levels}
-              playhead
-              progress={duration > 0 ? playback.position / duration : 0}
-              size="row"
-            />
-          </SeekSurface>
-          <PlaybackTime
-            className={cn(
-              "transition-colors duration-(--e-dur-1)",
-              hovered === null ? "text-e-fg-3" : "text-e-fg-1"
-            )}
-            seconds={hovered ?? duration}
-          />
-        </div>
+        <ScrubberRow
+          duration={duration}
+          levels={levels}
+          onSeek={(seconds) => seek({ id: sourceId, src }, seconds)}
+          position={playback.position}
+        />
       </div>
     </div>
   );

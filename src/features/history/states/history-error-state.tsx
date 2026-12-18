@@ -3,14 +3,12 @@ import { CouldntLoad } from "@/features/load-states/couldnt-load";
 import { thisDevice } from "@/lib/os";
 
 interface HistoryErrorStateProps {
-  /** The backend's reason, shown as a footnote. */
   detail?: string;
   onRetry: () => void;
   /** What failed to load, e.g. "your typed text". */
   subject: string;
 }
 
-/** History failed to load: try again or check the recordings on disk. */
 export function HistoryErrorState({
   detail,
   onRetry,

@@ -9,12 +9,12 @@ import {
 } from "@ctrl-ui/react/ui/autocomplete";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
 import {
   type InstalledApp,
   useInstalledApps,
 } from "@/components/settings/keyboard-tracking/use-installed-apps";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
@@ -99,7 +99,7 @@ export const InputTrackingExcludedApps = () => {
             const name = apps.nameOf(bundleId);
             return (
               <li
-                className="flex h-[30px] items-center gap-0.5 rounded-full bg-e-fill-1 pr-1 pl-3 text-[13px] text-e-fg-1"
+                className="type-label flex h-[30px] items-center gap-0.5 rounded-full bg-e-fill-1 pr-1 pl-3 text-e-fg-1"
                 key={bundleId}
               >
                 <span className="max-w-40 truncate">{name}</span>

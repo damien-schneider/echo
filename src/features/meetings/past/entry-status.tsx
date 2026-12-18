@@ -1,5 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { DotProgress } from "@/components/ui/dot-progress";
 import { batchStep, recordedSources } from "@/features/meetings/lib/batch-step";
 import { MonoLabel } from "@/features/settings/mono-label";
@@ -37,12 +37,14 @@ export const needsTranscript = (
   status: MeetingStatus
 ): status is NeedsTranscriptStatus => status in NEEDS_TRANSCRIPT;
 
-export const StatusNote = ({ status }: { status: NeedsTranscriptStatus }) => (
-  <p className="flex items-center gap-1.5 font-medium text-[12px] text-e-fg-2">
-    <DotIcon className="text-e-fg-3" name="warning" size={13} />
-    {NEEDS_TRANSCRIPT[status].text}
-  </p>
-);
+export function StatusNote({ status }: { status: NeedsTranscriptStatus }) {
+  return (
+    <p className="type-row-desc flex items-center gap-1.5 font-medium text-e-fg-2">
+      <DotIcon className="text-e-fg-3" name="warning" size={13} />
+      {NEEDS_TRANSCRIPT[status].text}
+    </p>
+  );
+}
 
 interface TranscribeButtonProps {
   busy: boolean;
@@ -53,13 +55,13 @@ interface TranscribeButtonProps {
   subject: string;
 }
 
-export const TranscribeButton = ({
+export function TranscribeButton({
   busy,
   disabled,
   onTranscribe,
   status,
   subject,
-}: TranscribeButtonProps) => {
+}: TranscribeButtonProps) {
   const { label, primary } = NEEDS_TRANSCRIPT[status].action;
   return (
     <Button
@@ -73,12 +75,14 @@ export const TranscribeButton = ({
       {busy ? "Transcribing…" : label}
     </Button>
   );
-};
+}
 
 /** "Identifying speakers…  STEP 3 OF 4 · 64%" over a dotted track. */
-export const BatchProgressLine = ({ meeting }: { meeting: Meeting }) => {
-  const isCurrent = useMeetingStore((s) => s.currentMeetingId === meeting.id);
-  const progress = useMeetingStore((s) => s.batchProgress);
+export function BatchProgressLine({ meeting }: { meeting: Meeting }) {
+  const isCurrent = useMeetingStore(
+    (state) => state.currentMeetingId === meeting.id
+  );
+  const progress = useMeetingStore((state) => state.batchProgress);
   const sources = recordedSources(meeting);
   const step = isCurrent
     ? batchStep(progress, sources.length > 0 ? sources : ["mic"])
@@ -94,7 +98,7 @@ export const BatchProgressLine = ({ meeting }: { meeting: Meeting }) => {
   return (
     <div className="flex flex-col gap-2 pt-1">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[12.5px] text-e-fg-1">
+        <p className="type-section-desc text-e-fg-1">
           {step?.label ?? "Transcribing…"}
         </p>
         {count ? <MonoLabel tone="faint">{count}</MonoLabel> : null}
@@ -105,4 +109,4 @@ export const BatchProgressLine = ({ meeting }: { meeting: Meeting }) => {
       />
     </div>
   );
-};
+}

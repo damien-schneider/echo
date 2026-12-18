@@ -12,27 +12,28 @@ import {
 
 const PREVIEW_COUNT = 3;
 
-/** The latest finished meetings under New meeting, as the same rows as Past. */
-export const PastPreview = () => {
-  const load = useMeetingStore((s) => s.meetings);
+const PastPreviewError = ({ detail }: { detail?: string }) => (
+  <div className="flex flex-col gap-3">
+    <SettingsSection title="Past meetings" />
+    <div className="flex px-6">
+      <CouldntLoad
+        detail={detail}
+        layout="inline"
+        onRetry={retryMeetings}
+        subject="your past meetings"
+      />
+    </div>
+  </div>
+);
+
+export function PastPreview() {
+  const load = useMeetingStore((state) => state.meetings);
   const meetings = useMeetingStore(meetingsOf);
-  const openPage = useNavigationStore((s) => s.openPage);
+  const openPage = useNavigationStore((state) => state.openPage);
   const transcription = useTranscribeMeeting();
   const finished = meetings.filter((meeting) => meeting.status !== "recording");
   if (load.status === "error") {
-    return (
-      <div className="flex flex-col gap-3">
-        <SettingsSection title="Past meetings" />
-        <div className="flex px-6">
-          <CouldntLoad
-            detail={load.detail}
-            layout="inline"
-            onRetry={retryMeetings}
-            subject="your past meetings"
-          />
-        </div>
-      </div>
-    );
+    return <PastPreviewError detail={load.detail} />;
   }
   if (finished.length === 0) {
     return null;
@@ -65,4 +66,4 @@ export const PastPreview = () => {
       </ul>
     </div>
   );
-};
+}

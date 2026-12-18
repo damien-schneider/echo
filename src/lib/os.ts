@@ -58,7 +58,6 @@ const DEVICE_NAMES = {
   windows: "this PC",
 } as const;
 
-/** Button label for opening a folder in the system file manager. */
 export const revealFolderLabel = () => REVEAL_LABELS[getNormalizedOsPlatform()];
 
 /** "this Mac" in copy, worded for the platform Echo runs on. */

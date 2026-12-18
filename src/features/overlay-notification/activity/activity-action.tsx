@@ -20,7 +20,7 @@ interface FinishButtonProps {
 
 type FinishFace = "level" | "mark" | "pending";
 
-// the design's waiting dots, then bars for the voice; once words arrive the mark offers the check
+// waiting dots, then bars for the voice; once words arrive the mark offers the check
 const finishFaceOf = ({ action, hasText }: FinishButtonProps): FinishFace => {
   if (action.isPending) {
     return "pending";

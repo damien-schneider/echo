@@ -1,10 +1,10 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@ctrl-ui/react/lib/cn";
 
 interface PendingDotsProps {
   className?: string;
 }
 
-/// Three dots fading left to right — the island's word for "not yet"; the words beside them say what.
+// The island's word for "not yet"; the words beside them say what.
 export const PendingDots = ({ className }: PendingDotsProps) => (
   <span
     aria-hidden="true"

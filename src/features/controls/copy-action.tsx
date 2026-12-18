@@ -1,15 +1,14 @@
 import { useCopyToClipboard } from "@ctrl-ui/react/hooks/use-copy-to-clipboard";
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { toast } from "sonner";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { IconAction } from "@/features/controls/icon-action";
 import { couldnt } from "@/lib/copy";
-import { cn } from "@/lib/utils";
 
 const COPIED_MS = 2000;
 
 interface CopyActionProps {
-  /** Icon-only row action, or a labelled button (dialog footers). */
   appearance?: "icon" | "labelled";
   disabled?: boolean;
   /** What is copied, for the name ("Copy transcript") and the failure toast. */
@@ -19,7 +18,24 @@ interface CopyActionProps {
   variant?: "ghost" | "solid" | "surface";
 }
 
-/** Copies text; the glyph turns to a check and the name to "Copied" for two seconds. */
+// Both words share one cell: the button keeps the wider one's width.
+const CopyWords = ({ copied }: { copied: boolean }) => (
+  <span className="grid">
+    {["Copy", "Copied"].map((word) => (
+      <span
+        aria-hidden="true"
+        className={cn(
+          "col-start-1 row-start-1 transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)",
+          (word === "Copied") !== copied && "opacity-0"
+        )}
+        key={word}
+      >
+        {word}
+      </span>
+    ))}
+  </span>
+);
+
 export function CopyAction({
   appearance = "icon",
   disabled = false,
@@ -58,21 +74,7 @@ export function CopyAction({
       variant={variant}
     >
       <DotIcon name={copied ? "check" : "copy"} />
-      {/* both words share one cell: the button keeps the wider one's width */}
-      <span className="grid">
-        {["Copy", "Copied"].map((word) => (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "col-start-1 row-start-1 transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)",
-              (word === "Copied") !== copied && "opacity-0"
-            )}
-            key={word}
-          >
-            {word}
-          </span>
-        ))}
-      </span>
+      <CopyWords copied={copied} />
     </Button>
   );
 }

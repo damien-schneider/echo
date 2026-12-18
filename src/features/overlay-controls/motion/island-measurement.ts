@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from "react";
 import type { IslandCornerRadii } from "@/features/overlay-controls/motion/island-corners";
 import type { IslandSize } from "@/features/overlay-controls/runtime/overlay-surface";
 
-export interface IslandMeasurement {
+interface IslandMeasurement {
   /// The content root's own corners — the island wears them so whatever sits in a corner stays concentric.
   corners: IslandCornerRadii | null;
   size: IslandSize;

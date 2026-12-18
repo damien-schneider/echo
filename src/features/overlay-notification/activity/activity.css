@@ -1,5 +1,3 @@
-/* The island's transient faces: one band for a line, a taller one for two, a panel for live words. */
-
 .echo-island-hud[data-layout="activity"] {
   --echo-activity-control: 28px;
   border-radius: 0 0 20px 20px;
@@ -9,7 +7,7 @@
   border-radius: 0 0 32px 32px;
 }
 
-/* the ears round the cut-out the way the design's notch does: 12 under an 8 shoulder */
+/* the ears round the cut-out like the notch: 12 under an 8 shoulder */
 .echo-island-hud[data-layout="activity"][data-shape="ears"] {
   border-radius: 0 0 12px 12px;
 }
@@ -55,7 +53,6 @@
   padding-left: 18px;
 }
 
-/* live words: cancel at the top left, the lit check at the top right, the words wide below */
 .echo-island-activity[data-layout="live"] {
   display: grid;
   grid-template-areas:

@@ -9,7 +9,7 @@ export const ModelDownloadTerminalSchema = z
   .string()
   .refine(isDisplayableProgress);
 
-/// Rust's IslandNotice: a code the island words itself, so no sentence crosses the bridge as a key.
+// A code the island words itself, so no sentence crosses the bridge as a key.
 export const IslandNoticeSchema = z.object({
   code: z.enum([
     "file_transcription_running",

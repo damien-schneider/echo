@@ -163,6 +163,36 @@ interface IslandMorphProps {
   zoneRef?: Ref<HTMLDivElement>;
 }
 
+// Reduced motion snaps without an animation to finish, so completion is announced per change.
+const useInstantCompletion = (key: string | null, onComplete: () => void) => {
+  const notifyComplete = useEffectEvent(onComplete);
+  useEffect(() => {
+    if (key !== null) {
+      notifyComplete();
+    }
+  }, [key]);
+};
+
+interface NotchStripOptions {
+  bridgesNotch: boolean;
+  hang: ReturnType<typeof morphFrame>["hang"];
+  notchWidth: number;
+  strip: number;
+}
+
+// The flanks either side of the cut-out are the only part of the strip content may use.
+const notchStripStyle = ({
+  bridgesNotch,
+  hang,
+  notchWidth,
+  strip,
+}: NotchStripOptions): NotchStripStyle => ({
+  "--echo-island-corner": `${hang?.corner ?? 0}px`,
+  "--echo-island-notch-span": `${bridgesNotch ? notchWidth : 0}px`,
+  "--echo-island-notch-strip": `${strip}px`,
+  "--echo-island-shoulder": `${hang?.shoulder ?? 0}px`,
+});
+
 // the canvas cancels the window origin, so growing the native window cannot drag the island along
 export const IslandMorph = ({
   children,
@@ -191,23 +221,13 @@ export const IslandMorph = ({
     size: measurement?.size ?? null,
     surface,
   });
-  const notifyComplete = useEffectEvent(onMorphComplete);
-  const reducedMotionKey = reduceMotion ? `${mode}:${contentKey}` : null;
-  useEffect(() => {
-    if (reducedMotionKey !== null) {
-      notifyComplete();
-    }
-  }, [reducedMotionKey]);
+  useInstantCompletion(
+    reduceMotion ? `${mode}:${contentKey}` : null,
+    onMorphComplete
+  );
   const screenOrigin: ScreenOriginStyle = {
     "--echo-window-x": `${-canvasOrigin.x}px`,
     "--echo-window-y": `${-canvasOrigin.y}px`,
-  };
-  // The flanks either side of the cut-out are the only part of the strip content may use.
-  const notchStrip: NotchStripStyle = {
-    "--echo-island-corner": `${hang?.corner ?? 0}px`,
-    "--echo-island-notch-span": `${bridgesNotch ? (surface.notch?.width ?? 0) : 0}px`,
-    "--echo-island-notch-strip": `${strip}px`,
-    "--echo-island-shoulder": `${hang?.shoulder ?? 0}px`,
   };
 
   return (
@@ -239,7 +259,12 @@ export const IslandMorph = ({
         initial={entry ?? false}
         onAnimationComplete={onMorphComplete}
         ref={zoneRef}
-        style={notchStrip}
+        style={notchStripStyle({
+          bridgesNotch,
+          hang,
+          notchWidth: surface.notch?.width ?? 0,
+          strip,
+        })}
         transition={transition}
       >
         {edgeLight}

@@ -33,7 +33,7 @@ function TermsPage() {
         </P>
 
         <H2>3. Disclaimer of warranty</H2>
-        <P className="font-mono text-[12.5px] uppercase leading-[1.7]">
+        <P variant="legal">
           THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
           EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
           MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.

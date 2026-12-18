@@ -19,11 +19,9 @@ const DownloadableModelStatusSchema = z
   })
   .strict();
 
-export type DownloadableModelStatus = z.infer<
-  typeof DownloadableModelStatusSchema
->;
+type DownloadableModelStatus = z.infer<typeof DownloadableModelStatusSchema>;
 
-export interface DownloadableModelCommands {
+interface DownloadableModelCommands {
   download: string;
   id: string;
   status: string;
@@ -50,7 +48,6 @@ interface ModelEventPorts {
 
 const logged = (id: string, reason: unknown) => console.error(`${id}:`, reason);
 
-/** Reads the status once, then follows this model's download events. */
 const useModelEvents = (ports: ModelEventPorts) => {
   const { id, setError, setProgress, setStatus, statusCommand } = ports;
   useEffect(() => {
@@ -97,7 +94,6 @@ const useModelEvents = (ports: ModelEventPorts) => {
   }, [id, setError, setProgress, setStatus, statusCommand]);
 };
 
-/** A model outside the transcription catalog: its status, live progress, download and removal. */
 export const useDownloadableModel = (commands: DownloadableModelCommands) => {
   const [status, setStatus] = useState<DownloadableModelStatus | null>(null);
   const [progress, setProgress] = useState<DownloadProgress>();

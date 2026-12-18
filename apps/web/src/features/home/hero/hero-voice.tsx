@@ -41,7 +41,6 @@ function DotLayers({
   ));
 }
 
-// A dot-matrix voice print that ends at the "now" line; its loud dots dim while nobody speaks.
 export function HeroVoice({ isQuiet }: { isQuiet: boolean }) {
   const bloomId = useId();
   const nowId = useId();

@@ -15,7 +15,6 @@ const CLIPBOARD_CHOICES = [
 const isClipboardHandling = (value: unknown) =>
   CLIPBOARD_CHOICES.find((choice) => choice.value === value)?.value;
 
-/** What stays on the clipboard once the text is pasted. */
 export const ClipboardHandlingSetting = () => {
   const selected = useSettingOrDefault("clipboard_handling");
   const updating = useIsSettingUpdating("clipboard_handling");

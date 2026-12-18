@@ -1,12 +1,11 @@
-import { useElementWidth } from "@/features/playback/waveform/use-element-width";
+import { cn } from "@ctrl-ui/react/lib/cn";
 import {
   BAR_GAP,
   resampleLevels,
   waveformLayout,
 } from "@/features/playback/waveform/waveform-layout";
-import { cn } from "@/lib/utils";
+import { useElementWidth } from "@/hooks/use-element-width";
 
-/** Most bars and height per place a waveform shows: a History row's scrubber, the Dictate strip. */
 const WAVEFORM_SIZES = {
   row: { bars: 72, height: 30 },
   strip: { bars: 72, height: 24 },
@@ -30,7 +29,23 @@ interface WaveformProps {
   size: WaveformSize;
 }
 
-/** A recording's speech as thin rounded bars (silence as dots), lit up to the playhead. */
+interface BarsOptions {
+  at: number;
+  barWidth: number;
+  count: number;
+  levels: WaveformProps["levels"];
+  room: number;
+}
+
+// Unknown levels resample to zeros, which draw as round dots.
+const placeBars = ({ at, barWidth, count, levels, room }: BarsOptions) =>
+  resampleLevels(levels ?? [], count).map((level, slot) => ({
+    height: Math.max(barWidth, level * room),
+    id: `bar-${slot}`,
+    lit: (slot + 0.5) / count < at,
+    x: slot * (barWidth + BAR_GAP),
+  }));
+
 export function Waveform({
   className,
   levels,
@@ -44,14 +59,7 @@ export function Waveform({
   const room = playhead ? height - PLAYHEAD_ROOM : height;
   const at = Math.min(1, Math.max(0, progress));
   const shown =
-    width > 0
-      ? resampleLevels(levels ?? [], count).map((level, slot) => ({
-          height: Math.max(barWidth, level * room),
-          id: `bar-${slot}`,
-          lit: (slot + 0.5) / count < at,
-          x: slot * (barWidth + BAR_GAP),
-        }))
-      : [];
+    width > 0 ? placeBars({ at, barWidth, count, levels, room }) : [];
   return (
     <svg
       aria-hidden="true"

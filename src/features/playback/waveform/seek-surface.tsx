@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -8,7 +9,6 @@ import {
   fractionAcross,
   seekTargetForKey,
 } from "@/features/playback/waveform/seek-keys";
-import { cn } from "@/lib/utils";
 import { formatClock } from "@/lib/utils/time-format";
 
 interface SeekSurfaceProps {
@@ -24,7 +24,49 @@ interface SeekSurfaceProps {
   position: number;
 }
 
-/** Slider over a recording's drawing: hover marks a spot, click or drag moves the playhead, arrows step 5 s, Home/End jump. */
+type SeekPointerOptions = Pick<
+  SeekSurfaceProps,
+  "duration" | "onHover" | "onSeek"
+>;
+
+// Hovering previews a time; pressing seeks, and dragging keeps seeking until release.
+const useSeekPointer = ({ duration, onHover, onSeek }: SeekPointerOptions) => {
+  const [hover, setHover] = useState({ at: 0, shown: false });
+  const fractionOf = (event: PointerEvent<HTMLDivElement>) =>
+    fractionAcross(event.clientX, event.currentTarget.getBoundingClientRect());
+  return {
+    hover,
+    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      onSeek(fractionOf(event) * duration);
+    },
+    onPointerLeave: () => {
+      setHover((last) => ({ ...last, shown: false }));
+      onHover?.(null);
+    },
+    onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
+      const at = fractionOf(event);
+      setHover({ at, shown: true });
+      onHover?.(at * duration);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        onSeek(at * duration);
+      }
+    },
+  };
+};
+
+const HoverLine = ({ at, shown }: { at: number; shown: boolean }) => (
+  <svg
+    aria-hidden="true"
+    className={cn(
+      "pointer-events-none absolute inset-0 size-full overflow-visible transition-opacity duration-(--e-dur-1) ease-(--e-ease-out)",
+      shown ? "opacity-100" : "opacity-0"
+    )}
+  >
+    <rect className="fill-e-fg-3" height="100%" width={1} x={`${at * 100}%`} />
+  </svg>
+);
+
 export function SeekSurface({
   children,
   className,
@@ -34,18 +76,8 @@ export function SeekSurface({
   onSeek,
   position,
 }: SeekSurfaceProps) {
-  const [hover, setHover] = useState({ at: 0, shown: false });
+  const pointer = useSeekPointer({ duration, onHover, onSeek });
   const inactive = disabled || duration <= 0;
-  const fractionOf = (event: PointerEvent<HTMLDivElement>) =>
-    fractionAcross(event.clientX, event.currentTarget.getBoundingClientRect());
-  const track = (event: PointerEvent<HTMLDivElement>) => {
-    const at = fractionOf(event);
-    setHover({ at, shown: true });
-    onHover?.(at * duration);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      onSeek(at * duration);
-    }
-  };
   const seekWithKeys = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = seekTargetForKey(event.key, { duration, position });
     if (target !== null) {
@@ -67,37 +99,14 @@ export function SeekSurface({
         className
       )}
       onKeyDown={inactive ? undefined : seekWithKeys}
-      onPointerDown={
-        inactive
-          ? undefined
-          : (event) => {
-              event.currentTarget.setPointerCapture(event.pointerId);
-              onSeek(fractionOf(event) * duration);
-            }
-      }
-      onPointerLeave={() => {
-        setHover((last) => ({ ...last, shown: false }));
-        onHover?.(null);
-      }}
-      onPointerMove={inactive ? undefined : track}
+      onPointerDown={inactive ? undefined : pointer.onPointerDown}
+      onPointerLeave={pointer.onPointerLeave}
+      onPointerMove={inactive ? undefined : pointer.onPointerMove}
       role="slider"
       tabIndex={0}
     >
       {children}
-      <svg
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-0 size-full overflow-visible transition-opacity duration-(--e-dur-1) ease-(--e-ease-out)",
-          hover.shown ? "opacity-100" : "opacity-0"
-        )}
-      >
-        <rect
-          className="fill-e-fg-3"
-          height="100%"
-          width={1}
-          x={`${hover.at * 100}%`}
-        />
-      </svg>
+      <HoverLine at={pointer.hover.at} shown={pointer.hover.shown} />
     </div>
   );
 }

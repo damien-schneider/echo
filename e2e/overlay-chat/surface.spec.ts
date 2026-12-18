@@ -7,6 +7,7 @@ import {
   test,
   waitForTauriListener,
 } from "@e2e/fixtures";
+import { GEMMA, GEMMA_ID } from "@e2e/harness/polish-models";
 import { builtInMacBookProNotch } from "@e2e/overlay-chat/notch";
 import { expect, type Locator, type Page } from "@playwright/test";
 
@@ -49,13 +50,7 @@ test("chat offers the selected model's download inline", async ({ page }) => {
   ).toBeVisible();
   await emitTauriEvent(page, "polish-status-changed", {
     message: "Not downloaded",
-    model: {
-      download_size_mb: 3428,
-      id: "polish-gemma-4-e2b-it",
-      name: "Gemma 4 E2B",
-      supports_thinking: true,
-      supports_voice_commands: false,
-    },
+    model: GEMMA,
     state: "not_downloaded",
   });
   await expect(
@@ -75,7 +70,7 @@ test("chat offers the selected model's download inline", async ({ page }) => {
   await expect(page.getByText("Downloading Gemma 4 E2B…")).toBeVisible();
   await emitTauriEvent(page, "model-download-progress", {
     downloaded: 1_713_940_192,
-    model_id: "polish-gemma-4-e2b-it",
+    model_id: GEMMA_ID,
     percentage: 50,
     total: 3_427_880_384,
   });

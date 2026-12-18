@@ -25,7 +25,6 @@ export const trimSelection = (
   return text.slice(start, end).includes("\n") ? null : { end, start };
 };
 
-/** Where the current selection sits inside `element`'s text, if it is inside it. */
 export const selectionSpanIn = (element: HTMLElement): TextSpan | null => {
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) {

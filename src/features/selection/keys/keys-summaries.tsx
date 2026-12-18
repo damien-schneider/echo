@@ -1,3 +1,5 @@
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
 import {
   EditPromptButton,
@@ -6,8 +8,6 @@ import {
 } from "@/components/settings/prompts/prompt-list";
 import { SurfaceDots } from "@/components/settings/prompts/surface-chips";
 import { useSurfacePromptRefs } from "@/components/settings/prompts/use-prompt-actions";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { ChooseLanguageModelButton } from "@/features/models/language-model-link";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { PromptLibraryError } from "@/features/prompts/prompt-library-error";
@@ -34,22 +34,25 @@ interface SummaryRowProps {
   title: string;
 }
 
-const SummaryRow = ({ action, description, glyph, title }: SummaryRowProps) => (
-  <li className="flex items-center gap-3.5 px-[18px] py-3.5">
-    <span className="flex h-8 w-5 shrink-0 items-center justify-center text-e-fg-2">
-      <DotIcon name={glyph} size={15} />
-    </span>
-    <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-      <span className="font-semibold text-[13.5px] text-e-fg-1">{title}</span>
-      {description}
-    </div>
-    {action}
-  </li>
-);
+function SummaryRow({ action, description, glyph, title }: SummaryRowProps) {
+  return (
+    <li className="flex items-center gap-3.5 px-[18px] py-3.5">
+      <span className="flex h-8 w-5 shrink-0 items-center justify-center text-e-fg-2">
+        <DotIcon name={glyph} size={15} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+        <span className="type-row-label font-semibold text-e-fg-1">
+          {title}
+        </span>
+        {description}
+      </div>
+      {action}
+    </li>
+  );
+}
 
-/** Prompts that a key or dictation runs right now, with a way into the editor. */
 export function PromptsSummary() {
-  const library = usePromptLibraryStore((s) => s.library);
+  const library = usePromptLibraryStore((state) => state.library);
   const refs = useSurfacePromptRefs();
   const openEditor = useOpenPromptEditor();
   const inUse =
@@ -88,7 +91,6 @@ export function PromptsSummary() {
   );
 }
 
-/** The language model Polish and Chat run on, with the way to change it. */
 export function LanguageModelSummary() {
   const { status } = usePolishModel();
   const model = status.model;

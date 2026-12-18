@@ -1,5 +1,5 @@
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { useState } from "react";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
 import { ConfirmButton } from "@/features/controls/confirm-button";
 import { CopyAction } from "@/features/controls/copy-action";
 import { IconAction } from "@/features/controls/icon-action";
@@ -62,7 +62,6 @@ const deleteTyped = async (id: number) => {
   }
 };
 
-/** Row buttons for one entry; dictations get the full set. */
 export function EntryActions({ item }: { item: FeedEntry }) {
   if (item.kind === "typed") {
     return (

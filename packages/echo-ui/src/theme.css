@@ -1,4 +1,4 @@
-/* Tailwind side of the design system: palette colours, fonts and type scale. Import after tailwindcss, palette.css and skin.css. */
+/* Import after tailwindcss, palette.css and skin.css. */
 @import "@fontsource-variable/host-grotesk";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/doto";
@@ -26,7 +26,6 @@
   --color-e-raised-hi: var(--e-raised-hi);
   --color-e-edge: var(--e-edge);
   --color-e-edge-strong: var(--e-edge-strong);
-  --color-e-rim: var(--e-rim);
   --color-e-fg-1: var(--e-fg-1);
   --color-e-fg-2: var(--e-fg-2);
   --color-e-fg-3: var(--e-fg-3);
@@ -52,9 +51,7 @@
   --color-e-rec: var(--e-rec);
   --color-e-rec-text: var(--e-rec-text);
   --color-e-rec-glow: var(--e-rec-glow);
-  --color-e-knob-hi: var(--e-knob-hi);
   --color-e-knob: var(--e-knob);
-  --color-e-knob-off-hi: var(--e-knob-off-hi);
   --color-e-knob-off: var(--e-knob-off);
   --color-e-thumb-hi: var(--e-thumb-hi);
   --color-e-thumb: var(--e-thumb);
@@ -63,7 +60,6 @@
   --color-e-chart-4: var(--e-chart-4);
   --color-e-chart-5: var(--e-chart-5);
   --color-e-island-shadow-1: var(--e-island-shadow-1);
-  --color-e-island-shadow-2: var(--e-island-shadow-2);
   --color-e-traffic-close: var(--e-traffic-close);
   --color-e-traffic-min: var(--e-traffic-min);
   --color-e-traffic-max: var(--e-traffic-max);
@@ -73,65 +69,111 @@
   background: var(--e-window-fill);
 }
 
+/* Type scale. Weight, leading and tracking fall back to Tailwind's own, so font-*, leading-* and tracking-* refine a role. */
 @utility type-page-title {
   font-family: var(--font-dot);
   font-size: 30px;
-  font-weight: 800;
-  line-height: 1.1;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1.1);
 }
 
 @utility type-page-subtitle {
   font-size: 13px;
-  line-height: 1.5;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-title {
+  font-size: 17px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.5);
+  letter-spacing: var(--tw-tracking, -0.2px);
 }
 
 @utility type-section-title {
   font-size: 15px;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.2px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.35);
+  letter-spacing: var(--tw-tracking, -0.2px);
 }
 
 @utility type-section-desc {
   font-size: 12.5px;
-  line-height: 1.45;
+  line-height: var(--tw-leading, 1.45);
+}
+
+@utility type-group-title {
+  font-size: 13.5px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.4);
 }
 
 @utility type-row-label {
   font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.4;
+  font-weight: var(--tw-font-weight, 500);
+  line-height: var(--tw-leading, 1.4);
 }
 
 @utility type-row-desc {
   font-size: 12px;
-  line-height: 1.45;
+  line-height: var(--tw-leading, 1.45);
 }
 
-@utility type-body {
-  font-size: 14.5px;
-  line-height: 1.5;
+@utility type-label {
+  font-size: 13px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+/* Key hints, units and small labels. */
+@utility type-hint {
+  font-size: 11px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-heading {
+  font-size: 20px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.5);
+  letter-spacing: var(--tw-tracking, -0.3px);
 }
 
 @utility type-body-lg {
   font-size: 16.5px;
-  line-height: 1.5;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-body {
+  font-size: 14.5px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+/* Entry text, descriptions and steps. */
+@utility type-body-sm {
+  font-size: 14px;
+  line-height: var(--tw-leading, 1.5);
 }
 
 @utility type-micro {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  line-height: 1.4;
+  line-height: var(--tw-leading, 1.4);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: var(--tw-tracking, 1px);
 }
 
 @utility type-caption {
   font-family: var(--font-mono);
   font-size: 10px;
-  line-height: 1.4;
+  line-height: var(--tw-leading, 1.4);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: var(--tw-tracking, 1px);
+}
+
+/* Key labels, chips, speakers and backend detail lines. */
+@utility type-key {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: var(--tw-leading, 1.5);
+  letter-spacing: var(--tw-tracking, 0.5px);
 }
 
 @utility type-mono {
@@ -140,9 +182,39 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Durations, counts and sizes beside a row. */
+@utility type-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-figure-sm {
+  font-family: var(--font-dot);
+  font-size: 22px;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1);
+}
+
 @utility type-stat {
   font-family: var(--font-dot);
   font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
+  font-weight: var(--tw-font-weight, 700);
+  line-height: var(--tw-leading, 1);
+}
+
+@utility type-clock {
+  font-family: var(--font-dot);
+  font-size: 34px;
+  font-weight: var(--tw-font-weight, 700);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tw-leading, 1);
+}
+
+@utility type-display {
+  font-family: var(--font-dot);
+  font-size: 64px;
+  font-weight: var(--tw-font-weight, 700);
+  line-height: var(--tw-leading, 1);
 }

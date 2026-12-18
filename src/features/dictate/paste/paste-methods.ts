@@ -46,7 +46,7 @@ const describe = (method: PasteMethod, platform: OsPlatform) => {
   return { ...options[method], value: method };
 };
 
-/** How text can arrive on this system; Wayland can only copy. */
+/** Wayland can only copy. */
 export const pasteMethodOptions = (
   platform: OsPlatform,
   isWayland: boolean

@@ -1,5 +1,5 @@
 import { setAccessibilityPermission, test } from "@e2e/fixtures";
-import { openSettingsPage } from "@e2e/settings-navigation";
+import { openSettingsPage } from "@e2e/settings/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
 const permissionTitle = "Echo needs Accessibility access";
@@ -15,7 +15,7 @@ const openEcho = async (page: Page, query = "") => {
 };
 
 const showDeniedPermissionCard = async (page: Page) => {
-  await openEcho(page);
+  await openEcho(page, "?accessibility=denied");
   await expect(page.getByText(permissionTitle)).toBeVisible();
 };
 
@@ -65,7 +65,7 @@ const expectRetryCard = async (page: Page, title: string) => {
 };
 
 test("accepts a valid permission result on initial mount", async ({ page }) => {
-  await openEcho(page, "?accessibility=granted");
+  await openEcho(page);
 
   await expect(page.getByText(permissionTitle)).toBeHidden();
 });
@@ -133,7 +133,7 @@ test("recovers when a verification check fails transiently", async ({
 test("shows denied state when the latest check reports revoked access", async ({
   page,
 }) => {
-  await openEcho(page, "?accessibility=granted");
+  await openEcho(page);
   await expect(page.getByText(permissionTitle)).toBeHidden();
   await setAccessibilityPermission(page, false);
 
@@ -145,7 +145,7 @@ test("shows denied state when the latest check reports revoked access", async ({
 test("ignores an older granted response after a newer denied response", async ({
   page,
 }) => {
-  await openEcho(page, "?accessibility=granted");
+  await openEcho(page);
   await expect(page.getByText(permissionTitle)).toBeHidden();
   await deferNextAccessibilityChecks(page, 2);
 
@@ -172,7 +172,7 @@ test("shows an actionable error when access cannot be requested", async ({
 }) => {
   await openEcho(
     page,
-    `?reject=${encodeURIComponent(permissionRequestCommand)}`
+    `?accessibility=denied&reject=${encodeURIComponent(permissionRequestCommand)}`
   );
   await expect(page.getByText(permissionTitle)).toBeVisible();
 

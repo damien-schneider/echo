@@ -9,7 +9,7 @@ import { githubRepoUrl } from "@/lib/site-links";
 
 const footerLinkClass = cn(
   textLinkRecipe,
-  "pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-[14px] text-e-fg-3"
+  "type-body-sm pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-e-fg-3"
 );
 
 function FooterColumn({
@@ -21,7 +21,7 @@ function FooterColumn({
 }) {
   return (
     <nav aria-label={title} className="flex w-40 flex-col gap-3">
-      <h2 className="font-medium text-[13px] text-e-fg-1">{title}</h2>
+      <h2 className="type-label font-medium text-e-fg-1">{title}</h2>
       {children}
     </nav>
   );
@@ -106,13 +106,13 @@ function FooterBottom() {
   const { release } = useGithubData();
   return (
     <div className="flex items-center gap-3">
-      <p className="flex-1 text-[13px] text-e-fg-3">
+      <p className="type-label flex-1 text-e-fg-3">
         © {new Date().getFullYear()} Echo · MIT license
       </p>
       <span
         aria-hidden={release === null}
         className={cn(
-          "font-mono text-[12px] text-e-fg-3 tabular-nums transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)",
+          "type-mono text-e-fg-3 transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)",
           release === null && "opacity-0"
         )}
       >
@@ -140,7 +140,7 @@ export function SiteFooter() {
       <div className="flex flex-col gap-12 pt-12 pb-16 lg:flex-row lg:gap-16">
         <div className="flex flex-1 flex-col gap-4">
           <EchoLogo className="h-[22px] self-start text-e-fg-1" />
-          <p className="max-w-[300px] text-[14px] text-e-fg-3 leading-[1.55]">
+          <p className="type-body-sm max-w-[300px] text-e-fg-3 leading-[1.55]">
             Private dictation and meeting transcription for macOS, Windows and
             Linux.
           </p>

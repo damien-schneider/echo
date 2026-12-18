@@ -1,22 +1,22 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { FieldGroup } from "@ctrl-ui/react/ui/field";
+import { KeyCap, KeyCombo } from "@echo/ui/key-cap";
 import type { ReactNode } from "react";
 import { DoubleShiftCaptureSetting } from "@/components/settings/captures/double-shift-capture-setting";
 import { ShortcutActions } from "@/components/settings/echo-shortcut";
 import { SurfacePromptPicker } from "@/components/settings/prompts/surface-prompt-picker";
 import { ChoiceGroup, ChoiceItem } from "@/features/controls/choice-group";
+import { useSelectionKeyFacts } from "@/features/selection/keys/facts/use-selection-key-facts";
 import { useSelectionKeyStore } from "@/features/selection/keys/selection-key-store";
 import {
   SELECTION_KEY_IDS,
   SELECTION_KEYS,
   type SelectionKeyId,
 } from "@/features/selection/keys/selection-keys";
-import { useSelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
-import { KeyCap, KeyCombo } from "@/features/settings/key-cap";
+import { useShortcutEditor } from "@/features/shortcuts/recording/use-shortcut-editor";
 import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
-import { useShortcutEditor } from "@/features/shortcuts/use-shortcut-editor";
 import { useHasChanged } from "@/hooks/use-has-changed";
 import { getNormalizedOsPlatform } from "@/lib/os";
-import { cn } from "@/lib/utils";
 
 type ShortcutEditor = ReturnType<typeof useShortcutEditor>;
 
@@ -28,23 +28,23 @@ const recordingKeys = (editor: ShortcutEditor) =>
         getNormalizedOsPlatform()
       );
 
-const KeyCaps = ({
+function KeyCaps({
   isSelected,
   keys,
 }: {
   isSelected: boolean;
   keys: readonly string[];
-}) =>
-  keys.length === 0 ? (
+}) {
+  return keys.length === 0 ? (
     <KeyCap size="lg" state="ghost">
       —
     </KeyCap>
   ) : (
     <KeyCombo keys={keys} size="lg" state={isSelected ? "lit" : "ghost"} />
   );
+}
 
-/** Polish, Chat, Save as big keycaps; the picked one lights up. */
-const KeySelector = ({ editor }: { editor?: ShortcutEditor }) => {
+function KeySelector({ editor }: { editor?: ShortcutEditor }) {
   const facts = useSelectionKeyFacts();
   const selected = useSelectionKeyStore((state) => state.selected);
   const select = useSelectionKeyStore((state) => state.select);
@@ -81,7 +81,7 @@ const KeySelector = ({ editor }: { editor?: ShortcutEditor }) => {
             <KeyCaps isSelected={isSelected} keys={keysOf(id)} />
             <span
               className={cn(
-                "text-[12.5px] transition-[color,font-weight] duration-(--e-dur-2) ease-(--e-ease-out)",
+                "type-section-desc transition-[color,font-weight] duration-(--e-dur-2) ease-(--e-ease-out)",
                 isSelected ? "font-semibold text-e-fg-1" : "text-e-fg-3"
               )}
             >
@@ -92,28 +92,24 @@ const KeySelector = ({ editor }: { editor?: ShortcutEditor }) => {
       })}
     </ChoiceGroup>
   );
-};
+}
 
-const SheetRow = ({
-  children,
-  label,
-}: {
-  children: ReactNode;
-  label: string;
-}) => (
-  <div className="flex h-[52px] items-center justify-between gap-3">
-    <span className="text-[13.5px] text-e-fg-2">{label}</span>
-    {children}
-  </div>
-);
+function SheetRow({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div className="flex h-[52px] items-center justify-between gap-3">
+      <span className="type-row-label font-normal text-e-fg-2">{label}</span>
+      {children}
+    </div>
+  );
+}
 
-const BoundKeyRows = ({
+function BoundKeyRows({
   editor,
   id,
 }: {
   editor: ShortcutEditor;
   id: "chat" | "polish";
-}) => {
+}) {
   const { label, promptLabel } = SELECTION_KEYS[id];
   return (
     <>
@@ -129,9 +125,8 @@ const BoundKeyRows = ({
       </SheetRow>
     </>
   );
-};
+}
 
-/** Key picker, then the shortcut and prompt of the picked key. */
 export function KeySheet() {
   const selected = useSelectionKeyStore((state) => state.selected);
   // Save has no binding to record; its editor stays idle.

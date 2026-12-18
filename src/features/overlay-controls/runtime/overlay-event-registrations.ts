@@ -38,7 +38,7 @@ const ShowOverlayPayloadSchema = z.union([
     .strict(),
 ]);
 
-export interface OverlayEventPorts {
+interface OverlayEventPorts {
   dispatch: (event: OverlayActivityEvent) => void;
   onSurface: (surface: OverlaySurface | null) => void;
   surfaceEvent: string;

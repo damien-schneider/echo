@@ -5,7 +5,6 @@ interface CaretProps {
   isVisible?: boolean;
 }
 
-// The text cursor in product mocks: the wrapper fades, the bar blinks.
 export function Caret({ className, isVisible = true }: CaretProps) {
   return (
     <span

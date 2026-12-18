@@ -1,6 +1,6 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { IconAction } from "@/features/controls/icon-action";
 import type { DictionaryEntry } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 interface DictionaryEntryRowProps {
   disabled: boolean;
@@ -11,7 +11,6 @@ interface DictionaryEntryRowProps {
   onRemove: () => void;
 }
 
-/** "vox trail → Voxtral", with Edit and Remove on hover. */
 export function DictionaryEntryRow({
   disabled,
   entry,
@@ -22,14 +21,14 @@ export function DictionaryEntryRow({
   return (
     <li
       className={cn(
-        "group flex min-h-[30px] items-center gap-2 text-[12.5px]",
+        "group type-section-desc flex min-h-[30px] items-center gap-2",
         isNew && "e-fade-in"
       )}
     >
       <span className="min-w-0 truncate text-e-fg-3">
         {entry.variants.length > 0 ? entry.variants.join(", ") : "Any spelling"}
       </span>
-      <span aria-hidden="true" className="shrink-0 text-e-fg-4 text-xs">
+      <span aria-hidden="true" className="type-row-desc shrink-0 text-e-fg-4">
         →
       </span>
       <span

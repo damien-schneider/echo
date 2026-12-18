@@ -1,6 +1,6 @@
 import { toast } from "sonner";
+import { errorDetail } from "@/lib/async/error-detail";
 import { couldnt } from "@/lib/copy";
-import { errorDetail } from "@/lib/utils";
 
 /** "Couldn’t <action>. Try again." as a toast, with the backend's reason muted under it. */
 export const reportFailure = (action: string, error: unknown) => {

@@ -1,6 +1,5 @@
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 
-/// How the island reads a line: a fault, a finished job, or work still running.
 export type IslandTone = "busy" | "done" | "warning";
 
 export interface IslandMessage {

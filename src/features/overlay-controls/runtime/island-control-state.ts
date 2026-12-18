@@ -5,7 +5,7 @@ interface IslandControlState {
 
 export type IslandControlMotionPhase = "compact" | "open" | "closing";
 
-export type IslandControlMotionState = IslandControlState & {
+type IslandControlMotionState = IslandControlState & {
   motionPhase: IslandControlMotionPhase;
 };
 

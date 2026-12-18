@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { DotProgress } from "@/components/ui/dot-progress";
 import { ConfirmButton } from "@/features/controls/confirm-button";
 import { useDiarizationModel } from "@/features/model-download/use-diarization-model";
@@ -11,7 +12,6 @@ import { SettingRow } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { useHasChanged } from "@/hooks/use-has-changed";
 import { thisDevice } from "@/lib/os";
-import { cn } from "@/lib/utils";
 import {
   formatDownloadProgress,
   formatModelSize,
@@ -27,10 +27,10 @@ interface ModelControlProps {
   name: string;
 }
 
-const DownloadingControl = ({
+function DownloadingControl({
   model,
   name,
-}: Omit<ModelControlProps, "engine">) => {
+}: Omit<ModelControlProps, "engine">) {
   const totalMb =
     megabytesFromBytes(model.progress?.total ?? 0) ||
     (model.status?.download_size_mb ?? 0);
@@ -49,7 +49,7 @@ const DownloadingControl = ({
       </MonoLabel>
     </div>
   );
-};
+}
 
 const downloadKind = (model: MeetingModelState): ModelActionKind => {
   if (model.error) {
@@ -58,7 +58,7 @@ const downloadKind = (model: MeetingModelState): ModelActionKind => {
   return model.status?.partial_download_mb == null ? "download" : "resume";
 };
 
-const ModelControl = ({ engine, model, name }: ModelControlProps) => {
+function ModelControl({ engine, model, name }: ModelControlProps) {
   const { status } = model;
   if (!status) {
     return null;
@@ -93,7 +93,7 @@ const ModelControl = ({ engine, model, name }: ModelControlProps) => {
       }}
     />
   );
-};
+}
 
 interface MeetingModelRowProps {
   description: string;
@@ -110,13 +110,13 @@ const controlKey = ({ status }: MeetingModelState) => {
   return status?.downloaded ? "downloaded" : "missing";
 };
 
-const MeetingModelRow = ({
+function MeetingModelRow({
   description,
   engine,
   model,
   name,
   title = name,
-}: MeetingModelRowProps) => {
+}: MeetingModelRowProps) {
   const control = controlKey(model);
   const fades = useHasChanged(control);
   return (
@@ -127,11 +127,12 @@ const MeetingModelRow = ({
       </div>
     </SettingRow>
   );
-};
+}
 
 const useFallbackModelLabel = () =>
   useModelStore(
-    (s) => profilesOf(s).find((profile) => profile.is_active)?.label ?? null
+    (state) =>
+      profilesOf(state).find((profile) => profile.is_active)?.label ?? null
   );
 
 interface VoxtralRowProps {
@@ -139,7 +140,7 @@ interface VoxtralRowProps {
   compact?: boolean;
 }
 
-export const VoxtralRow = ({ compact = false }: VoxtralRowProps) => {
+export function VoxtralRow({ compact = false }: VoxtralRowProps) {
   const voxtral = useMeetingModel();
   const fallback = useFallbackModelLabel();
   const size = voxtral.status
@@ -161,9 +162,9 @@ export const VoxtralRow = ({ compact = false }: VoxtralRowProps) => {
       title={compact ? "Live transcript: Voxtral Realtime" : undefined}
     />
   );
-};
+}
 
-const SpeakerDetectionRow = () => {
+function SpeakerDetectionRow() {
   const speakerDetection = useDiarizationModel();
   return (
     <MeetingModelRow
@@ -173,14 +174,16 @@ const SpeakerDetectionRow = () => {
       name="Speaker detection"
     />
   );
-};
+}
 
-export const MeetingModelSettings = () => (
-  <SettingsSection
-    description={`Downloaded once, then everything runs on ${thisDevice()}.`}
-    title="Meeting models"
-  >
-    <VoxtralRow />
-    <SpeakerDetectionRow />
-  </SettingsSection>
-);
+export function MeetingModelSettings() {
+  return (
+    <SettingsSection
+      description={`Downloaded once, then everything runs on ${thisDevice()}.`}
+      title="Meeting models"
+    >
+      <VoxtralRow />
+      <SpeakerDetectionRow />
+    </SettingsSection>
+  );
+}

@@ -1,6 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
 export const usesNativeTrafficLights = getNormalizedOsPlatform() === "mac";

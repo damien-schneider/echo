@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import {
   Field,
   FieldContent,
@@ -6,7 +7,6 @@ import {
 } from "@ctrl-ui/react/ui/field";
 import type { ReactNode } from "react";
 import { useHasChanged } from "@/hooks/use-has-changed";
-import { cn } from "@/lib/utils";
 
 interface SettingRowProps {
   children: ReactNode;
@@ -16,7 +16,6 @@ interface SettingRowProps {
   title: string;
 }
 
-/** Label + description on the left, control on the right (or below when stacked). */
 export function SettingRow({
   title,
   description,
@@ -56,7 +55,7 @@ export function SettingRow({
   );
 }
 
-/** Borderless list rhythm, aligned with SettingRow text (skin.css field padding). */
+/** Aligned with SettingRow text (skin.css field padding). */
 export const INFO_LIST_CLASS = "flex flex-col px-5 py-1";
 export const INFO_ROW_CLASS = "px-1 py-[13px]";
 
@@ -67,7 +66,6 @@ interface InfoListProps {
   ordered?: boolean;
 }
 
-/** Borderless list of rows under a section heading. */
 export function InfoList({
   children,
   className,
@@ -83,7 +81,6 @@ export function InfoList({
 }
 
 interface InfoRowProps {
-  /** Right-hand meta: keycaps, a mono tag, a switch. */
   children?: ReactNode;
   description?: ReactNode;
   disabled?: boolean;
@@ -115,11 +112,6 @@ export function InfoRow({
   );
 }
 
-/** Geist Mono tag on the right of a row ("Open app", "Meetings"). */
 export function RowTag({ children }: { children: ReactNode }) {
-  return (
-    <span className="shrink-0 font-mono text-[11px] text-e-fg-3">
-      {children}
-    </span>
-  );
+  return <span className="type-time shrink-0 text-e-fg-3">{children}</span>;
 }

@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Fragment, type ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 interface MetaLineProps {
   /** Brighter first fact (app, start time, job status); omitted when unknown. */
@@ -14,7 +14,6 @@ interface MetaLineProps {
 const isShown = (part: ReactNode) =>
   part !== null && part !== undefined && part !== false && part !== "";
 
-/** "Slack · 10:24 AM", "9:48 AM · 14 min · 3 speakers": the facts under a list entry. */
 export function MetaLine({
   lead,
   marks,
@@ -32,7 +31,7 @@ export function MetaLine({
     <span
       className={cn(
         "flex flex-wrap items-center gap-1.5",
-        caption ? "font-mono text-[11px] text-e-fg-3" : "text-[12px]"
+        caption ? "type-time text-e-fg-3" : "type-row-desc"
       )}
     >
       {facts.map((fact, index) => (

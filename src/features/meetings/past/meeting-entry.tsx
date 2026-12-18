@@ -32,14 +32,16 @@ export interface TranscribeControl {
   transcribe: (meetingId: number) => void;
 }
 
-const RecordingMark = () => (
-  <span className="flex h-7 items-center gap-1.5 px-2.5 font-mono text-[11px] text-e-rec-text">
-    <span className="size-1.5 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
-    REC
-  </span>
-);
+function RecordingMark() {
+  return (
+    <span className="type-time flex h-7 items-center gap-1.5 px-2.5 text-e-rec-text">
+      <span className="size-1.5 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
+      REC
+    </span>
+  );
+}
 
-const MeetingLead = ({ meeting }: { meeting: Meeting }) => {
+function MeetingLead({ meeting }: { meeting: Meeting }) {
   const playback = useSourcePlayback(meetingSourceId(meeting.id));
   if (meeting.status === "recording") {
     return <RecordingMark />;
@@ -52,10 +54,10 @@ const MeetingLead = ({ meeting }: { meeting: Meeting }) => {
       seconds={(meeting.duration_ms ?? 0) / 1000}
     />
   );
-};
+}
 
-const EntryActions = ({ meeting }: { meeting: Meeting }) => {
-  const deleteMeeting = useMeetingStore((s) => s.deleteMeeting);
+function EntryActions({ meeting }: { meeting: Meeting }) {
+  const deleteMeeting = useMeetingStore((state) => state.deleteMeeting);
   return (
     <>
       <ConfirmButton
@@ -75,7 +77,7 @@ const EntryActions = ({ meeting }: { meeting: Meeting }) => {
       />
     </>
   );
-};
+}
 
 const openEntry = (meeting: Meeting) => {
   if (meeting.status === "recording") {
@@ -93,13 +95,12 @@ interface MeetingEntryProps {
   transcription: TranscribeControl;
 }
 
-/** One meeting in a list: play pill, title, when and how long, row actions. */
-export const MeetingEntry = ({
+export function MeetingEntry({
   dated = false,
   meeting,
   phase,
   transcription,
-}: MeetingEntryProps) => {
+}: MeetingEntryProps) {
   const { status } = meeting;
   const date = meetingDate(meeting);
   const busy = status === "recording" || status === "processing";
@@ -125,7 +126,7 @@ export const MeetingEntry = ({
         className="flex flex-col gap-[7px] rounded-lg"
         onClick={() => openEntry(meeting)}
       >
-        <span className="font-medium text-[14.5px] text-e-fg-1">
+        <span className="type-body font-medium text-e-fg-1">
           {meeting.title}
         </span>
         <MetaLine
@@ -140,4 +141,4 @@ export const MeetingEntry = ({
       {needsTranscript(status) ? <StatusNote status={status} /> : null}
     </ListRow>
   );
-};
+}

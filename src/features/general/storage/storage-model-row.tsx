@@ -1,5 +1,6 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { ConfirmButton } from "@/features/controls/confirm-button";
 import type {
   StorageAction,
@@ -8,7 +9,6 @@ import type {
 } from "@/features/general/storage/storage-entries";
 import type { RowFailure } from "@/features/general/storage/use-storage-entries";
 import { useHasChanged } from "@/hooks/use-has-changed";
-import { cn } from "@/lib/utils";
 import { formatModelSize } from "@/lib/utils/format";
 
 const TONE_SWATCHES = {
@@ -57,51 +57,53 @@ const RowAction = ({
   );
 };
 
-/** A model's colour key, what it is for, its size on disk, and the one action it allows. */
+const RowText = ({ entry, error }: Omit<StorageModelRowProps, "onAction">) => (
+  <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+    <p className="type-row-label relative font-semibold text-e-fg-1">
+      {entry.state === "missing" ? null : (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute top-1.5 -left-[18px] h-1.5 w-3 rounded-[2px]",
+            TONE_SWATCHES[entry.tone]
+          )}
+        />
+      )}
+      {entry.name}
+    </p>
+    <p
+      className={cn(
+        // tabular-nums: "Downloading, 812 MB to go." ticks without jiggling
+        "type-row-desc tabular-nums transition-colors duration-(--e-dur-2) ease-(--e-ease-out)",
+        error ? "text-e-rec-text" : "text-e-fg-3"
+      )}
+      role={error ? "alert" : undefined}
+    >
+      {error?.message ?? entry.description}
+    </p>
+    {error?.detail ? (
+      <p className="e-fade-in type-key break-words text-e-fg-3">
+        {error.detail}
+      </p>
+    ) : null}
+  </div>
+);
+
 export function StorageModelRow({
   entry,
   error,
   onAction,
 }: StorageModelRowProps) {
-  const isMissing = entry.state === "missing";
-  const sizeMb = isMissing ? entry.totalMb : entry.diskMb;
+  const sizeMb = entry.state === "missing" ? entry.totalMb : entry.diskMb;
   const actionFades = useHasChanged(entry.action);
   return (
     <li
       aria-label={entry.name}
       className="group/row flex items-center gap-3.5 px-1 py-2.5"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-        <p className="relative font-semibold text-[13.5px] text-e-fg-1">
-          {isMissing ? null : (
-            <span
-              aria-hidden="true"
-              className={cn(
-                "absolute top-1.5 -left-[18px] h-1.5 w-3 rounded-[2px]",
-                TONE_SWATCHES[entry.tone]
-              )}
-            />
-          )}
-          {entry.name}
-        </p>
-        <p
-          className={cn(
-            // tabular-nums: "Downloading, 812 MB to go." ticks without jiggling
-            "type-row-desc tabular-nums transition-colors duration-(--e-dur-2) ease-(--e-ease-out)",
-            error ? "text-e-rec-text" : "text-e-fg-3"
-          )}
-          role={error ? "alert" : undefined}
-        >
-          {error?.message ?? entry.description}
-        </p>
-        {error?.detail ? (
-          <p className="break-words font-mono text-[10.5px] text-e-fg-3 starting:opacity-0 transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)">
-            {error.detail}
-          </p>
-        ) : null}
-      </div>
+      <RowText entry={entry} error={error} />
       {/* Steps aside while Remove asks for its second click and grows over it. */}
-      <span className="w-[72px] shrink-0 whitespace-nowrap text-right font-mono text-[12px] text-e-fg-2 tabular-nums transition-opacity duration-(--e-dur-2) ease-(--e-ease-out) group-has-[[data-tone=danger]]/row:opacity-0">
+      <span className="type-mono w-[72px] shrink-0 whitespace-nowrap text-right text-e-fg-2 transition-opacity duration-(--e-dur-2) ease-(--e-ease-out) group-has-[[data-tone=danger]]/row:opacity-0">
         {sizeMb > 0 ? formatModelSize(sizeMb) : "—"}
       </span>
       {/* Same width with or without an action, so sizes line up down the list. */}

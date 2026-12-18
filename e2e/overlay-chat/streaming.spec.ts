@@ -8,6 +8,7 @@ import {
   test,
   waitForTauriListener,
 } from "@e2e/fixtures";
+import { GEMMA, MINICPM, QWEN } from "@e2e/harness/polish-models";
 import { expect, type Page } from "@playwright/test";
 
 const MARKDOWN_REPLY = [
@@ -31,21 +32,8 @@ const chatUrl = (reply?: string) =>
     reply ? `&chatReply=${encodeURIComponent(reply)}` : ""
   }`;
 
-const THINKING_MODEL = {
-  download_size_mb: 3428,
-  id: "polish-gemma-4-e2b-it",
-  name: "Gemma 4 E2B",
-  supports_thinking: true,
-  supports_voice_commands: false,
-};
-
-const FAST_MODEL = {
-  download_size_mb: 2500,
-  id: "polish-qwen3-4b-instruct-2507",
-  name: "Qwen3 4B",
-  supports_thinking: false,
-  supports_voice_commands: true,
-};
+const THINKING_MODEL = GEMMA;
+const FAST_MODEL = QWEN;
 
 const publishReadyModel = (page: Page, model: typeof THINKING_MODEL) =>
   emitTauriEvent(page, "polish-status-changed", {
@@ -140,13 +128,7 @@ test("Chat hides Think on models without it and keeps the choice for models with
 
   await publishReadyModel(page, THINKING_MODEL);
   await think.click();
-  await publishReadyModel(page, {
-    download_size_mb: 1561,
-    id: "polish-minicpm5-2b",
-    name: "MiniCPM5-2B",
-    supports_thinking: true,
-    supports_voice_commands: false,
-  });
+  await publishReadyModel(page, MINICPM);
   await expect(think).toHaveAttribute("aria-pressed", "true");
   await publishReadyModel(page, FAST_MODEL);
   await expect(think).toHaveCount(0);

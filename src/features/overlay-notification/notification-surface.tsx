@@ -26,12 +26,38 @@ interface NotificationSurfaceProps {
   mode: NotificationMode;
 }
 
+interface NotificationChatProps {
+  controller: NotificationSurfaceProps["controller"];
+  generation: number;
+  hasFlanks: boolean;
+}
+
+const NotificationChat = ({
+  controller,
+  generation,
+  hasFlanks,
+}: NotificationChatProps) => {
+  const { chatContext } = controller;
+  return (
+    <ChatPanel
+      bundledModel={controller.polish}
+      context={chatContext?.state === "ready" ? chatContext.context : null}
+      contextState={chatContext?.state ?? "loading"}
+      generation={generation}
+      hasFlanks={hasFlanks}
+      onClose={controller.dismissSurface}
+      onRequestAccessibility={controller.requestAccessibilityAccess}
+      voice={controller.voice}
+    />
+  );
+};
+
 export const NotificationSurface = ({
   controller,
   isIslandHovered,
   mode,
 }: NotificationSurfaceProps) => {
-  const { chatContext, chatGeneration, polish, presentation } = controller;
+  const { chatGeneration, polish, presentation } = controller;
   const surface = controller.events.surface;
   const hasFlanks =
     surface !== null && surface.notch !== null && surface.anchor === "top";
@@ -39,15 +65,10 @@ export const NotificationSurface = ({
   useChatSessionHold(isChatReplaced ? null : chatGeneration);
   if (mode === "chat" && chatGeneration !== null) {
     return (
-      <ChatPanel
-        bundledModel={polish}
-        context={chatContext?.state === "ready" ? chatContext.context : null}
-        contextState={chatContext?.state ?? "loading"}
+      <NotificationChat
+        controller={controller}
         generation={chatGeneration}
         hasFlanks={hasFlanks}
-        onClose={controller.dismissSurface}
-        onRequestAccessibility={controller.requestAccessibilityAccess}
-        voice={controller.voice}
       />
     );
   }

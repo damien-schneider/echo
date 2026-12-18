@@ -96,7 +96,7 @@ export function HistoryLimit() {
         />
         <output
           aria-live="polite"
-          className="w-11 text-center font-mono text-[13px] text-e-fg-1 tabular-nums"
+          className="type-mono w-11 text-center text-e-fg-1"
         >
           {historyLimit}
         </output>

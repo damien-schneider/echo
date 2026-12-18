@@ -1,8 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { requestMicrophonePermission } from "tauri-plugin-macos-permissions-api";
 import { z } from "zod";
+import type { MacosPermission } from "@/features/permissions/lifecycle/permission-lifecycle";
 import { permissionCopy } from "@/features/permissions/permission-copy";
-import type { MacosPermission } from "@/features/permissions/permission-lifecycle";
 
 const MicStatusSchema = z.enum(["authorized", "denied", "not_determined"]);
 

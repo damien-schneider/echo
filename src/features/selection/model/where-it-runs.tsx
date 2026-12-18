@@ -1,5 +1,5 @@
-import { useSelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
-import { KeyCombo } from "@/features/settings/key-cap";
+import { KeyCombo } from "@echo/ui/key-cap";
+import { useSelectionKeyFacts } from "@/features/selection/keys/facts/use-selection-key-facts";
 import { InfoList, InfoRow, RowTag } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import {
@@ -11,7 +11,6 @@ import { getNormalizedOsPlatform, thisDevice } from "@/lib/os";
 // Linux has no focus probe, so voice commands never run there.
 const voiceCommandsAreAvailable = getNormalizedOsPlatform() !== "linux";
 
-/** Every feature that runs on the language model, and where it starts. */
 export function WhereItRuns() {
   const facts = useSelectionKeyFacts();
   // Names fall back to "the Polish key" before settings load, never an empty "with ."

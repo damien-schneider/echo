@@ -1,6 +1,7 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { TABS, type TabId } from "@/features/navigation/navigation";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { StatusPanel } from "@/features/settings/status-panel";
@@ -9,7 +10,6 @@ import { useDictateShortcutName } from "@/features/shortcuts/use-dictate-keys";
 import { useHasChanged } from "@/hooks/use-has-changed";
 import { TRY_AGAIN } from "@/lib/copy";
 import { thisDevice } from "@/lib/os";
-import { cn } from "@/lib/utils";
 
 type PageErrorFallback = (detail: string, reset: () => void) => ReactNode;
 
@@ -38,7 +38,6 @@ const pageCrash: PageErrorFallback = (detail, reset) => (
   />
 );
 
-/** Page frame every tab renders: Doto title, subtitle, then its sections 36px apart. */
 export function TabPage({
   tab,
   actions,

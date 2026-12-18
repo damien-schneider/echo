@@ -1,7 +1,7 @@
 import type { DownloadProgress } from "@/features/model-download/download-state";
 import { profilesOf, useModelStore } from "@/stores/model-store";
 
-export interface TranscriptionReadiness {
+interface TranscriptionReadiness {
   downloading: boolean;
   known: boolean;
   progress: DownloadProgress | undefined;
@@ -10,7 +10,6 @@ export interface TranscriptionReadiness {
   resolveLabel: string;
 }
 
-/** Whether a transcription model is ready, and the one step that makes it so. */
 export const useTranscriptionReadiness = (): TranscriptionReadiness => {
   const known = useModelStore((s) => s.profiles.status === "ready");
   const profiles = useModelStore(profilesOf);

@@ -1,7 +1,7 @@
 import {
   needsGrant,
   type PermissionState,
-} from "@/features/permissions/permission-lifecycle";
+} from "@/features/permissions/lifecycle/permission-lifecycle";
 
 export type SetupStepId = "microphone" | "model" | "accessibility";
 

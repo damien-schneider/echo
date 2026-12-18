@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@ctrl-ui/react/lib/cn";
 
 const TEXT_WIDTHS = ["w-[68%]", "w-[52%]", "w-[60%]", "w-[44%]"] as const;
 

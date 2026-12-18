@@ -12,7 +12,7 @@ const UNLOADED_NAMES = {
   transcribe: "your shortcut",
 } as const;
 
-export type ShortcutBindingId = keyof typeof UNLOADED_NAMES;
+type ShortcutBindingId = keyof typeof UNLOADED_NAMES;
 
 const useCurrentBinding = (id: ShortcutBindingId) =>
   useSetting("bindings")?.[id]?.current_binding;

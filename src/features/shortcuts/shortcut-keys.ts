@@ -64,10 +64,3 @@ export const shortcutName = (
 
 /** Shift pressed twice saves the selection; detected by the backend, never rebound. */
 export const SAVE_SELECTION_BINDING = "shift+shift";
-
-/** Stable React keys for caps that can repeat (⇧ ⇧). */
-export const withKeyIds = (labels: readonly string[]) =>
-  labels.map((label, position) => ({
-    id: `${label}-${labels.slice(0, position).filter((seen) => seen === label).length}`,
-    label,
-  }));

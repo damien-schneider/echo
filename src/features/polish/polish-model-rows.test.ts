@@ -60,7 +60,7 @@ describe("one language model row", () => {
       message: "Download paused.",
       tone: "muted",
     });
-    // The spec carries the amount; a paused row has no progress line (design).
+    // The spec carries the amount; a paused row has no progress line.
     expect(state.progress).toBeUndefined();
     expect(state.transferSpec).toBe("0.7 / 2.5 GB");
     expect(state.action).toMatchObject({ kind: "model", label: "Resume" });

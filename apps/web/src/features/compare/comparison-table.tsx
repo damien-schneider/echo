@@ -31,9 +31,9 @@ export function ComparisonTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-[32px] bg-e-surface shadow-(--e-card-shadow)">
-      <table className="w-full min-w-[620px] border-collapse text-left text-[14px] leading-[1.5]">
+      <table className="type-body-sm w-full min-w-[620px] border-collapse text-left">
         <thead>
-          <tr className="font-medium font-mono text-[11px] text-e-fg-3 uppercase tracking-[0.6px]">
+          <tr className="type-eyebrow text-e-fg-3">
             <th className="w-[28%] px-7 pt-6 pb-4 font-medium" scope="col">
               Feature
             </th>

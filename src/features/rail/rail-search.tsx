@@ -1,10 +1,10 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useEffect, useRef } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { shortcutName } from "@/features/shortcuts/shortcut-keys";
 import { getNormalizedOsPlatform } from "@/lib/os";
-import { cn } from "@/lib/utils";
 
 const platform = getNormalizedOsPlatform();
 const FIND_SHORTCUT = shortcutName(
@@ -18,10 +18,10 @@ interface RailSearchProps {
   query: string;
 }
 
-/** Search pill above the rail; ⌘F (Ctrl F) focuses it from anywhere in the window. */
-export function RailSearch({ query, onChange, onSubmit }: RailSearchProps) {
+/** ⌘F (Ctrl F) focuses it from anywhere in the window. */
+// ⌘F / Ctrl+F jumps to the search field from anywhere in the window.
+const useFocusOnFind = () => {
   const inputRef = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
     const focusOnFind = (event: KeyboardEvent) => {
       const isFind =
@@ -37,7 +37,11 @@ export function RailSearch({ query, onChange, onSubmit }: RailSearchProps) {
     document.addEventListener("keydown", focusOnFind);
     return () => document.removeEventListener("keydown", focusOnFind);
   }, []);
+  return inputRef;
+};
 
+export function RailSearch({ query, onChange, onSubmit }: RailSearchProps) {
+  const inputRef = useFocusOnFind();
   return (
     <InputGroup className="h-8 w-full" size="sm">
       <InputGroupAddon>
@@ -64,7 +68,7 @@ export function RailSearch({ query, onChange, onSubmit }: RailSearchProps) {
       <InputGroupAddon aria-hidden="true" className="-mr-[7px]">
         <span
           className={cn(
-            "flex h-6 items-center rounded-full px-2 font-medium text-[11px] text-e-fg-3 transition-opacity duration-(--e-dur-1) ease-(--e-ease-out)",
+            "type-hint flex h-6 items-center rounded-full px-2 font-medium text-e-fg-3 transition-opacity duration-(--e-dur-1) ease-(--e-ease-out)",
             query !== "" && "opacity-0"
           )}
         >

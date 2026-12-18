@@ -3,7 +3,6 @@
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(tag = "code", rename_all = "snake_case")]
 pub(crate) enum IslandNotice {
-    /// Dictation waits while a file is being transcribed.
     FileTranscriptionRunning,
     PasteNotPermitted,
     MicrophoneAccessAsked,

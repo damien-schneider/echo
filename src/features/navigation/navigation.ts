@@ -1,5 +1,5 @@
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { z } from "zod";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
 
 interface SubPageConfig {
   id: string;
@@ -289,10 +289,9 @@ export const TAB_IDS = [
   "general",
 ] as const satisfies readonly TabId[];
 
-export const isTabId = (value: string): value is TabId =>
-  Object.hasOwn(TABS, value);
+const isTabId = (value: string): value is TabId => Object.hasOwn(TABS, value);
 
-export const isSubPageOf = <T extends TabId>(
+const isSubPageOf = <T extends TabId>(
   tab: T,
   value: string
 ): value is SubPageId<T> =>
@@ -303,7 +302,7 @@ export const firstPageOf = <T extends TabId>(tab: T): SubPageId<T> => {
   return first.id;
 };
 
-export interface Destination {
+interface Destination {
   page?: string;
   tab: TabId;
 }

@@ -1,6 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { invoke } from "@tauri-apps/api/core";
-import { DotIcon } from "@/components/ui/dot-icon";
 import {
   retryLastDictation,
   useLastDictation,
@@ -36,7 +36,7 @@ const RecordNewButton = () => (
 );
 
 const Note = ({ text }: { text: string }) => (
-  <span className="flex-1 text-[12.5px] text-e-fg-3">{text}</span>
+  <span className="type-section-desc flex-1 text-e-fg-3">{text}</span>
 );
 
 interface PlaybackProps {
@@ -78,7 +78,7 @@ const LastDictationPlayback = ({ duration, entryId, src }: PlaybackProps) => {
         className="text-e-fg-3"
         seconds={started ? playback.position : length}
       />
-      <span className="font-medium text-[12.5px] text-e-fg-1">
+      <span className="type-section-desc font-medium text-e-fg-1">
         Your last dictation
       </span>
     </div>
@@ -134,7 +134,6 @@ const stripContent = (lastDictation: Load<HistoryEntry | null>) => {
   );
 };
 
-/** Top of every Dictate page: replay the last dictation or start a new one. */
 export function LastDictationStrip() {
   const lastDictation = useLastDictation();
   useStopPlaybackOnUnmount();

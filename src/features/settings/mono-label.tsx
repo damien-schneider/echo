@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
 
 const TONE_CLASSES = {
   lit: "text-e-fg-1",
@@ -19,7 +19,6 @@ interface MonoLabelProps {
   tone?: keyof typeof TONE_CLASSES;
 }
 
-/** Uppercase Geist Mono micro-label with wide tracking ("NATURAL · IN USE", "ON THIS MAC"). */
 export function MonoLabel({
   children,
   className,

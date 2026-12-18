@@ -26,8 +26,8 @@ const EMPTY_TRANSCRIPT_NOTES = {
 const hasTranscript = (status: MeetingStatus) =>
   status === "complete" || status === "partial";
 
-const MeetingDetailView = ({ meeting }: { meeting: Meeting }) => {
-  const segments = useMeetingStore((s) => s.selectedSegments);
+function MeetingDetailView({ meeting }: { meeting: Meeting }) {
+  const segments = useMeetingStore((state) => state.selectedSegments);
   const recording = useMeetingRecording(meeting.id);
   const sourceId = meetingSourceId(meeting.id);
   const source =
@@ -35,7 +35,7 @@ const MeetingDetailView = ({ meeting }: { meeting: Meeting }) => {
       ? { id: sourceId, src: recording.data }
       : null;
   const playback = useSourcePlayback(sourceId);
-  const playFrom = usePlaybackStore((s) => s.playFrom);
+  const playFrom = usePlaybackStore((state) => state.playFrom);
   useStopPlaybackOnUnmount();
   return (
     <article
@@ -72,11 +72,11 @@ const MeetingDetailView = ({ meeting }: { meeting: Meeting }) => {
       />
     </article>
   );
-};
+}
 
-export const MeetingDetail = () => {
-  const meeting = useMeetingStore((s) => s.selectedMeeting);
+export function MeetingDetail() {
+  const meeting = useMeetingStore((state) => state.selectedMeeting);
   return meeting ? (
     <MeetingDetailView key={meeting.id} meeting={meeting} />
   ) : null;
-};
+}

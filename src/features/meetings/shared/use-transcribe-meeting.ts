@@ -3,10 +3,11 @@ import { useMeetingModels } from "@/features/models/use-meeting-models";
 import { reportFailure } from "@/lib/async/report-failure";
 import { useMeetingStore } from "@/stores/meeting-store";
 
-/** Transcribe (or again) a saved meeting, downloading the meeting models first when missing. */
 export const useTranscribeMeeting = () => {
-  const retranscribeMeeting = useMeetingStore((s) => s.retranscribeMeeting);
-  const activity = useMeetingStore((s) => s.activity);
+  const retranscribeMeeting = useMeetingStore(
+    (state) => state.retranscribeMeeting
+  );
+  const activity = useMeetingStore((state) => state.activity);
   const models = useMeetingModels();
   const [pendingId, setPendingId] = useState<number | null>(null);
 

@@ -1,5 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { DotProgress } from "@/components/ui/dot-progress";
 import { IslandCloseButton } from "@/features/overlay-notification/activity/island-buttons";
 import type { PolishModelProgress } from "@/features/polish/polish-model-state";
@@ -89,8 +89,8 @@ const PolishPanelHeader = ({
         <h2
           className={
             isBusy
-              ? "truncate font-normal text-[13px] text-e-fg-2"
-              : "truncate font-medium text-[14px] text-e-fg-1"
+              ? "type-label truncate text-e-fg-2"
+              : "type-body-sm truncate font-medium text-e-fg-1"
           }
         >
           {polishStatusCopy[state].title}
@@ -151,7 +151,17 @@ const panelDescription = (status: PolishStatus) =>
     ? "Select text, open the island and click Polish."
     : polishStatusDescription(status);
 
-/// The Polish model's own island: what it needs, how far along it is, the one thing to press.
+// Clamped to fit the island; the full reason stays selectable and in the tooltip.
+const PanelProblem = ({ problem }: { problem: string }) => (
+  <p
+    className="type-row-desc line-clamp-3 select-text text-e-fg-3 leading-[1.4]"
+    role="alert"
+    title={problem}
+  >
+    {problem}
+  </p>
+);
+
 export const PolishModelPanel = ({
   error,
   onClose,
@@ -178,20 +188,12 @@ export const PolishModelPanel = ({
         state={status.state}
       />
       {isBusy ? null : (
-        <p className="text-[13px] text-e-fg-2 leading-normal">
+        <p className="type-label text-e-fg-2 leading-normal">
           {panelDescription(status)}
         </p>
       )}
       <PolishProgress progress={progress} state={status.state} />
-      {problem ? (
-        <p
-          className="line-clamp-3 select-text text-[12px] text-e-fg-3 leading-[1.4]"
-          role="alert"
-          title={problem}
-        >
-          {problem}
-        </p>
-      ) : null}
+      {problem ? <PanelProblem problem={problem} /> : null}
       {isBusy ? null : (
         <div className="flex justify-end">
           <PolishPanelAction

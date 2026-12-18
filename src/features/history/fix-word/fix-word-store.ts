@@ -40,7 +40,6 @@ const targetOfSelection = (): FixWordTarget | null => {
   return words ? { entryKey, span: words } : null;
 };
 
-/** Selecting words in a dictation opens its "Add to words" field. */
 export const useFixWordSelection = () => {
   useEffect(() => {
     const onMouseUp = () => {

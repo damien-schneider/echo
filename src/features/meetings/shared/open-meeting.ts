@@ -23,7 +23,6 @@ interface OpenMeetingOptions {
   play?: boolean;
 }
 
-/** Shows a past meeting on Past, optionally playing it from the start. */
 export const openMeeting = (
   meetingId: number,
   { play = false }: OpenMeetingOptions = {}

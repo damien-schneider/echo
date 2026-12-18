@@ -21,7 +21,6 @@ interface TranscriptionModelInput {
   progress?: DownloadProgress;
 }
 
-/** What one model option shows: in use, ready, downloading, paused or not downloaded. */
 export const transcriptionModelState = ({
   isLoading = false,
   isStarting = false,

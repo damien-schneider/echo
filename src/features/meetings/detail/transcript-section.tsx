@@ -1,10 +1,10 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { CopyAction } from "@/features/controls/copy-action";
 import { RowButton } from "@/features/controls/row-button";
 import { speakerNamer, speakerStamp } from "@/features/meetings/lib/speakers";
 import { InfoList } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { MeetingSegment } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 interface TranscriptLineProps {
   active: boolean;
@@ -13,39 +13,39 @@ interface TranscriptLineProps {
   text: string;
 }
 
-const TranscriptLine = ({
-  active,
-  label,
-  onPlay,
-  text,
-}: TranscriptLineProps) => (
-  <li>
-    <RowButton
-      aria-current={active ? "true" : undefined}
-      className="group flex w-full flex-col gap-[5px] rounded-2xl px-1 py-[9px]"
-      onClick={onPlay}
-    >
-      <span className="flex items-center gap-2">
-        {active ? (
-          <span className="size-[5px] rounded-full bg-e-lit shadow-[0_0_6px_var(--e-glow-2)]" />
-        ) : null}
-        <span
-          className={cn("type-micro", active ? "text-e-fg-1" : "text-e-fg-3")}
-        >
-          {label}
-        </span>
-      </span>
-      <span
-        className={cn(
-          "leading-[1.45] transition-colors group-hover:text-e-fg-1",
-          active ? "text-[15px] text-e-fg-1" : "text-[14px] text-e-fg-2"
-        )}
+function TranscriptLine({ active, label, onPlay, text }: TranscriptLineProps) {
+  return (
+    <li>
+      <RowButton
+        aria-current={active ? "true" : undefined}
+        className="group flex w-full flex-col gap-[5px] rounded-2xl px-1 py-[9px]"
+        onClick={onPlay}
       >
-        {text}
-      </span>
-    </RowButton>
-  </li>
-);
+        <span className="flex items-center gap-2">
+          {active ? (
+            <span className="size-[5px] rounded-full bg-e-lit shadow-[0_0_6px_var(--e-glow-2)]" />
+          ) : null}
+          <span
+            className={cn(
+              "type-key uppercase",
+              active ? "text-e-fg-1" : "text-e-fg-3"
+            )}
+          >
+            {label}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "type-body-sm leading-[1.45] transition-colors group-hover:text-e-fg-1",
+            active ? "text-e-fg-1" : "text-e-fg-2"
+          )}
+        >
+          {text}
+        </span>
+      </RowButton>
+    </li>
+  );
+}
 
 interface TranscriptSectionProps {
   emptyNote: string;
@@ -54,12 +54,12 @@ interface TranscriptSectionProps {
   segments: readonly MeetingSegment[];
 }
 
-export const TranscriptSection = ({
+export function TranscriptSection({
   emptyNote,
   onPlayFrom,
   positionMs,
   segments,
-}: TranscriptSectionProps) => {
+}: TranscriptSectionProps) {
   const name = speakerNamer(segments);
   const active =
     positionMs > 0
@@ -100,4 +100,4 @@ export const TranscriptSection = ({
       ) : null}
     </div>
   );
-};
+}

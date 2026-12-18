@@ -65,6 +65,96 @@
   }
 }
 
+/* Site type roles on top of the shared scale in theme.css; sizes step up at sm (40rem) and xl (80rem). */
+@utility type-hero {
+  font-family: var(--font-dot);
+  font-size: 34px;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1.15);
+
+  @media (width >= 40rem) {
+    font-size: 48px;
+  }
+
+  @media (width >= 80rem) {
+    font-size: 62px;
+  }
+}
+
+@utility type-headline-lg {
+  font-family: var(--font-dot);
+  font-size: 28px;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1.2);
+
+  @media (width >= 40rem) {
+    font-size: 40px;
+  }
+}
+
+@utility type-headline {
+  font-family: var(--font-dot);
+  font-size: 28px;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1.2);
+
+  @media (width >= 40rem) {
+    font-size: 36px;
+  }
+}
+
+@utility type-headline-sm {
+  font-family: var(--font-dot);
+  font-size: 24px;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1.2);
+
+  @media (width >= 40rem) {
+    font-size: 28px;
+  }
+}
+
+@utility type-step-title {
+  font-size: 24px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.2);
+
+  @media (width >= 40rem) {
+    font-size: 28px;
+  }
+}
+
+@utility type-prose-heading {
+  font-size: 22px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.3);
+  letter-spacing: var(--tw-tracking, -0.2px);
+}
+
+@utility type-lead {
+  font-size: 17px;
+  line-height: var(--tw-leading, 1.55);
+}
+
+@utility type-copy {
+  font-size: 16px;
+  line-height: var(--tw-leading, 1.55);
+}
+
+@utility type-copy-sm {
+  font-size: 15px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: var(--tw-font-weight, 500);
+  line-height: var(--tw-leading, 1.5);
+  text-transform: uppercase;
+  letter-spacing: var(--tw-tracking, 0.6px);
+}
+
 @layer base {
   html {
     scrollbar-gutter: stable;
@@ -93,7 +183,6 @@
     outline-offset: 3px;
   }
 
-  /* Demos off screen, in a hidden tab or paused hold their loops still. */
   [data-demo][data-playing="false"] * {
     animation-play-state: paused;
   }

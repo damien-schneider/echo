@@ -5,7 +5,6 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-/** Section switch for the start and stop sounds. */
 export const RecordingSoundsSwitch = () => {
   const audioFeedbackEnabled = useSetting("audio_feedback");
   const updating = useIsSettingUpdating("audio_feedback");

@@ -2,8 +2,8 @@ import {
   checkAccessibilityPermission,
   requestAccessibilityPermission,
 } from "tauri-plugin-macos-permissions-api";
+import type { MacosPermission } from "@/features/permissions/lifecycle/permission-lifecycle";
 import { permissionCopy } from "@/features/permissions/permission-copy";
-import type { MacosPermission } from "@/features/permissions/permission-lifecycle";
 
 export const accessibilityPermission: MacosPermission = {
   id: "accessibility",

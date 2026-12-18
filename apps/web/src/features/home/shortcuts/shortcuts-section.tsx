@@ -17,7 +17,6 @@ import {
 interface ShortcutCardProps<TId extends string> {
   description: string;
   keys: ShortcutKeys;
-  // Steps where the shortcut is held down; the keys light for them.
   pressedSteps: readonly TId[];
   renderStage: (step: TId) => ReactNode;
   stageLabel: string;
@@ -51,9 +50,7 @@ function ShortcutCard<TId extends string>({
       </div>
       <div className="flex flex-col gap-2 pt-5">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-semibold text-[18px] text-e-fg-1 tracking-[-0.3px]">
-            {title}
-          </h3>
+          <h3 className="type-title text-e-fg-1">{title}</h3>
           {/* Pressing or hovering the keys plays the shortcut in the stage above. */}
           <button
             aria-label={`Show ${title} in the example above`}
@@ -65,11 +62,11 @@ function ShortcutCard<TId extends string>({
             <KeyCombo keys={keys.mac} state={isPressed ? "lit" : "idle"} />
           </button>
         </div>
-        <p className="flex items-center gap-2 text-[13px] text-e-fg-3">
+        <p className="type-label flex items-center gap-2 text-e-fg-3">
           Windows and Linux
           <KeyCombo keys={keys.pc} size="sm" />
         </p>
-        <p className="text-[14px] text-e-fg-2 leading-[1.55]">{description}</p>
+        <p className="type-body-sm text-e-fg-2 leading-[1.55]">{description}</p>
       </div>
     </li>
   );

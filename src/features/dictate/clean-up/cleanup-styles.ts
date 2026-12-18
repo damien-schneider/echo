@@ -5,7 +5,6 @@ import {
 } from "@/features/prompts/prompt-surfaces";
 import type { ExampleEmphasis } from "@/features/settings/example-text";
 
-/** Illustrative output of each built-in style for one spoken sentence. */
 const STYLE_EXAMPLES: Record<string, string> = {
   none: "can you send the Voxtral build to Léa before standup tomorrow because she need it for test the island",
   correct:

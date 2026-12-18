@@ -16,7 +16,7 @@ export function isDarkTheme() {
   return document.documentElement.classList.contains("dark");
 }
 
-export function setDarkTheme(dark: boolean) {
+function setDarkTheme(dark: boolean) {
   localStorage.setItem(themeStorageKey, dark ? "dark" : "light");
   document.documentElement.classList.toggle("dark", dark);
 }

@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
 
 export default function EchoLogo({
   width,
@@ -12,7 +12,7 @@ export default function EchoLogo({
     return (
       <svg
         aria-label="Echo logo"
-        className={cn("text-[#212121] dark:text-[#EFEFEF]", className)}
+        className={cn("text-e-fg-1", className)}
         fill="none"
         height={height}
         role="img"
@@ -32,7 +32,7 @@ export default function EchoLogo({
     return (
       <svg
         aria-label="Echo logo"
-        className={cn("text-[#212121] dark:text-[#EFEFEF]", className)}
+        className={cn("text-e-fg-1", className)}
         fill="none"
         height={height}
         role="img"

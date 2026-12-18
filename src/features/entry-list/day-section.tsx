@@ -1,17 +1,14 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { type ReactNode, useId } from "react";
-import { cn } from "@/lib/utils";
 
 interface DaySectionProps {
-  /** Control on the right of the heading, e.g. "Clear finished". */
   action?: ReactNode;
-  /** List rows. */
   children: ReactNode;
   /** Anchor the week strip scrolls to. */
   id?: string;
   title: string;
 }
 
-/** "Today", "Yesterday"…: a heading over the entries of one day. */
 export function DaySection({ action, children, id, title }: DaySectionProps) {
   const headingId = useId();
   return (
@@ -26,10 +23,7 @@ export function DaySection({ action, children, id, title }: DaySectionProps) {
           action ? "min-h-9" : undefined
         )}
       >
-        <h2
-          className="type-row-label flex-1 font-semibold text-e-fg-1"
-          id={headingId}
-        >
+        <h2 className="type-group-title flex-1 text-e-fg-1" id={headingId}>
           {title}
         </h2>
         {action}

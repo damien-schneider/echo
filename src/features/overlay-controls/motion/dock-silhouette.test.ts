@@ -110,7 +110,7 @@ describe("dock silhouette", () => {
     }
   });
 
-  // the design's paths: M0 0h72c-2.2 0-4 1.8-4 4…, M0 0h236c-5.5 0-10 4.5-10 10v14c0 11-9 20-20 20…
+  // paths: M0 0h72c-2.2 0-4 1.8-4 4…, M0 0h236c-5.5 0-10 4.5-10 10v14c0 11-9 20-20 20…
   test("the resting sliver and the opened toolbar trace the design", () => {
     expect(pairsOf(sliver)).toEqual(
       expect.arrayContaining(["0,0", "4,4", "8,8", "64,8", "68,4", "72,0"])

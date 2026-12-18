@@ -9,7 +9,6 @@ interface ProgressiveCountOptions {
   total: number;
 }
 
-// Reveals items one at a time, like words arriving from the speech model.
 export function useProgressiveCount({
   intervalMs,
   isActive,
@@ -17,12 +16,9 @@ export function useProgressiveCount({
   total,
 }: ProgressiveCountOptions) {
   const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    if (!isActive) {
-      setCount(0);
-    }
-  }, [isActive]);
+  if (!isActive && count !== 0) {
+    setCount(0);
+  }
 
   useEffect(() => {
     if (!(isActive && isPlaying)) {

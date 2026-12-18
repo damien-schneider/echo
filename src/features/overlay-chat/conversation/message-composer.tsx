@@ -8,9 +8,9 @@ import {
 } from "@ctrl-ui/react/chat-composer";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { MotionValue } from "motion/react";
 import { useEffect, useId, useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import {
   composerHint,
   withDictationPreview,
@@ -72,6 +72,23 @@ interface MessageComposerProps {
   voice: MotionValue<number>;
 }
 
+const ThinkToggle = ({
+  mode,
+}: {
+  mode: NonNullable<MessageComposerProps["chat"]["thinkingMode"]>;
+}) => (
+  <Toggle
+    className="echo-chat-control echo-chat-think"
+    onPressedChange={mode.setSelected}
+    pressed={mode.selected}
+    size="sm"
+    variant="ghost"
+  >
+    <DotIcon name="sparkle" />
+    Think
+  </Toggle>
+);
+
 export const MessageComposer = ({
   canSend,
   chat,
@@ -123,7 +140,7 @@ export const MessageComposer = ({
         <ChatComposerToolbar>
           <ChatComposerTools>
             <span
-              className="min-w-0 flex-1 truncate text-[11.5px] text-e-fg-3"
+              className="type-hint min-w-0 flex-1 truncate text-e-fg-3"
               id={hintId}
             >
               {composerHint({
@@ -131,18 +148,7 @@ export const MessageComposer = ({
                 isMenuOpen: menu.isOpen,
               })}
             </span>
-            {thinkingMode && (
-              <Toggle
-                className="echo-chat-control echo-chat-think"
-                onPressedChange={thinkingMode.setSelected}
-                pressed={thinkingMode.selected}
-                size="sm"
-                variant="ghost"
-              >
-                <DotIcon name="sparkle" />
-                Think
-              </Toggle>
-            )}
+            {thinkingMode && <ThinkToggle mode={thinkingMode} />}
           </ChatComposerTools>
           <DictateButton dictation={chat.dictation} voice={voice} />
           <ChatComposerSubmit

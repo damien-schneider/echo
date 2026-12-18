@@ -1,6 +1,6 @@
 import { type InvokeArgs, invoke } from "@tauri-apps/api/core";
 import type { z } from "zod";
-import { errorDetail } from "@/lib/utils";
+import { errorDetail } from "@/lib/async/error-detail";
 
 /** Anything read from the backend: loading, failed (with the backend's reason), or ready. */
 export type Load<T> =
@@ -44,7 +44,6 @@ export const parseInvoked = <T>(
   return parsed.data;
 };
 
-/** Invokes a command and checks its payload against `schema`. */
 export const readCommand = async <T>(
   command: string,
   schema: z.ZodType<T>,

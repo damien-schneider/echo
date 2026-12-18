@@ -1,13 +1,13 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { KeyCombo } from "@echo/ui/key-cap";
 import { DockedIsland } from "@/features/general/island/docked-island";
 import {
   type DockAlong,
   type DockEdge,
   islandPlacement,
 } from "@/features/general/island/island-placement";
-import { KeyCombo } from "@/features/settings/key-cap";
 import { MonoLabel } from "@/features/settings/mono-label";
 import { useDictateKeys } from "@/features/shortcuts/use-dictate-keys";
-import { cn } from "@/lib/utils";
 import { useSetting, useSettingOrDefault } from "@/stores/settings-store";
 
 const EDGES = ["top", "right", "bottom", "left"] as const;
@@ -55,7 +55,6 @@ const TIP_CLASSES = {
   top: "top-[53px] left-[65px] -translate-x-1/2",
 } as const satisfies Record<DockEdge, string>;
 
-// The document steps aside from the island and its tip.
 const WINDOW_CLASSES = {
   bottom: "top-[22px] left-6",
   left: "top-[34px] left-[calc(100%-264px)]",
@@ -77,7 +76,7 @@ const DictateTip = ({ edge }: { edge: DockEdge }) => (
       TIP_CLASSES[edge]
     )}
   >
-    <span className="font-medium text-[13px] text-e-fg-1">Dictate</span>
+    <span className="type-label font-medium text-e-fg-1">Dictate</span>
     <KeyCombo keys={useDictateKeys()} size="sm" state="ghost" />
   </div>
 );
@@ -88,7 +87,6 @@ interface EdgeIslandProps {
   isDocked: boolean;
 }
 
-/// Slides in from its edge when docked there and back out when the island moves.
 const EdgeIsland = ({ along, edge, isDocked }: EdgeIslandProps) => {
   const isHorizontal = edge === "top" || edge === "bottom";
   return (
@@ -120,20 +118,19 @@ const AppWindow = ({ edge }: { edge: DockEdge }) => (
       WINDOW_CLASSES[edge]
     )}
   >
-    <p className="font-semibold text-[12px] text-e-fg-1">Launch checklist</p>
+    <p className="type-row-desc font-semibold text-e-fg-1">Launch checklist</p>
     {DOC_LINES.map((line) => (
-      <p className="text-[11px] text-e-fg-2" key={line}>
+      <p className="type-hint text-e-fg-2" key={line}>
         {line}
       </p>
     ))}
-    <p className="flex items-center gap-px text-[11px] text-e-fg-1">
+    <p className="type-hint flex items-center gap-px text-e-fg-1">
       Send the Voxtral build to Léa
       <span className="h-[13px] w-[1.5px] bg-e-lit shadow-[0_0_5px_var(--e-glow-3)]" />
     </p>
   </div>
 );
 
-/** A small screen showing where the island sits, drawn from the dock setting. */
 export function IslandPreview() {
   const isShown = useSettingOrDefault("overlay_position") === "edge";
   const { along, edge } = islandPlacement({

@@ -5,7 +5,7 @@ export function H2({ className, ...props }: ComponentProps<"h2">) {
   return (
     <h2
       className={cn(
-        "mt-14 scroll-m-24 font-semibold text-[22px] text-e-fg-1 tracking-[-0.2px] first:mt-0",
+        "type-prose-heading mt-14 scroll-m-24 text-e-fg-1 first:mt-0",
         className
       )}
       {...props}
@@ -13,11 +13,21 @@ export function H2({ className, ...props }: ComponentProps<"h2">) {
   );
 }
 
-export function P({ className, ...props }: ComponentProps<"p">) {
+const PARAGRAPH_STYLES = {
+  body: "type-copy leading-[1.65]",
+  legal: "type-section-desc font-mono uppercase leading-[1.7]",
+} as const;
+
+interface ParagraphProps extends ComponentProps<"p"> {
+  variant?: keyof typeof PARAGRAPH_STYLES;
+}
+
+export function P({ className, variant = "body", ...props }: ParagraphProps) {
   return (
     <p
       className={cn(
-        "text-[16px] text-e-fg-2 leading-[1.65] [&:not(:first-child)]:mt-5",
+        "text-e-fg-2 [&:not(:first-child)]:mt-5",
+        PARAGRAPH_STYLES[variant],
         className
       )}
       {...props}
@@ -29,7 +39,7 @@ export function List({ className, ...props }: ComponentProps<"ul">) {
   return (
     <ul
       className={cn(
-        "mt-5 flex flex-col gap-2.5 text-[16px] text-e-fg-2 leading-[1.6] [&>li]:relative [&>li]:pl-5 [&>li]:before:absolute [&>li]:before:top-[0.7em] [&>li]:before:left-1 [&>li]:before:size-[5px] [&>li]:before:rounded-full [&>li]:before:bg-e-fg-3",
+        "type-copy mt-5 flex flex-col gap-2.5 text-e-fg-2 leading-[1.6] [&>li]:relative [&>li]:pl-5 [&>li]:before:absolute [&>li]:before:top-[0.7em] [&>li]:before:left-1 [&>li]:before:size-[5px] [&>li]:before:rounded-full [&>li]:before:bg-e-fg-3",
         className
       )}
       {...props}
@@ -54,7 +64,7 @@ interface TextLinkProps extends ComponentProps<"a"> {
   href: string;
 }
 
-/** Underlined inline link; links to other sites open in a new tab. */
+/** Links to other sites open in a new tab. */
 export function TextLink({
   children,
   className,

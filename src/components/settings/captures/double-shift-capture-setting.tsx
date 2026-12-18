@@ -6,7 +6,6 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-/** "Shift twice saves the selection" switch; captures land in History › Captures. */
 export const DoubleShiftCaptureSetting = () => {
   const enabled = useSettingOrDefault("double_shift_capture_enabled");
   const updating = useIsSettingUpdating("double_shift_capture_enabled");

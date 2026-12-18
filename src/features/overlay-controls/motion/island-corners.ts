@@ -1,4 +1,4 @@
-/// An unmeasured surface only has to stay inside the box it grows into.
+// An unmeasured surface only has to stay inside the box it grows into.
 const SURFACE_RADIUS = 10;
 
 export interface IslandCornerRadii {
@@ -9,7 +9,7 @@ export interface IslandCornerRadii {
 }
 
 /// Radii are the corners the content root declares, already concentric with what it holds.
-export type IslandShape = "surface" | IslandCornerRadii;
+type IslandShape = "surface" | IslandCornerRadii;
 
 interface IslandCornerOptions {
   /// Band hanging below the cut-out — null when the island does not bridge the notch.
@@ -24,7 +24,7 @@ const uniformRadii = (radius: number): IslandCornerRadii => ({
   borderTopRightRadius: radius,
 });
 
-/// A resident's silhouette draws every curve, so its box stays square under it.
+// A resident's silhouette draws every curve, so its box stays square under it.
 export const SQUARE_CORNERS = uniformRadii(0);
 
 export const islandCornerRadii = ({

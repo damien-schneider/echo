@@ -21,7 +21,6 @@ const FIXED_DESCRIPTIONS = {
   verifying: "Checking the model before it can run.",
 } as const satisfies Partial<Record<PolishState, string>>;
 
-/// Names the model Rust offers to download and the key the user bound.
 export const polishStatusDescription = (
   { model, state }: Pick<PolishStatus, "model" | "state">,
   shortcut = "the Polish key"

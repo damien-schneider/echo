@@ -11,7 +11,6 @@ interface StatusPanelProps {
   visual?: ReactNode;
 }
 
-/** Centered loading, empty or error message: visual, title, description, actions, footnote. */
 export function StatusPanel({
   actions,
   description,
@@ -27,11 +26,9 @@ export function StatusPanel({
     >
       {visual}
       <div className="flex flex-col items-center gap-1.5">
-        <h2 className="font-semibold text-[17px] text-e-fg-1 tracking-[-0.2px]">
-          {title}
-        </h2>
+        <h2 className="type-title text-e-fg-1">{title}</h2>
         {description ? (
-          <p className="max-w-[440px] text-[13.5px] text-e-fg-3 leading-[1.45]">
+          <p className="type-row-label max-w-[440px] font-normal text-e-fg-3 leading-[1.45]">
             {description}
           </p>
         ) : null}
@@ -42,7 +39,7 @@ export function StatusPanel({
         </div>
       ) : null}
       {detail ? (
-        <p className="max-w-[420px] break-words font-mono text-[10.5px] text-e-fg-3">
+        <p className="type-key max-w-[420px] break-words text-e-fg-3">
           {detail}
         </p>
       ) : null}

@@ -9,7 +9,18 @@ import { WhereItRuns } from "@/features/selection/model/where-it-runs";
 
 const LOADING_ROWS = ["loading-1", "loading-2", "loading-3"] as const;
 
-const LanguageModels = () => {
+// Rows of the real height, so the list doesn't jump when the catalog lands.
+const LoadingModels = () => (
+  <div aria-busy="true" className="flex flex-col gap-3.5" role="status">
+    {LOADING_ROWS.map((id) => (
+      <ModelOption inUse={false} key={id} label="" name={id} spec="">
+        {id === LOADING_ROWS[0] ? "Loading language models…" : "\u00a0"}
+      </ModelOption>
+    ))}
+  </div>
+);
+
+function LanguageModels() {
   const { status } = usePolishModel();
   const {
     action,
@@ -29,16 +40,7 @@ const LanguageModels = () => {
     );
   }
   if (load.status === "loading") {
-    // Rows of the real height, so the list doesn't jump when the catalog lands.
-    return (
-      <div aria-busy="true" className="flex flex-col gap-3.5" role="status">
-        {LOADING_ROWS.map((id) => (
-          <ModelOption inUse={false} key={id} label="" name={id} spec="">
-            {id === LOADING_ROWS[0] ? "Loading language models…" : "\u00a0"}
-          </ModelOption>
-        ))}
-      </div>
-    );
+    return <LoadingModels />;
   }
   const catalog = load.data;
   const activeModel = catalog.models.find((model) => model.is_active);
@@ -66,7 +68,7 @@ const LanguageModels = () => {
       ) : null}
     </section>
   );
-};
+}
 
 export function ModelPage() {
   return (

@@ -10,7 +10,7 @@ import {
 
 const inboxMessages = [
   {
-    preview: "Here are my notes from Thursday's review…",
+    preview: "Here are my notes from Thursday’s review…",
     sender: "Léa Martin",
     subject: "Launch plan",
     time: "10:24",
@@ -57,23 +57,23 @@ function MessageList() {
             <span className="flex items-center">
               <span
                 className={cn(
-                  "flex-1 font-semibold text-[14px]",
+                  "type-body-sm flex-1 font-semibold",
                   isOpen ? "text-e-fg-1" : "text-e-fg-2"
                 )}
               >
                 {message.sender}
               </span>
-              <span className="text-[12px] text-e-fg-3">{message.time}</span>
+              <span className="type-row-desc text-e-fg-3">{message.time}</span>
             </span>
             <span
               className={cn(
-                "font-medium text-[13px]",
+                "type-label font-medium",
                 isOpen ? "text-e-fg-1" : "text-e-fg-2"
               )}
             >
               {message.subject}
             </span>
-            <span className="truncate text-[13px] text-e-fg-3">
+            <span className="type-label truncate text-e-fg-3">
               {message.preview}
             </span>
           </li>
@@ -85,7 +85,7 @@ function MessageList() {
 
 function ComposeField({ label, value }: { label: string; value: string }) {
   return (
-    <p className="flex h-12 items-center gap-3 px-6 text-[14px] md:px-8">
+    <p className="type-body-sm flex h-12 items-center gap-3 px-6 md:px-8">
       <span className="text-e-fg-3">{label}</span>
       <span className="font-medium text-e-fg-1">{value}</span>
     </p>
@@ -97,7 +97,6 @@ interface HeroMailWindowProps {
   step: HeroStep;
 }
 
-// Echo pastes at the cursor: the sentence lands word by word, then clears for the next take.
 function PastedSentence({ step }: { step: HeroStep }) {
   const isPasted = isSentencePasted(step);
   return (
@@ -132,7 +131,6 @@ function PastedSentence({ step }: { step: HeroStep }) {
   );
 }
 
-// Any app works; a mail reply shows the dictated sentence landing at the cursor.
 export function HeroMailWindow({ island, step }: HeroMailWindowProps) {
   return (
     <div className="relative flex h-[480px] w-full flex-col overflow-hidden rounded-[20px] bg-e-surface shadow-(--e-window-shadow)">
@@ -146,7 +144,7 @@ export function HeroMailWindow({ island, step }: HeroMailWindowProps) {
           {trafficLights.map((color) => (
             <span className={cn("size-3 rounded-full", color)} key={color} />
           ))}
-          <span className="hidden flex-1 text-center font-medium text-[13px] text-e-fg-2 min-[1180px]:block">
+          <span className="type-label hidden flex-1 text-center font-medium text-e-fg-2 min-[1180px]:block">
             Re: Launch plan
           </span>
           {/* Balances the traffic lights; the demo's pause control sits over it. */}
@@ -157,7 +155,7 @@ export function HeroMailWindow({ island, step }: HeroMailWindowProps) {
           <div className="flex flex-1 flex-col">
             <ComposeField label="To" value="Léa Martin" />
             <ComposeField label="Subject" value="Re: Launch plan" />
-            <div className="flex flex-col gap-3.5 px-6 py-7 text-[16px] text-e-fg-1 leading-[1.5] md:px-8">
+            <div className="type-copy flex flex-col gap-3.5 px-6 py-7 text-e-fg-1 leading-[1.5] md:px-8">
               <p>Hi Léa,</p>
               <PastedSentence step={step} />
             </div>

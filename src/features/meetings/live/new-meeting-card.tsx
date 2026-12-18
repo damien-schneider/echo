@@ -1,8 +1,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { type FormEvent, useState } from "react";
 import { MicrophoneSelector } from "@/components/settings/microphone-selector";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { VoxtralRow } from "@/features/meetings/settings/meeting-model-settings";
 import {
   CallAudioRow,
@@ -12,8 +12,8 @@ import { SettingsSection } from "@/features/settings/settings-section";
 import { reportFailure } from "@/lib/async/report-failure";
 import { useMeetingStore } from "@/stores/meeting-store";
 
-const StartMeeting = () => {
-  const startMeeting = useMeetingStore((s) => s.startMeeting);
+function StartMeeting() {
+  const startMeeting = useMeetingStore((state) => state.startMeeting);
   const [title, setTitle] = useState("");
   const [starting, setStarting] = useState(false);
   const start = async (event: FormEvent<HTMLFormElement>) => {
@@ -49,29 +49,30 @@ const StartMeeting = () => {
       </Button>
     </form>
   );
-};
+}
 
-/** Start a meeting, with the settings that apply to it right next to Start. */
-export const NewMeetingCard = () => (
-  <>
-    <div className="flex flex-col gap-3">
+export function NewMeetingCard() {
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        <SettingsSection
+          description="Records until you stop it, then writes the transcript."
+          title="New meeting"
+        />
+        <StartMeeting />
+      </div>
       <SettingsSection
-        description="Records until you stop it, then writes the transcript."
-        title="New meeting"
-      />
-      <StartMeeting />
-    </div>
-    <SettingsSection
-      description="Changes apply to the next meeting."
-      title="Recording"
-    >
-      <MicrophoneSelector
-        description="Your voice. It shows as You in the transcript."
-        showLevel
-      />
-      <CallAudioRow />
-      <WriteSummaryRow />
-      <VoxtralRow compact />
-    </SettingsSection>
-  </>
-);
+        description="Changes apply to the next meeting."
+        title="Recording"
+      >
+        <MicrophoneSelector
+          description="Your voice. It shows as You in the transcript."
+          showLevel
+        />
+        <CallAudioRow />
+        <WriteSummaryRow />
+        <VoxtralRow compact />
+      </SettingsSection>
+    </>
+  );
+}

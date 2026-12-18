@@ -29,7 +29,6 @@ const StyleOption = ({ style }: { style: CleanupStyle }) => (
   </ChoiceItem>
 );
 
-/** Clean up runs on the language model; say so when it isn't ready yet. */
 const ModelNeeded = () => {
   const { status } = usePolishModel();
   if (status.state === "ready" || status.state === "loading") {

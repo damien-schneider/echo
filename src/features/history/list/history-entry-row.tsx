@@ -1,5 +1,5 @@
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { PresencePhase } from "@/features/controls/presence";
 import { LeadGlyph, ListRow } from "@/features/entry-list/list-row";
 import { MetaLine } from "@/features/entry-list/meta-line";
@@ -82,7 +82,14 @@ function EntryMeta({ item }: { item: FeedEntry }) {
   );
 }
 
-/** One History row: play pill or kind glyph, text, meta, hover actions over the first line's end. */
+// A dictation leads with its play button; the others with what they are.
+const EntryLead = ({ item }: { item: FeedEntry }) =>
+  item.kind === "dictation" ? (
+    <DictationLead entryId={item.entry.id} fileName={item.entry.file_name} />
+  ) : (
+    <LeadGlyph glyph={LEAD_GLYPHS[item.kind]} label={LEAD_LABELS[item.kind]} />
+  );
+
 export function HistoryEntryRow({
   item,
   phase,
@@ -98,23 +105,11 @@ export function HistoryEntryRow({
   return (
     <ListRow
       actions={<EntryActions item={item} />}
-      lead={
-        item.kind === "dictation" ? (
-          <DictationLead
-            entryId={item.entry.id}
-            fileName={item.entry.file_name}
-          />
-        ) : (
-          <LeadGlyph
-            glyph={LEAD_GLYPHS[item.kind]}
-            label={LEAD_LABELS[item.kind]}
-          />
-        )
-      }
+      lead={<EntryLead item={item} />}
       phase={phase}
     >
       <p
-        className="whitespace-pre-wrap break-words text-[14px] text-e-fg-1 leading-[1.5]"
+        className="type-body-sm whitespace-pre-wrap break-words text-e-fg-1"
         {...(canFixWords ? { [FIX_WORDS_ATTRIBUTE]: item.key } : {})}
       >
         <EntryText fixing={fixing} text={item.text} />

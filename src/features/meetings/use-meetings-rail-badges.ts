@@ -16,7 +16,6 @@ const publishRailBadges = () => {
   setRailBadge("meetings", "past", pastCount > 0 ? { count: pastCount } : null);
 };
 
-/** Rail marks: a red dot on Live while recording, the count of past meetings. */
 export const useMeetingsRailBadges = () => {
   useEffect(() => {
     publishRailBadges();

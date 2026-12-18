@@ -1,4 +1,4 @@
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useLastDictation } from "@/features/dictate/last-dictation/use-last-dictation";
 import {
   pasteKeysName,
@@ -37,7 +37,6 @@ const clipboardNote = (method: PasteMethod, handling: ClipboardHandling) => {
     : "Your clipboard still holds what you copied before.";
 };
 
-/** Your last dictation as it lands at the cursor, and what the clipboard holds after. */
 export function PastePreview() {
   const lastDictation = useLastDictation();
   const method = useSettingOrDefault("paste_method");
@@ -60,7 +59,7 @@ export function PastePreview() {
           className="ml-0.5 inline-block h-[19px] w-[1.5px] translate-y-[3px] bg-e-lit shadow-[0_0_6px_var(--e-glow-3)]"
         />
       </p>
-      <p className="flex items-center gap-2 pt-1.5 text-[12.5px] text-e-fg-3">
+      <p className="type-section-desc flex items-center gap-2 pt-1.5 text-e-fg-3">
         <DotIcon name="copy" size={13} />
         {clipboardNote(method, handling)}
       </p>

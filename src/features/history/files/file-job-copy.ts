@@ -5,12 +5,11 @@ import {
 
 export type JobTone = "progress" | "done" | "problem";
 
-export interface JobLine {
+interface JobLine {
   text: string;
   tone: JobTone;
 }
 
-/** The status line under a file: progress, "Saved to History", or what went wrong (worded by the backend). */
 export const jobStatusLine = (item: FileTranscriptionItem): JobLine => {
   if (item.status === "error") {
     return { text: item.error ?? item.message, tone: "problem" };

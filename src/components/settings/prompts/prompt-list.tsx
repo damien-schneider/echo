@@ -1,8 +1,9 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { PromptEditor } from "@/components/settings/prompts/prompt-editor";
 import { SurfaceDots } from "@/components/settings/prompts/surface-chips";
 import { useSurfacePromptRefs } from "@/components/settings/prompts/use-prompt-actions";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { IconAction } from "@/features/controls/icon-action";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import {
@@ -12,7 +13,6 @@ import {
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
 import { surfacesUsing } from "@/features/prompts/prompt-surfaces";
 import { INFO_ROW_CLASS, InfoList } from "@/features/settings/setting-row";
-import { cn } from "@/lib/utils";
 
 export const EditPromptButton = ({
   entry,
@@ -39,7 +39,7 @@ const PromptRow = ({ entry, onEdit, surfaces }: PromptRowProps) => (
   <li className={cn("flex gap-3.5", INFO_ROW_CLASS)}>
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <h3 className="type-row-label text-e-fg-1">{entry.name}</h3>
-      <p className="line-clamp-2 text-[12.5px] text-e-fg-3 leading-normal">
+      <p className="type-section-desc line-clamp-2 text-e-fg-3 leading-normal">
         {entry.instruction}
       </p>
       <SurfaceDots surfaces={surfaces} />
@@ -82,7 +82,6 @@ export const PromptList = ({ entries }: { entries: PromptEntry[] }) => {
   );
 };
 
-/** Opens a prompt in the editor on Selection › Prompts, from wherever it is listed. */
 export const useOpenPromptEditor = () => {
   const open = usePromptEditorStore((s) => s.open);
   const openPage = useNavigationStore((s) => s.openPage);

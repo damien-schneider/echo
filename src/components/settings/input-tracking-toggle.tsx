@@ -5,7 +5,6 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-/** Section switch for saving what you type next to what you say. */
 export const TypedTextSwitch = () => {
   const inputTrackingEnabled = useSettingOrDefault("input_tracking_enabled");
   const updating = useIsSettingUpdating("input_tracking_enabled");

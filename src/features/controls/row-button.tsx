@@ -1,7 +1,6 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
 
-/** An area of text that acts as one button (a day, a transcript line, a title); pill actions use Button. */
 export function RowButton({
   className,
   ...props

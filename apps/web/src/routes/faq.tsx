@@ -62,7 +62,7 @@ function FaqPage() {
           onClear={() => changeFilter({ ...filter, query: "" })}
           results={results}
         />
-        <p className="text-[15px] text-e-fg-2">
+        <p className="type-copy-sm text-e-fg-2">
           Still have a question?{" "}
           <TextLink href={githubIssuesUrl}>Open an issue on GitHub</TextLink>
         </p>

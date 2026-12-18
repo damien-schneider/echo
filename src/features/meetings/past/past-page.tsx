@@ -1,5 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { usePresence } from "@/features/controls/presence";
 import { DaySection } from "@/features/entry-list/day-section";
 import { LoadingEntries } from "@/features/entry-list/loading-entries";
@@ -28,7 +28,7 @@ interface MeetingDayProps {
 }
 
 /** One day's meetings; a deleted one closes up instead of the rest jumping. */
-const MeetingDay = ({ meetings, title, transcription }: MeetingDayProps) => {
+function MeetingDay({ meetings, title, transcription }: MeetingDayProps) {
   const rows = usePresence(meetings, (meeting) => String(meeting.id));
   return (
     <DaySection title={title}>
@@ -42,9 +42,9 @@ const MeetingDay = ({ meetings, title, transcription }: MeetingDayProps) => {
       ))}
     </DaySection>
   );
-};
+}
 
-const MeetingDays = ({ meetings }: { meetings: Meeting[] }) => {
+function MeetingDays({ meetings }: { meetings: Meeting[] }) {
   const transcription = useTranscribeMeeting();
   const groups = groupMeetingsByDay(meetings, new Date());
   return (
@@ -59,11 +59,11 @@ const MeetingDays = ({ meetings }: { meetings: Meeting[] }) => {
       ))}
     </div>
   );
-};
+}
 
-const PastList = () => {
-  const meetings = useMeetingStore((s) => s.meetings);
-  const openPage = useNavigationStore((s) => s.openPage);
+function PastList() {
+  const meetings = useMeetingStore((state) => state.meetings);
+  const openPage = useNavigationStore((state) => state.openPage);
   if (meetings.status === "error") {
     return (
       <CouldntLoad
@@ -98,9 +98,9 @@ const PastList = () => {
     );
   }
   return <MeetingDays meetings={meetings.data} />;
-};
+}
 
-export const PastPage = () => {
+export function PastPage() {
   const view = useMeetingStore(pastPageView);
   return view === "detail" ? <MeetingDetail /> : <PastList />;
-};
+}

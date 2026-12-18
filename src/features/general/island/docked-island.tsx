@@ -1,8 +1,8 @@
-import { DotIcon } from "@/components/ui/dot-icon";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { DockEdge } from "@/features/general/island/island-placement";
-import { cn } from "@/lib/utils";
 
-// Right-edge island outline from the design, drawn at its own 40×228; other edges turn it.
+// Right-edge outline at its own 40×228; other edges turn it.
 const ISLAND_PATH =
   "M40 0c0 11.046-8.954 20-20 20l0 0c-11.046 0-20 8.954-20 20l0 96c0 7.544 4.245 14.446 10.978 17.849l0 0c11.514 5.82 11.759 22.175 0.425 28.337-7.931 4.311-11.441 13.829-8.21 22.257 3.231 8.429 12.205 13.16 20.984 11.066 8.072-1.926 15.823 4.193 15.823 12.491z";
 
@@ -21,7 +21,7 @@ const ICON_TURN = {
   top: "rotate-90",
 } as const satisfies Record<DockEdge, string>;
 
-// Icon slots along the island, from the design; Dictate's centre is at 65, the gear sits in the round bump.
+// Dictate's centre is at 65; the gear sits in the round bump.
 const GLYPHS = [
   { name: "grip", tone: "text-e-fill-3", y: "top-[20px]" },
   { name: "chat", tone: "text-e-fg-3", y: "top-[90px]" },
@@ -29,7 +29,6 @@ const GLYPHS = [
   { name: "gear", tone: "text-e-fg-3", y: "top-[185px]" },
 ] as const;
 
-/** Static drawing of the island docked to one screen edge, Dictate lit. */
 export function DockedIsland({ edge }: { edge: DockEdge }) {
   const isHorizontal = edge === "top" || edge === "bottom";
   const icon = ICON_TURN[edge];

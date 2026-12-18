@@ -35,7 +35,7 @@ export const FileJobFailureSchema = FileJobEventSchema.extend({
 type FileJobEvent = z.infer<typeof FileJobEventSchema>;
 export type FileJobProgress = z.infer<typeof FileJobProgressSchema>;
 export type FileJobCompletion = z.infer<typeof FileJobCompletionSchema>;
-export type FileJobFailure = z.infer<typeof FileJobFailureSchema>;
+type FileJobFailure = z.infer<typeof FileJobFailureSchema>;
 
 interface FileJobsState {
   items: FileTranscriptionItem[];

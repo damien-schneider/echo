@@ -6,7 +6,6 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-/** Inline "Translate to English" switch for the Transcribe settings line. */
 export const TranslateToEnglish = () => {
   const id = useId();
   const translateToEnglish = useSetting("translate_to_english");
@@ -14,7 +13,7 @@ export const TranslateToEnglish = () => {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <div className="flex items-center gap-3">
-      <label className="text-[13px] text-e-fg-3" htmlFor={id}>
+      <label className="type-label text-e-fg-3" htmlFor={id}>
         Translate to English
       </label>
       <Switch

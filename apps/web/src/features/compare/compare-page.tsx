@@ -9,18 +9,17 @@ import { defaultCtaText } from "@/features/compare/echo-facts";
 import type { Comparison, WinCard } from "@/features/compare/types";
 import { githubRepoUrl } from "@/lib/site-links";
 
-const sectionTitleClass =
-  "font-dot font-extrabold text-[26px] text-e-fg-1 leading-[1.2] sm:text-[30px]";
+const sectionTitleClass = "type-headline-sm text-e-fg-1";
 
 function Highlights({ content }: { content: Comparison }) {
   return (
     <div className="mt-14 flex flex-wrap items-center gap-2 lg:mt-16">
-      <span className="mr-2 font-medium text-[14px] text-e-fg-2">
+      <span className="type-body-sm mr-2 font-medium text-e-fg-2">
         {content.highlightsLabel ?? "Echo wins on:"}
       </span>
       {content.highlights.map((highlight) => (
         <span
-          className="flex h-8 items-center gap-1.5 rounded-full bg-e-fill-2 px-3 font-medium text-[13px] text-e-fg-1"
+          className="type-label flex h-8 items-center gap-1.5 rounded-full bg-e-fill-2 px-3 font-medium text-e-fg-1"
           key={highlight}
         >
           <DotIcon className="text-e-lit" name="check" size={12} />
@@ -39,13 +38,11 @@ function WinCards({ cards }: { cards: readonly WinCard[] }) {
           className="flex flex-col gap-3 rounded-[32px] bg-e-surface p-7 shadow-(--e-card-shadow)"
           key={card.title}
         >
-          <span className="font-medium font-mono text-[12px] text-e-fg-3">
+          <span className="type-mono font-medium text-e-fg-3">
             {String(index + 1).padStart(2, "0")}
           </span>
-          <h3 className="font-semibold text-[17px] text-e-fg-1 tracking-[-0.2px]">
-            {card.title}
-          </h3>
-          <p className="text-[14px] text-e-fg-2 leading-[1.6]">
+          <h3 className="type-title text-e-fg-1">{card.title}</h3>
+          <p className="type-body-sm text-e-fg-2 leading-[1.6]">
             {card.description}
           </p>
         </li>
@@ -59,7 +56,7 @@ function CompareLead({ content }: { content: Comparison }) {
     <div className="flex flex-col gap-4">
       <p>{content.intro}</p>
       {content.note && (
-        <p className="rounded-[20px] bg-e-fill-1 px-5 py-4 text-[15px] text-e-fg-2 leading-[1.6]">
+        <p className="type-copy-sm rounded-[20px] bg-e-fill-1 px-5 py-4 text-e-fg-2 leading-[1.6]">
           {content.note}
         </p>
       )}

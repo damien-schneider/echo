@@ -9,7 +9,6 @@ import {
   stageToggleClass,
 } from "@/features/home/meetings/meeting-stages";
 
-// After Stop, the language model writes the notes group by group.
 const notesSteps = [
   { id: "written", ms: 3800 },
   { id: "summarizing", ms: 1500 },
@@ -50,7 +49,7 @@ function NotesGroup({
 }) {
   return (
     <div className={cn("flex flex-col gap-2.5", className)}>
-      <h4 className="font-medium text-[13px] text-e-fg-3">{label}</h4>
+      <h4 className="type-label font-medium text-e-fg-3">{label}</h4>
       {children}
     </div>
   );
@@ -60,10 +59,7 @@ function Points({ points }: { points: readonly string[] }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {points.map((point) => (
-        <li
-          className="flex gap-3.5 text-[16px] text-e-fg-1 leading-[1.55]"
-          key={point}
-        >
+        <li className="type-copy flex gap-3.5 text-e-fg-1" key={point}>
           <span className="flex h-[25px] w-1.5 shrink-0 items-center">
             <span className="size-[5px] rounded-full bg-e-fg-3" />
           </span>
@@ -78,7 +74,7 @@ function NotesBody({ isWritten }: { isWritten: boolean }) {
   return (
     <div className="flex max-w-[720px] flex-col gap-7">
       <NotesGroup className={writtenClass(isWritten, 0)} label="TL;DR">
-        <p className="text-[18px] text-e-fg-1 leading-[1.5]">
+        <p className="type-lead text-e-fg-1 leading-[1.5]">
           The launch moves to Monday so Northwind can join the review. The
           pricing copy is the last open piece.
         </p>
@@ -87,7 +83,7 @@ function NotesBody({ isWritten }: { isWritten: boolean }) {
         <Points points={decisions} />
       </NotesGroup>
       <NotesGroup className={writtenClass(isWritten, 2)} label="Action items">
-        <dl className="flex flex-col gap-2.5 text-[16px] text-e-fg-1 leading-[1.55]">
+        <dl className="type-copy flex flex-col gap-2.5 text-e-fg-1">
           {actionItems.map((item) => (
             <div className="flex gap-4" key={item.owner}>
               <dt className="w-28 shrink-0 font-semibold">{item.owner}</dt>
@@ -116,10 +112,10 @@ export function NotesStage() {
         )}
       >
         <header className="flex flex-wrap items-center gap-2.5">
-          <p className="flex-1 font-semibold text-[15px] text-e-fg-1">
+          <p className="type-copy-sm flex-1 font-semibold text-e-fg-1">
             Launch review
           </p>
-          <span className="grid font-mono text-[12px] text-e-fg-3 *:col-start-1 *:row-start-1 *:text-right *:transition-opacity *:duration-(--e-dur-2)">
+          <span className="type-mono grid text-e-fg-3 *:col-start-1 *:row-start-1 *:text-right *:transition-opacity *:duration-(--e-dur-2)">
             <span className={isWritten ? "opacity-100" : "opacity-0"}>
               32 min · 3 speakers
             </span>
@@ -131,7 +127,7 @@ export function NotesStage() {
         <NotesBody isWritten={isWritten} />
         <footer className="flex items-center gap-3.5 pr-10">
           <MockButton>Export</MockButton>
-          <span className="text-[13px] text-e-fg-3">
+          <span className="type-label text-e-fg-3">
             Markdown, TXT, SRT or VTT
           </span>
         </footer>

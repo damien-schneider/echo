@@ -11,7 +11,6 @@ interface FaqToolbarProps {
   onChange: (filter: FaqFilter) => void;
 }
 
-// Same L Search and L Segmented controls the app builds from ctrl-ui.
 export function FaqToolbar({ filter, onChange }: FaqToolbarProps) {
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

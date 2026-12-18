@@ -24,12 +24,11 @@ export const lastDictationOf = (
   );
 };
 
-/** Newest dictation, read through History's store: one load and one listener for both surfaces. */
+/** Read through History's store: one load and one listener for both surfaces. */
 export const useLastDictation = () => {
   useHistorySources(DICTATIONS);
   return lastDictationOf(useHistorySourcesStore((state) => state.dictations));
 };
 
-/** Loads the dictations again after a failure. */
 export const retryLastDictation = () =>
   useHistorySourcesStore.getState().retry(DICTATIONS);

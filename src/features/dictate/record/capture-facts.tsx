@@ -15,7 +15,6 @@ const useMicrophoneName = () => {
   );
 };
 
-/** How a dictation starts and ends with the current settings. */
 export function CaptureFacts() {
   const keys = useDictateKeys();
   const holdToTalk = useSetting("push_to_talk") === true;

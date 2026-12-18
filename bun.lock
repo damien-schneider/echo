@@ -8,10 +8,6 @@
         "@base-ui/react": "^1.9.0",
         "@ctrl-ui/react": "catalog:",
         "@echo/ui": "workspace:*",
-        "@fontsource-variable/doto": "^5.3.1",
-        "@fontsource-variable/geist-mono": "^5.3.1",
-        "@fontsource-variable/host-grotesk": "^5.3.1",
-        "@phosphor-icons/react": "^2.1.10",
         "@streamdown/cjk": "^1.0.4",
         "@streamdown/code": "^1.1.1",
         "@tailwindcss/vite": "^4.3.5",
@@ -19,7 +15,6 @@
         "@tauri-apps/plugin-opener": "~2.7.3",
         "@tauri-apps/plugin-os": "~2.4.0",
         "@tauri-apps/plugin-store": "~2.5.1",
-        "clsx": "^2.1.1",
         "motion": "^12.43.0",
         "next-themes": "^0.4.6",
         "react": "^19.3.1",
@@ -27,7 +22,6 @@
         "reflet-sdk": "^0.8.2",
         "sonner": "^2.0.8",
         "streamdown": "^2.7.1",
-        "tailwind-merge": "^3.7.0",
         "tailwindcss": "^4.3.5",
         "tailwindcss-animate": "^1.0.7",
         "tauri-plugin-macos-permissions-api": "2.3.0",
@@ -332,8 +326,6 @@
     "@oxc-transform/binding-win32-ia32-msvc": ["@oxc-transform/binding-win32-ia32-msvc@0.110.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-5y0fzuNON7/F2hh2P94vANFaRPJ/3DI1hVl5rseCT8VUVqOGIjWaza0YS/D1g6t1WwycW2LWDMi2raOKoWU5GQ=="],
 
     "@oxc-transform/binding-win32-x64-msvc": ["@oxc-transform/binding-win32-x64-msvc@0.110.0", "", { "os": "win32", "cpu": "x64" }, "sha512-QROrowwlrApI1fEScMknGWKM6GTM/Z2xwMnDqvSaEmzNazBsDUlE08Jasw610hFEsYAVU2K5sp/YaCa9ORdP4A=="],
-
-    "@phosphor-icons/react": ["@phosphor-icons/react@2.1.10", "", { "peerDependencies": { "react": ">= 16.8", "react-dom": ">= 16.8" } }, "sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA=="],
 
     "@playwright/test": ["@playwright/test@1.65.1", "", { "dependencies": { "playwright": "1.65.1" }, "bin": { "playwright": "cli.js" } }, "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw=="],
 

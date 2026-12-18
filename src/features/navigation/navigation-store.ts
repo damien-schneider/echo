@@ -15,7 +15,6 @@ export interface RailBadge {
 
 type BadgeKey = `${TabId}/${SubPageId}`;
 
-/** Where a rail item's badge is kept. */
 export const badgeKey = <T extends TabId>(tab: T, page: SubPageId<T>) =>
   `${tab}/${page}` satisfies BadgeKey;
 
@@ -73,6 +72,5 @@ export const useNavigationStore = create<NavigationStore>()((set, get) => ({
   },
 }));
 
-/** The active sub-page of a tab, typed for that tab. */
 export const useActivePage = <T extends TabId>(tab: T): SubPageId<T> =>
   useNavigationStore((state) => state.pages[tab]);

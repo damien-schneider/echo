@@ -1,9 +1,8 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { cn } from "@/lib/utils";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { formatClock } from "@/lib/utils/time-format";
 
-/** A recording's length or playhead, in the one mono style every player uses. */
 export function PlaybackTime({
   className,
   seconds,
@@ -12,14 +11,11 @@ export function PlaybackTime({
   seconds: number;
 }) {
   return (
-    <span className={cn("font-mono text-[11px] tabular-nums", className)}>
-      {formatClock(seconds)}
-    </span>
+    <span className={cn("type-time", className)}>{formatClock(seconds)}</span>
   );
 }
 
 interface PlayCapsuleProps {
-  /** Accessible name, e.g. "Play recording". */
   label: string;
   onClick: () => void;
   playing: boolean;
@@ -27,7 +23,6 @@ interface PlayCapsuleProps {
   seconds: number;
 }
 
-/** Play/pause pill with the recording's time; lit while it plays. */
 export function PlayCapsule({
   label,
   onClick,

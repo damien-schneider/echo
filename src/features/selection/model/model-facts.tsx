@@ -41,8 +41,7 @@ const openSource = (event: MouseEvent<HTMLAnchorElement>) => {
   tellOnFailure(() => openUrl(href), "open the documentation");
 };
 
-/** Language count linked to the developer's documentation. */
-const LanguagesFact = ({ support }: { support: LanguageSupport }) => {
+function LanguagesFact({ support }: { support: LanguageSupport }) {
   const languages = languagesShort(support);
   if (support.kind === "undocumented" || !languages) {
     return "Not documented";
@@ -54,19 +53,18 @@ const LanguagesFact = ({ support }: { support: LanguageSupport }) => {
       onClick={openSource}
       rel="noopener noreferrer"
       target="_blank"
-      title="Open the developer's language documentation"
+      title="Open the developer’s language documentation"
     >
       {languages}
     </a>
   );
-};
+}
 
 interface ModelFactsProps {
   model: PolishCatalogModel;
   models: readonly PolishCatalogModel[];
 }
 
-/** Footprint and abilities of the model in use. */
 export function ModelFacts({ model, models }: ModelFactsProps) {
   const facts: Fact[] = [
     { name: "On disk", value: formatModelSize(model.download_size_mb) },

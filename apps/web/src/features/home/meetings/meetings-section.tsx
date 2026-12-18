@@ -14,13 +14,9 @@ function MeetingStep({ children, label, lead, title }: MeetingStepProps) {
   return (
     <li className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <p className="font-medium text-[14px] text-e-fg-3">{label}</p>
-        <h3 className="font-semibold text-[24px] text-e-fg-1 leading-[1.2] sm:text-[28px]">
-          {title}
-        </h3>
-        <p className="max-w-[560px] text-[16px] text-e-fg-2 leading-[1.55]">
-          {lead}
-        </p>
+        <p className="type-body-sm font-medium text-e-fg-3">{label}</p>
+        <h3 className="type-step-title text-e-fg-1">{title}</h3>
+        <p className="type-copy max-w-[560px] text-e-fg-2">{lead}</p>
       </div>
       {children}
     </li>

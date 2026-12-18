@@ -18,7 +18,7 @@ const settingsAtLaunch = {
 
 type Command = (args: Record<string, unknown>) => Promise<unknown>;
 
-let saved = settingsAtLaunch;
+let saved: Record<string, unknown> = settingsAtLaunch;
 let savedIsReadable = true;
 let commands: Record<string, Command> = {};
 
@@ -182,6 +182,23 @@ describe("settings store changes", () => {
     await useSettingsStore.getState().updateSetting("push_to_talk", true);
 
     expect(shown()?.push_to_talk).toBe(false);
+  });
+});
+
+describe("settings read from disk", () => {
+  it("shows the readable settings of a corrupt file, with defaults for the rest", async () => {
+    saved = {
+      ...settingsAtLaunch,
+      bindings: { transcribe: { current_binding: 42 } },
+      history_limit: "twenty",
+      push_to_talk: true,
+    };
+
+    await useSettingsStore.getState().refreshSettings();
+
+    expect(shown()?.history_limit).toBe(5);
+    expect(shown()?.push_to_talk).toBe(true);
+    expect(shown()?.bindings).toEqual({});
   });
 });
 

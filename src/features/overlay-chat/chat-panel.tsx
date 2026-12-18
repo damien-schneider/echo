@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { MotionValue } from "motion/react";
 import type { ReactNode } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import {
   type BundledChatModel,
   BundledModelSetup,

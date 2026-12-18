@@ -1,6 +1,6 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
 import { MonoLabel } from "@/features/settings/mono-label";
-import { cn } from "@/lib/utils";
 
 const EMPHASIS_CLASSES = {
   active: "",
@@ -18,7 +18,6 @@ interface ExampleTextProps {
   label: ReactNode;
 }
 
-/** Labelled sample of text, as in Dictate › Clean up ("CORRECT", "NATURAL · IN USE"). */
 export function ExampleText({
   label,
   children,

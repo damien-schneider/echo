@@ -1,14 +1,13 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { useSelectionKeyFacts } from "@/features/selection/keys/facts/use-selection-key-facts";
 import { useSelectionKeyStore } from "@/features/selection/keys/selection-key-store";
 import {
   keyLegendCopy,
   keyLegendLabel,
   SELECTION_KEY_IDS,
 } from "@/features/selection/keys/selection-keys";
-import { useSelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
-import { cn } from "@/lib/utils";
 import { useSettingOrDefault } from "@/stores/settings-store";
 
-/** What each key does to the selected text; the key being set up stands out. */
 export function KeyLegend() {
   const facts = useSelectionKeyFacts();
   const selected = useSelectionKeyStore((state) => state.selected);
@@ -27,7 +26,7 @@ export function KeyLegend() {
           >
             <span
               className={cn(
-                "font-mono text-[10.5px] tracking-[1px]",
+                "type-key",
                 isSelected ? "text-e-fg-1" : "text-e-fg-2"
               )}
             >

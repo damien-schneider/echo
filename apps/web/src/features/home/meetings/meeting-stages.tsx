@@ -49,7 +49,7 @@ export function StartStage() {
       >
         <Island className="mx-auto flex h-11 w-[calc(100%-112px)] max-w-[310px] items-center gap-2.5 px-2.5">
           <span className="size-[7px] rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
-          <span className="flex-1 font-medium font-mono text-[13px] text-e-fg-1 tabular-nums">
+          <span className="type-mono flex-1 font-medium text-e-fg-1">
             {formatElapsed(elapsed)}
           </span>
           <IslandButton glyph="minus" variant="ghost" />
@@ -90,7 +90,6 @@ const liveLines = [
   },
 ] as const;
 
-// Each step reveals one more line; "talking" is the full transcript with the live line typing.
 const liveSteps = [
   { id: "talking", ms: 3200 },
   { id: "cleared", ms: 600 },
@@ -142,7 +141,7 @@ function TranscriptLine({
         />
         <span
           className={cn(
-            "font-medium text-[13px]",
+            "type-label font-medium",
             isLive ? "text-e-fg-1" : "text-e-fg-2"
           )}
         >
@@ -151,14 +150,14 @@ function TranscriptLine({
       </span>
       <p
         className={cn(
-          "flex-1 text-[15px] leading-[1.5] sm:text-[17px]",
+          "type-copy-sm sm:type-lead flex-1 leading-[1.5]",
           isLive ? "text-e-fg-1" : "text-e-fg-2"
         )}
       >
         {said}
         <Caret className="ml-0.5 h-5 align-[-4px]" isVisible={isLive} />
       </p>
-      <span className="hidden pt-[5px] font-mono text-[12px] text-e-fg-3 sm:block">
+      <span className="type-mono hidden pt-[5px] text-e-fg-3 sm:block">
         {stamp}
       </span>
     </li>
@@ -179,10 +178,10 @@ export function LiveStage() {
       >
         <div className="flex items-center gap-2.5">
           <span className="size-2 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
-          <span className="flex-1 font-semibold text-[15px] text-e-fg-1">
+          <span className="type-copy-sm flex-1 font-semibold text-e-fg-1">
             Launch review
           </span>
-          <span className="font-medium font-mono text-[13px] text-e-fg-1 tabular-nums">
+          <span className="type-mono font-medium text-e-fg-1">
             {latest.stamp}
           </span>
         </div>

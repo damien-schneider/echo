@@ -1,18 +1,18 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import { useTypesOnWayland } from "@/components/settings/shortcut-wayland";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { KeyCap, KeyCombo } from "@/features/settings/key-cap";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { KeyCap, KeyCombo } from "@echo/ui/key-cap";
 import { SettingRow } from "@/features/settings/setting-row";
+import { useTypesOnWayland } from "@/features/shortcuts/recording/shortcut-wayland";
+import { useShortcutEditor } from "@/features/shortcuts/recording/use-shortcut-editor";
 import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
-import { useShortcutEditor } from "@/features/shortcuts/use-shortcut-editor";
 import { useHasChanged } from "@/hooks/use-has-changed";
 import { getNormalizedOsPlatform } from "@/lib/os";
-import { cn } from "@/lib/utils";
 import {
   useIsBindingUpdating,
   useSetting,
@@ -45,7 +45,6 @@ interface ShortcutActionsProps {
   subject: string;
 }
 
-/** Change (Cancel while recording) then Reset: the same buttons for every global shortcut. */
 export function ShortcutActions({
   bindingId,
   editor,
@@ -107,7 +106,6 @@ interface EchoShortcutProps {
   title: string;
 }
 
-/** One global shortcut as keycaps, with Change to record new keys. */
 export function EchoShortcut({
   bindingId,
   description,

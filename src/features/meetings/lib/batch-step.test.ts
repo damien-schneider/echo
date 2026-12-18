@@ -5,8 +5,7 @@ import type { MeetingBatchProgress } from "@/lib/types";
 const progress = (
   source: string,
   phase: MeetingBatchProgress["phase"],
-  done = 0,
-  total = 0
+  [done, total] = [0, 0]
 ): MeetingBatchProgress => ({
   chunks_done: done,
   chunks_total: total,
@@ -44,7 +43,7 @@ describe("batchStep", () => {
       total: 4,
     });
     expect(
-      batchStep({ mic: progress("mic", "transcribing", 16, 25) }, both)
+      batchStep({ mic: progress("mic", "transcribing", [16, 25]) }, both)
     ).toEqual({
       label: "Transcribing your mic…",
       percent: 64,
@@ -58,7 +57,7 @@ describe("batchStep", () => {
       batchStep(
         {
           mic: progress("mic", "done"),
-          system: progress("system", "transcribing", 1, 4),
+          system: progress("system", "transcribing", [1, 4]),
         },
         both
       )
