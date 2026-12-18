@@ -36,10 +36,10 @@ impl ManagerState {
     pub(super) fn deletion_blocker(&self, meeting_id: i64) -> Option<&'static str> {
         match self {
             Self::Recording(recording) if recording.meeting_id == meeting_id => {
-                Some("Stop the meeting before deleting it")
+                Some("Stop the meeting before deleting it.")
             }
             Self::Processing(id) if *id == meeting_id => {
-                Some("Wait for the transcription to finish before deleting this meeting")
+                Some("Wait for the transcription to finish, then delete this meeting.")
             }
             _ => None,
         }

@@ -1,16 +1,16 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import type { ReactNode } from "react";
-import { EditPromptButton } from "@/components/settings/prompts/prompt-list";
+import {
+  EditPromptButton,
+  NewPromptButton,
+  useOpenPromptEditor,
+} from "@/components/settings/prompts/prompt-list";
 import { SurfaceDots } from "@/components/settings/prompts/surface-chips";
 import { useSurfacePromptRefs } from "@/components/settings/prompts/use-prompt-actions";
 import type { DotGlyphName } from "@/components/ui/dot-glyphs";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { ChooseLanguageModelButton } from "@/features/models/language-model-link";
 import { usePolishModel } from "@/features/polish/use-polish-model";
-import {
-  NEW_PROMPT_ID,
-  usePromptEditorStore,
-} from "@/features/prompts/prompt-editor-store";
+import { PromptLibraryError } from "@/features/prompts/prompt-library-error";
 import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
 import { surfacesUsing } from "@/features/prompts/prompt-surfaces";
 import { SettingsSection } from "@/features/settings/settings-section";
@@ -47,15 +47,6 @@ const SummaryRow = ({ action, description, glyph, title }: SummaryRowProps) => (
   </li>
 );
 
-const useOpenPromptEditor = () => {
-  const open = usePromptEditorStore((s) => s.open);
-  const openPage = useNavigationStore((s) => s.openPage);
-  return (id: string) => {
-    open(id);
-    openPage("selection", "prompts");
-  };
-};
-
 /** Prompts that a key or dictation runs right now, with a way into the editor. */
 export function PromptsSummary() {
   const library = usePromptLibraryStore((s) => s.library);
@@ -63,29 +54,25 @@ export function PromptsSummary() {
   const openEditor = useOpenPromptEditor();
   const inUse =
     library.status === "ready"
-      ? library.entries
+      ? library.data
           .map((entry) => ({ entry, surfaces: surfacesUsing(entry.id, refs) }))
           .filter(({ surfaces }) => surfaces.length > 0)
       : [];
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
-        action={
-          <Button onClick={() => openEditor(NEW_PROMPT_ID)} variant="surface">
-            <DotIcon name="plus" />
-            New prompt
-          </Button>
-        }
+        action={<NewPromptButton />}
         description="The prompts your keys and dictation run."
         title="Your prompts"
       />
-      {library.status === "ready" ? null : (
+      {library.status === "loading" ? (
         <p className="type-row-desc px-6 text-e-fg-3" role="status">
-          {library.status === "loading"
-            ? "Loading prompts…"
-            : `Couldn't load prompts: ${library.message}`}
+          Loading prompts…
         </p>
-      )}
+      ) : null}
+      {library.status === "error" ? (
+        <PromptLibraryError detail={library.detail} />
+      ) : null}
       <ul aria-label="Prompts in use" className="flex flex-col p-1.5">
         {inUse.map(({ entry, surfaces }) => (
           <SummaryRow
@@ -101,25 +88,16 @@ export function PromptsSummary() {
   );
 }
 
-/** The language model Polish and Chat run on, with a way to change it. */
-export function RewritingModelSummary() {
+/** The language model Polish and Chat run on, with the way to change it. */
+export function LanguageModelSummary() {
   const { status } = usePolishModel();
-  const openPage = useNavigationStore((s) => s.openPage);
   const model = status.model;
   return (
     <div className="flex flex-col gap-3">
-      <SettingsSection title="Rewriting model" />
-      <ul aria-label="Rewriting model" className="flex flex-col p-1.5">
+      <SettingsSection title="Language model" />
+      <ul aria-label="Language model" className="flex flex-col p-1.5">
         <SummaryRow
-          action={
-            <Button
-              onClick={() => openPage("selection", "model")}
-              size="sm"
-              variant="ghost"
-            >
-              Change
-            </Button>
-          }
+          action={<ChooseLanguageModelButton />}
           description={
             <span className="type-row-desc text-e-fg-3">
               {model

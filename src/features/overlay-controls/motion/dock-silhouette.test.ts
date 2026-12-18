@@ -49,7 +49,7 @@ const RESTING = residentOutline(
   "compact"
 );
 
-const SIDE_DOCK = { anchor: "right", height: 170, width: 48 } as const;
+const SIDE_DOCK = { anchor: "right", height: 190, width: 48 } as const;
 const docked = dockSilhouettePath({ ...SIDE_DOCK, ...SIDE });
 const lifted = dockSilhouettePath({ ...SIDE_DOCK, ...SIDE, isLifted: true });
 const toolbar = dockSilhouettePath({
@@ -129,18 +129,18 @@ describe("dock silhouette", () => {
     );
   });
 
-  // M48 0c0 5.5-4.5 10-10 10h-20c-9.9 0-18 8.1-18 18v114…
-  test("a right dock flares off its edge, then rounds its far side by 18", () => {
+  // round far ends: buttons 10 in from every side, so the corner is 14 + 10
+  test("a right dock flares off its edge, then rounds its far side by 24", () => {
     expect(pairsOf(docked)).toEqual(
       expect.arrayContaining([
         "48,0",
         "38,10",
-        "18,10",
-        "0,28",
-        "0,142",
-        "18,160",
-        "38,160",
-        "48,170",
+        "24,10",
+        "0,34",
+        "0,156",
+        "24,180",
+        "38,180",
+        "48,190",
       ])
     );
   });
@@ -154,8 +154,8 @@ describe("dock silhouette", () => {
 
   test("the outline never leaves its frame", () => {
     const frames = [
-      { height: 170, path: docked, width: 48 },
-      { height: 170, path: lifted, width: 48 },
+      { height: 190, path: docked, width: 48 },
+      { height: 190, path: lifted, width: 48 },
       { height: 44, path: toolbar, width: 236 },
       { height: 8, path: sliver, width: 72 },
     ];
@@ -186,7 +186,7 @@ describe("dock silhouette", () => {
 
   test("right and bottom anchors mirror left and top", () => {
     const mirrors = [
-      { from: "left", height: 170, to: "right", width: 48, ...SIDE },
+      { from: "left", height: 190, to: "right", width: 48, ...SIDE },
       { from: "top", height: 44, to: "bottom", width: 236, ...OPENED },
     ] as const;
     for (const { from, to, ...options } of mirrors) {

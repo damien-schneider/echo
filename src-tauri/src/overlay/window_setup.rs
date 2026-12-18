@@ -112,7 +112,7 @@ fn build_overlay_notification(
         OVERLAY_NOTIFICATION_LABEL,
         tauri::WebviewUrl::App("src/overlay/notification.html".into()),
     )
-    .title("Echo Notification")
+    .title("Echo island")
     .position(frame.x, frame.y)
     .resizable(false)
     .inner_size(frame.width, frame.height)
@@ -152,7 +152,7 @@ fn build_recording_overlay(
         RECORDING_OVERLAY_LABEL,
         tauri::WebviewUrl::App("src/overlay/index.html".into()),
     )
-    .title("Recording")
+    .title("Echo island")
     .position(frame.x, frame.y)
     .resizable(false)
     .inner_size(frame.width, frame.height)

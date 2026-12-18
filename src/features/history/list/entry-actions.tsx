@@ -1,14 +1,9 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@ctrl-ui/react/ui/tooltip";
 import { useState } from "react";
 import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { ConfirmButton } from "@/features/controls/confirm-button";
+import { CopyAction } from "@/features/controls/copy-action";
+import { IconAction } from "@/features/controls/icon-action";
 import {
-  copyText,
   deleteCapture,
   deleteHistoryEntry,
   deleteInputEntry,
@@ -18,83 +13,20 @@ import {
 } from "@/features/history/feed/history-actions";
 import type { FeedEntry } from "@/features/history/feed/history-feed";
 import { useHistorySourcesStore } from "@/features/history/feed/history-sources-store";
-import { usePlaybackStore } from "@/features/history/playback/playback-store";
-import { useSecondClickConfirmation } from "@/hooks/use-second-click-confirmation";
-import { cn } from "@/lib/utils";
+import {
+  entrySourceId,
+  usePlaybackStore,
+} from "@/features/playback/playback-store";
 
-const COPIED_FEEDBACK_MS = 2000;
-
-interface ActionButtonProps {
-  busy?: boolean;
-  danger?: boolean;
-  glyph: DotGlyphName;
-  label: string;
-  onClick: () => void;
-}
-
-function ActionButton({
-  glyph,
-  label,
-  onClick,
-  busy,
-  danger,
-}: ActionButtonProps) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            aria-label={label}
-            disabled={busy}
-            iconOnly
-            onClick={onClick}
-            tone={danger ? "danger" : "neutral"}
-            variant="ghost"
-          />
-        }
-      >
-        <DotIcon className={cn(busy && "animate-pulse")} name={glyph} />
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-function CopyAction({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    if (await copyText(text)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
-    }
-  };
-  return (
-    <ActionButton
-      glyph={copied ? "check" : "copy"}
-      label={copied ? "Copied" : "Copy"}
-      onClick={copy}
-    />
-  );
-}
-
-function DeleteAction({ onDelete }: { onDelete: () => Promise<unknown> }) {
-  const confirmation = useSecondClickConfirmation();
-  return (
-    <ActionButton
-      busy={confirmation.isRunning}
-      danger={confirmation.isAwaitingConfirmation}
-      glyph={confirmation.isAwaitingConfirmation ? "check" : "trash"}
-      label={
-        confirmation.isAwaitingConfirmation ? "Click again to delete" : "Delete"
-      }
-      onClick={() =>
-        confirmation.runOnSecondClick(async () => {
-          await onDelete();
-        })
-      }
-    />
-  );
-}
+const DeleteAction = ({ onDelete }: { onDelete: () => Promise<unknown> }) => (
+  <ConfirmButton
+    iconOnly
+    label="Delete"
+    onConfirm={async () => {
+      await onDelete();
+    }}
+  />
+);
 
 function BusyAction({
   glyph,
@@ -114,13 +46,11 @@ function BusyAction({
       setBusy(false);
     }
   };
-  return (
-    <ActionButton busy={busy} glyph={glyph} label={label} onClick={start} />
-  );
+  return <IconAction busy={busy} glyph={glyph} label={label} onClick={start} />;
 }
 
 const deleteDictation = async (id: number) => {
-  if (usePlaybackStore.getState().entryId === id) {
+  if (usePlaybackStore.getState().sourceId === entrySourceId(id)) {
     usePlaybackStore.getState().stop();
   }
   await deleteHistoryEntry(id);
@@ -154,7 +84,7 @@ export function EntryActions({ item }: { item: FeedEntry }) {
   return (
     <>
       <CopyAction text={item.text} />
-      <ActionButton
+      <IconAction
         glyph={saved ? "star-filled" : "star"}
         label={saved ? "Unstar" : "Star"}
         onClick={() => toggleSaved(id)}

@@ -20,21 +20,23 @@ import {
 } from "@/lib/constants/languages";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
-/** "Language  Auto ⌄": the label, then a quiet trigger that opens a searchable list. */
+
+const AUTO_DETECT = "Auto-detect";
+
+/** "Language  Auto-detect ⌄": the label, then a quiet trigger that opens a searchable list. */
 export const LanguageSelector = () => {
   const id = useId();
-  const selectedLanguage = useSetting("selected_language") || "auto";
+  const selectedLanguage = useSettingOrDefault("selected_language");
   const isLanguageUpdating = useIsSettingUpdating("selected_language");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const [isOpen, setIsOpen] = useState(false);
+  // The list's own label ("Auto-detect"), so the trigger and the list agree
   const selectedLanguageName =
-    selectedLanguage === "auto"
-      ? "Auto"
-      : (LANGUAGES.find((lang) => lang.value === selectedLanguage)?.label ??
-        "Auto");
+    LANGUAGES.find((lang) => lang.value === selectedLanguage)?.label ??
+    AUTO_DETECT;
   const handleLanguageSelect = async (language: TranscriptionLanguage) => {
     setIsOpen(false);
     await updateSetting("selected_language", language);

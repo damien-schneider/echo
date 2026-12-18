@@ -3,14 +3,15 @@
 use super::activity;
 use super::window::RECORDING_OVERLAY_LABEL;
 use crate::managers::meeting::{MeetingManager, MeetingStatus};
-use crate::startup::show_main_window;
+use crate::startup::{show_main_window, show_settings_page};
 use log::warn;
 use std::sync::Arc;
 use tauri::menu::{ContextMenu, IsMenuItem, Menu, MenuItem, PredefinedMenuItem};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
 const OPEN_ECHO: &str = "overlay_open_echo";
 const TOGGLE_MEETING: &str = "overlay_toggle_meeting";
+const OPEN_SETTINGS: &str = "overlay_open_settings";
 const INSPECT: &str = "overlay_inspect";
 
 /// Async: on the main thread `popup` would deadlock its own modal loop.
@@ -30,6 +31,7 @@ pub(crate) fn handle_menu_event(app_handle: &AppHandle, id: &str) -> bool {
     match id {
         OPEN_ECHO => show_main_window(app_handle),
         TOGGLE_MEETING => toggle_meeting(app_handle),
+        OPEN_SETTINGS => show_settings_page(app_handle, crate::overlay::ISLAND_SETTINGS_PAGE),
         #[cfg(debug_assertions)]
         INSPECT => open_overlay_devtools(app_handle),
         _ => return false,
@@ -48,7 +50,7 @@ fn build_menu(app_handle: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         None::<&str>,
     )?;
     let separator = PredefinedMenuItem::separator(app_handle)?;
-    let settings = MenuItem::with_id(app_handle, "settings", "Settings…", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app_handle, OPEN_SETTINGS, "Settings…", true, None::<&str>)?;
     let inspect = inspect_item(app_handle)?;
     let mut items: Vec<&dyn IsMenuItem<tauri::Wry>> =
         vec![&open_echo, &meeting, &separator, &settings];
@@ -63,7 +65,7 @@ fn inspect_item(app_handle: &AppHandle) -> tauri::Result<Option<MenuItem<tauri::
     if !cfg!(debug_assertions) {
         return Ok(None);
     }
-    MenuItem::with_id(app_handle, INSPECT, "Inspect Element", true, None::<&str>).map(Some)
+    MenuItem::with_id(app_handle, INSPECT, "Inspect element", true, None::<&str>).map(Some)
 }
 
 fn meeting_action(app_handle: &AppHandle) -> (&'static str, bool) {
@@ -71,10 +73,10 @@ fn meeting_action(app_handle: &AppHandle) -> (&'static str, bool) {
         .try_state::<Arc<MeetingManager>>()
         .map(|manager| manager.get_meeting_status())
     {
-        Some(MeetingStatus::Recording) => ("Stop Meeting Recording", true),
-        Some(MeetingStatus::Processing) => ("Transcribing Meeting…", false),
-        Some(_) => ("Start Meeting Recording", true),
-        None => ("Start Meeting Recording", false),
+        Some(MeetingStatus::Recording) => ("Stop and transcribe", true),
+        Some(MeetingStatus::Processing) => ("Transcribing the meeting…", false),
+        Some(_) => ("Start meeting", true),
+        None => ("Start meeting", false),
     }
 }
 
@@ -101,14 +103,7 @@ fn toggle_meeting(app_handle: &AppHandle) {
 }
 
 fn open_meeting_page(app_handle: &AppHandle) {
-    show_main_window(app_handle);
-    if let Err(error) = app_handle.emit_to(
-        crate::startup::MAIN_WINDOW_LABEL,
-        "open-settings-section",
-        "meetings/live",
-    ) {
-        warn!("[Overlay] Failed to open the meeting page: {error}");
-    }
+    show_settings_page(app_handle, "meetings/live");
 }
 
 #[cfg(debug_assertions)]

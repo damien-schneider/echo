@@ -1,3 +1,4 @@
+import { RowButton } from "@/features/controls/row-button";
 import type { WeekDay } from "@/features/history/feed/history-time";
 import { cn } from "@/lib/utils";
 
@@ -26,16 +27,17 @@ const beadStep = (count: number, busiest: number) =>
 
 export const dayGroupId = (key: string) => `history-day-${key}`;
 
-const jumpTo = (key: string) =>
-  document
-    .getElementById(dayGroupId(key))
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-
 const entriesLabel = (count: number) =>
   count === 1 ? "1 entry" : `${count} entries`;
 
+interface WeekStripProps {
+  days: readonly WeekDay[];
+  /** Brings the day's entries into view. */
+  onJump: (dayKey: string) => void;
+}
+
 /** Last seven days on a dotted track; bead size follows how much was kept that day. */
-export function WeekStrip({ days }: { days: readonly WeekDay[] }) {
+export function WeekStrip({ days, onJump }: WeekStripProps) {
   const busiest = Math.max(...days.map((day) => day.count));
   return (
     <nav aria-label="This week" className="relative h-[104px] px-[18px]">
@@ -48,12 +50,11 @@ export function WeekStrip({ days }: { days: readonly WeekDay[] }) {
           const step = beadStep(day.count, busiest);
           return (
             <li className="w-20" key={day.key}>
-              <button
+              <RowButton
                 aria-label={`${day.longLabel}, ${entriesLabel(day.count)}`}
-                className="flex w-full cursor-pointer flex-col items-center pt-2.5 outline-none focus-visible:rounded-xl focus-visible:ring-2 focus-visible:ring-e-edge-strong disabled:cursor-default"
+                className="flex w-full flex-col items-center rounded-xl pt-2.5"
                 disabled={day.count === 0}
-                onClick={() => jumpTo(day.key)}
-                type="button"
+                onClick={() => onJump(day.key)}
               >
                 <span
                   className={cn(
@@ -86,7 +87,7 @@ export function WeekStrip({ days }: { days: readonly WeekDay[] }) {
                 >
                   {day.date}
                 </span>
-              </button>
+              </RowButton>
             </li>
           );
         })}

@@ -21,7 +21,7 @@ pub struct TranscriptionProfileSpec {
 
 const TRANSCRIPTION_PROFILES: [TranscriptionProfileSpec; 3] = [
     TranscriptionProfileSpec {
-        description: "Fastest multilingual transcription for lower-memory computers.",
+        description: "Whisper Small. Fastest, for computers with less memory.",
         id: "small",
         label: "Small",
         sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
@@ -33,7 +33,7 @@ const TRANSCRIPTION_PROFILES: [TranscriptionProfileSpec; 3] = [
         memory_mb: 469,
     },
     TranscriptionProfileSpec {
-        description: "Best balance of multilingual accuracy and realtime speed.",
+        description: "Whisper Large v3 Turbo. The best balance of accuracy and speed.",
         id: "medium",
         label: "Medium",
         sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
@@ -46,7 +46,7 @@ const TRANSCRIPTION_PROFILES: [TranscriptionProfileSpec; 3] = [
         memory_mb: 857,
     },
     TranscriptionProfileSpec {
-        description: "Highest multilingual accuracy for powerful computers.",
+        description: "Whisper Large v3. Most accurate, for powerful computers.",
         id: "large",
         label: "Large",
         sha256: "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",

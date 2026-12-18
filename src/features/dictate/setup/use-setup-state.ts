@@ -1,10 +1,9 @@
-import { useEffect } from "react";
 import {
   missingSetupSteps,
   permissionReadiness,
   type Readiness,
 } from "@/features/dictate/setup/setup-steps";
-import { useTranscriptionReadiness } from "@/features/meeting/use-transcription-readiness";
+import { useTranscriptionReadiness } from "@/features/models/use-transcription-readiness";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
 import { microphonePermission } from "@/features/permissions/microphone-permission";
@@ -35,31 +34,25 @@ export const useSetupShowsPermission = (id: PermissionId) => {
   return isOnRecord && readiness[id] === "missing";
 };
 
-/** What still stands between the user and a first dictation, with the stage dots in the rail. */
-export const useSetupState = () => {
-  const microphone = usePermission(microphonePermission);
-  const accessibility = usePermission(accessibilityPermission);
+/** Which of microphone, accessibility and model are still missing, with the model's state. */
+export const useDictateReadiness = () => {
   const model = useTranscriptionReadiness();
   const readiness = {
     ...usePermissionReadiness(),
     model: model.known && !model.ready ? "missing" : "ready",
   } satisfies Record<string, Readiness>;
+  return { model, readiness };
+};
+
+/** What still stands between the user and a first dictation. */
+export const useSetupState = () => {
+  const microphone = usePermission(microphonePermission);
+  const accessibility = usePermission(accessibilityPermission);
+  const { model, readiness } = useDictateReadiness();
   const steps = missingSetupSteps(readiness);
-  const setRailBadge = useNavigationStore((state) => state.setRailBadge);
-  const modelAlert = readiness.model === "missing" && !model.downloading;
-  const accessibilityAlert = readiness.accessibility === "missing";
-  // The microphone step sits on Record itself; the other stages get the red dot.
-  useEffect(() => {
-    setRailBadge("dictate", "transcribe", modelAlert ? { alert: true } : null);
-    setRailBadge(
-      "dictate",
-      "paste",
-      accessibilityAlert ? { alert: true } : null
-    );
-  }, [modelAlert, accessibilityAlert, setRailBadge]);
   const permissions = {
     allowMicrophone: microphone.request,
-    openAccessibility: accessibility.request,
+    allowAccessibility: accessibility.request,
   };
   return { model, permissions, steps };
 };

@@ -49,6 +49,7 @@ export const useOverlayEvents = (voice: MotionValue<number>) => {
     eventError: activity.error,
     isSurfaceReady: surfaceState.isReady,
     isVisible: activity.isVisible,
+    notice: activity.notice,
     remedy: activity.remedy,
     state: activity.state,
     streamingText: activity.streamingText,

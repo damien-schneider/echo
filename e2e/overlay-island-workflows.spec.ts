@@ -10,6 +10,8 @@ import {
 } from "@e2e/fixtures";
 import { expect } from "@playwright/test";
 
+const MIC_ENABLED_LINE = /Microphone enabled.*Press (Ctrl|⌃) Space again\./;
+
 test("a failed recording action is reported through the notification", async ({
   page,
 }) => {
@@ -29,7 +31,7 @@ test("a broken event bridge shows a persistent recovery message", async ({
   await page.goto(`${NOTIFICATION_URL}?rejectEvent=show-overlay&polish=ready`);
 
   await expect(page.getByRole("alert")).toHaveText(
-    "Echo controls lost their connection. Reopen Echo and try again."
+    "The island lost its connection. Reopen Echo and try again."
   );
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   await expect(page.getByRole("alert")).toBeHidden();
@@ -47,15 +49,21 @@ test("a dismissed background download stays out of the HUD", async ({
     total: 2_497_280_448,
   };
   await emitTauriEvent(page, "model-download-progress", progress);
-  await expect(page.getByText("Downloading Polish… 10%")).toBeVisible();
+  await expect(
+    page.getByText("Downloading the language model… 10%")
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Dismiss notification" }).click();
-  await expect(page.getByText("Downloading Polish… 10%")).toBeHidden();
+  await expect(
+    page.getByText("Downloading the language model… 10%")
+  ).toBeHidden();
   await emitTauriEvent(page, "model-download-progress", {
     ...progress,
     percentage: 11,
   });
-  await expect(page.getByText("Downloading Polish… 11%")).toBeHidden();
+  await expect(
+    page.getByText("Downloading the language model… 11%")
+  ).toBeHidden();
 });
 
 test("a transient warning dismisses locally without cancelling work", async ({
@@ -76,6 +84,31 @@ test("a transient warning dismisses locally without cancelling work", async ({
   expect(commands).not.toContain("hold_overlay_key");
 });
 
+test("a coded notice reads in the island's words and names the key the user set", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const state = window.__ECHO_TEST_STATE__;
+    const respond = state.respond;
+    state.respond = (command, args) =>
+      command === "plugin:store|get"
+        ? [
+            { bindings: { transcribe: { current_binding: "ctrl+space" } } },
+            true,
+          ]
+        : respond(command, args);
+  });
+  await page.goto(`${NOTIFICATION_URL}?polish=ready`);
+  await waitForTauriListener(page, "show-overlay");
+  await emitTauriEvent(page, "show-overlay", {
+    message: "Microphone enabled. Press the shortcut again.",
+    notice: { code: "microphone_enabled" },
+    state: "tool",
+  });
+
+  await expect(page.getByRole("status")).toContainText(MIC_ENABLED_LINE);
+});
+
 test("missing Polish opens download progress, failure, and retry states", async ({
   page,
 }) => {
@@ -84,7 +117,7 @@ test("missing Polish opens download progress, failure, and retry states", async 
   await waitForTauriListener(page, "overlay-notification-request");
   await requestNotificationSurface(page, "panel");
 
-  const panel = page.getByRole("dialog", { name: "Local Polish model" });
+  const panel = page.getByRole("dialog", { name: "Language model" });
   await expect(panel).toBeVisible();
   await expect(panel).toHaveJSProperty("tagName", "DIALOG");
   await expect(page.getByRole("heading", { name: "Polish" })).toBeVisible();
@@ -96,7 +129,7 @@ test("missing Polish opens download progress, failure, and retry states", async 
     total: 2_497_280_448,
   });
   await expect(
-    page.getByRole("progressbar", { name: "Polish model download" })
+    page.getByRole("progressbar", { name: "Language model download" })
   ).toHaveAttribute("aria-valuenow", "25");
 
   await emitTauriEvent(
@@ -105,7 +138,7 @@ test("missing Polish opens download progress, failure, and retry states", async 
     "polish-qwen3-4b-instruct-2507"
   );
   await expect(page.getByRole("alert")).toContainText(
-    "Check your connection and storage, then retry"
+    "Download failed. Check your connection, then retry."
   );
   await page.getByRole("button", { name: "Repair Polish" }).click();
   await expect
@@ -158,7 +191,7 @@ test("shortcut recording replaces a passive model panel with activity", async ({
   await requestNotificationSurface(page, "panel");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Close Polish model panel" })
+    page.getByRole("button", { name: "Close the language model panel" })
   ).not.toBeFocused();
 
   await emitTauriEvent(page, "show-overlay", "recording");
@@ -188,7 +221,9 @@ test("model panel close works without capturing idle Escape", async ({
   await requestNotificationSurface(page, "panel");
   await expect(page.getByRole("dialog")).toBeVisible();
 
-  await page.getByRole("button", { name: "Close Polish model panel" }).click();
+  await page
+    .getByRole("button", { name: "Close the language model panel" })
+    .click();
 
   await expect(page.getByRole("dialog")).toBeHidden();
   const commands = await invokedCommands(page);
@@ -203,7 +238,7 @@ test("a held transcript steps aside on its own, sooner once it is copied", async
   await requestNotificationSurface(page, "transcript");
 
   const panel = page.getByRole("dialog", {
-    name: "Dictated text Echo could not place",
+    name: "Dictated text Echo couldn’t place",
   });
   await expect(panel).toBeVisible();
   await page.waitForTimeout(2500);

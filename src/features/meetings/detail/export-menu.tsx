@@ -6,10 +6,9 @@ import {
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
 import { useState } from "react";
-import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { reportFailure } from "@/lib/async/report-failure";
 import type { ExportFormat } from "@/lib/types";
-import { errorMessage } from "@/lib/utils";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const TRANSCRIPT_FORMATS = [
@@ -52,9 +51,7 @@ export const ExportMenu = ({
     try {
       await save();
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Couldn't export the meeting — try again")
-      );
+      reportFailure("export the meeting", error);
     } finally {
       setExporting(false);
     }
@@ -70,6 +67,9 @@ export const ExportMenu = ({
   const exportAudio = (src: string) =>
     run(async () => {
       const response = await fetch(src);
+      if (!response.ok) {
+        throw new Error(`The recording answered ${response.status}`);
+      }
       saveBlob(await response.blob(), `${meetingTitle}.wav`);
     });
   return (

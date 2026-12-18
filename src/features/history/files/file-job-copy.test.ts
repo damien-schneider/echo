@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 import {
-  failureCopy,
   jobPercent,
   jobStatusLine,
 } from "@/features/history/files/file-job-copy";
@@ -11,7 +10,7 @@ const job = (
 ): FileTranscriptionItem => ({
   fileName: "standup.wav",
   id: "1",
-  message: "Transcribing 6m 0s of audio... (12s elapsed)",
+  message: "Transcribing 6 min of audio… (12 s elapsed)",
   progress: -1,
   status: "transcribing",
   timestamp: 0,
@@ -19,9 +18,9 @@ const job = (
 });
 
 describe("a file job's status line", () => {
-  it("shows the backend's progress with a real ellipsis", () => {
+  it("shows the backend's progress", () => {
     expect(jobStatusLine(job())).toEqual({
-      text: "Transcribing 6m 0s of audio… (12s elapsed)",
+      text: "Transcribing 6 min of audio… (12 s elapsed)",
       tone: "progress",
     });
   });
@@ -40,26 +39,19 @@ describe("a file job's status line", () => {
     ).toBe("problem");
   });
 
-  it("turns known failures into advice", () => {
-    expect(
-      failureCopy(
-        "Failed to extract audio: no stream. Make sure FFmpeg is installed."
-      )
-    ).toBe("Couldn’t extract the audio. Install FFmpeg, then drop it again.");
-    expect(failureCopy("No speech detected in the audio")).toBe(
-      "No speech in this file."
-    );
-    expect(failureCopy("Audio file contains no audible content")).toBe(
-      "No speech in this file."
-    );
-  });
-
-  it("keeps the backend's reason for failures it doesn't know", () => {
+  it("shows the failure the backend worded", () => {
     expect(
       jobStatusLine(
-        job({ error: "Transcription failed: timeout", status: "error" })
+        job({
+          error:
+            "Couldn’t extract the audio. Install FFmpeg, then drop it again.",
+          status: "error",
+        })
       )
-    ).toEqual({ text: "Transcription failed: timeout", tone: "problem" });
+    ).toEqual({
+      text: "Couldn’t extract the audio. Install FFmpeg, then drop it again.",
+      tone: "problem",
+    });
   });
 });
 

@@ -23,6 +23,7 @@ import {
   type ActivityContent,
   activityContentFor,
 } from "@/features/overlay-notification/message/island-activity";
+import type { NoticeKeys } from "@/features/overlay-notification/message/island-notice";
 import type { UpdateNotice } from "@/features/overlay-notification/update-notice";
 import type { ModelState } from "@/lib/model-state";
 
@@ -40,6 +41,7 @@ export interface NotificationPresentation {
 
 interface NotificationPresentationOptions {
   events: ReturnType<typeof useOverlayEvents>;
+  keys: NoticeKeys;
   meetingNotice: MeetingNotice | null;
   modelState: ModelState;
   request: NotificationRequest | null;
@@ -118,6 +120,7 @@ const isActivityShown = ({
 /// A null mode means nothing to say — the window collapses back into the notch.
 export const createNotificationPresentation = ({
   events,
+  keys,
   meetingNotice,
   modelState,
   request,
@@ -160,6 +163,8 @@ export const createNotificationPresentation = ({
         activityError,
         download: events.download,
         isVisible,
+        keys,
+        notice: events.notice,
         state: events.state,
         streamingText: events.streamingText,
         text: activityText,

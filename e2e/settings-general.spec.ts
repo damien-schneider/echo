@@ -4,7 +4,7 @@ import {
   test,
 } from "@e2e/fixtures";
 import { openSettingsPage } from "@e2e/settings-navigation";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -86,10 +86,11 @@ test("typed text shows the same Accessibility state as the banner", async ({
   await setAccessibilityPermission(page, false);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
-  await expect(
-    page.getByText("Accessibility access is not active for this build")
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Allow" })).toBeVisible();
+  await expect(page.getByText("Echo needs Accessibility access")).toBeVisible();
+  // The banner and the typed-text row offer the same action in the same words
+  await expect(page.getByRole("button", { name: "Allow access" })).toHaveCount(
+    2
+  );
 });
 
 test("history size steps through the allowed sizes", async ({ page }) => {
@@ -101,6 +102,45 @@ test("history size steps through the allowed sizes", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: "250" })).toHaveCount(
     1
   );
+});
+
+const entriesBeyondLimit = (page: Page, count: number) =>
+  page.evaluate((beyond) => {
+    window.__ECHO_TEST_STATE__.invokeDefaults.count_history_entries_beyond_limit =
+      beyond;
+  }, count);
+
+test("a smaller history size asks before deleting entries", async ({
+  page,
+}) => {
+  await openSettingsPage(page, "General", "Privacy");
+  await entriesBeyondLimit(page, 30);
+  await page.getByRole("button", { name: "Keep fewer entries" }).click();
+
+  const confirm = page.getByRole("button", {
+    name: "Click again to delete the 30 oldest entries.",
+  });
+  await expect(confirm).toBeVisible();
+  expect(await invokedCommandPayloads(page, "update_history_limit")).toEqual(
+    []
+  );
+
+  await confirm.click();
+  await expect
+    .poll(() => invokedCommandPayloads(page, "update_history_limit"))
+    .toEqual(['{"limit":50}']);
+  await expect(page.getByText("Deleted the 30 oldest entries.")).toBeVisible();
+});
+
+test("a smaller history size that deletes nothing applies at once", async ({
+  page,
+}) => {
+  await openSettingsPage(page, "General", "Privacy");
+  await entriesBeyondLimit(page, 0);
+  await page.getByRole("button", { name: "Keep fewer entries" }).click();
+  await expect
+    .poll(() => invokedCommandPayloads(page, "update_history_limit"))
+    .toEqual(['{"limit":50}']);
 });
 
 test("the recordings folder shows its path and opens", async ({ page }) => {

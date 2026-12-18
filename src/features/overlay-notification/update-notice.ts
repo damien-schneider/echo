@@ -8,6 +8,8 @@ import {
   progressContent,
 } from "@/features/overlay-notification/message/island-activity";
 import {
+  UPDATE_DOWNLOADING,
+  UPDATE_FAILED,
   type UpdateSnapshot,
   updateActionLabel,
   updateStatusText,
@@ -56,7 +58,7 @@ const visualStateFor = (
 
 const contentFor = (snapshot: UpdateSnapshot): ActivityContent => {
   if (snapshot.phase === "downloading") {
-    return progressContent("Downloading update…", snapshot.progress);
+    return progressContent(UPDATE_DOWNLOADING, snapshot.progress);
   }
   if (snapshot.phase === "installing") {
     return lineContent("pending", updateStatusText(snapshot));
@@ -67,7 +69,7 @@ const contentFor = (snapshot: UpdateSnapshot): ActivityContent => {
       message: {
         glyph: "warning",
         hint: snapshot.error,
-        title: "The update failed.",
+        title: UPDATE_FAILED,
       },
       progress: null,
     };

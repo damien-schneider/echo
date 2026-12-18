@@ -4,16 +4,15 @@ import {
   OVERLAY_MENU_COMMAND,
   OVERLAY_WARNING_COMMAND,
 } from "@/features/overlay-controls/runtime/overlay-windows";
-import { errorMessage } from "@/lib/utils";
 
 /// The webview's own right-click menu offers a page reload — the HUD offers the app instead.
 export const useOverlayMenu = () => {
   useEffect(() => {
     const openMenu = (event: MouseEvent) => {
       event.preventDefault();
-      invoke(OVERLAY_MENU_COMMAND).catch((error: unknown) => {
+      invoke(OVERLAY_MENU_COMMAND).catch(() => {
         invoke(OVERLAY_WARNING_COMMAND, {
-          message: errorMessage(error, "The overlay menu could not open"),
+          message: "Couldn’t open the island menu. Try again.",
         }).catch(() => undefined);
       });
     };

@@ -51,7 +51,7 @@ interface FileTranscriptionStore extends FileJobsState {
 }
 
 type JobUpdate = Partial<FileTranscriptionItem> &
-  Pick<FileTranscriptionItem, "message" | "status">;
+  Pick<FileTranscriptionItem, "status">;
 
 export const isFinishedJob = (item: FileTranscriptionItem) =>
   item.status === "complete" || item.status === "error";
@@ -77,6 +77,7 @@ function applyToJob(
     const item = {
       fileName: fileName || "Unknown file",
       id,
+      message: "",
       progress: 0,
       timestamp: Date.now(),
       ...update,
@@ -97,7 +98,6 @@ export const useFileTranscriptionStore = create<FileTranscriptionStore>(
       set((state) =>
         applyToJob(state, event, {
           error: event.warning ?? undefined,
-          message: "Transcription complete!",
           progress: 1.0,
           status: "complete",
           text: event.text,

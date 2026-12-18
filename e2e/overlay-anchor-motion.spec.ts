@@ -37,7 +37,7 @@ const residentGutterDrift = async (page: Page, isSide: boolean) => {
     page.locator(".echo-island-resident-panel")
   );
   const grip = await requiredBox(
-    page.getByRole("button", { name: "Move Echo control" })
+    page.getByRole("button", { name: "Move the island" })
   );
   const toolbar = await requiredBox(
     page.getByRole("toolbar", { name: "Echo actions" })
@@ -279,7 +279,7 @@ test("keeps every dock edge fixed: each dock hangs from its own edge", async ({
     }
     await expect(toolbar).toBeVisible();
     await expect.poll(() => morphFillsResident(page)).toBe(true);
-    const grip = page.getByRole("button", { name: "Move Echo control" });
+    const grip = page.getByRole("button", { name: "Move the island" });
     await expect(grip).toHaveCount(1);
     await expect(grip).toHaveAttribute("data-live", "true");
     expect(await residentGutterDrift(page, isSide)).toBeLessThanOrEqual(1);

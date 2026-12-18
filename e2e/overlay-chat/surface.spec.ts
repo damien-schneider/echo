@@ -92,14 +92,11 @@ test("chat repair reports its reason and visibly starts recovery", async ({
   const repair = page.getByRole("button", { name: "Repair Qwen3 4B" });
   await expect(repair).toBeVisible();
   await emitTauriEvent(page, "polish-status-changed", {
-    message:
-      "The local Polish service could not start. Restart Echo, then choose Repair.",
+    message: "Polish couldn’t start. Restart Echo, then choose Repair.",
     state: "repair",
   });
 
-  await expect(page.getByRole("alert")).toContainText(
-    "The local Polish service could not start"
-  );
+  await expect(page.getByRole("alert")).toContainText("Polish couldn’t start");
   await repair.click();
   await expect(page.getByText("Checking Qwen3 4B…")).toBeVisible();
   await expect
@@ -159,8 +156,8 @@ test("chat exposes missing Accessibility access beside the preview", async ({
   const reference = page.getByRole("group", {
     name: "Selected text context",
   });
-  await expect(reference).toContainText("Accessibility access needed");
-  await page.getByRole("button", { name: "Allow" }).click();
+  await expect(reference).toContainText("Echo needs Accessibility access");
+  await page.getByRole("button", { name: "Allow access" }).click();
   await expect
     .poll(() => invokedCommands(page))
     .toContain("plugin:macos-permissions|request_accessibility_permission");
@@ -175,7 +172,7 @@ test("chat exposes missing Accessibility access beside the preview", async ({
     state: "ready",
   });
   await expect(reference).toContainText("Granted selection");
-  await expect(reference).not.toContainText("Accessibility access needed");
+  await expect(reference).not.toContainText("Echo needs Accessibility access");
 });
 
 const requiredBox = async (locator: Locator, label: string) => {

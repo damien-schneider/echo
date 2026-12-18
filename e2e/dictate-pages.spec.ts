@@ -8,6 +8,8 @@ const COPY_ONLY = /^Copy only/;
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const state = window.__ECHO_TEST_STATE__;
+    // The last dictation strip reads History; the real backend answers a list.
+    state.invokeDefaults.get_history_entries = [];
     state.invokeDefaults.list_prompts = [
       { id: "correct", instruction: "", locked: true, name: "Correct" },
       { id: "natural", instruction: "", locked: true, name: "Natural" },
@@ -64,7 +66,7 @@ test("record shows the shortcut, the microphone and an empty last dictation", as
       .getByRole("combobox", { name: "Main", exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Change", exact: true })
+    page.getByRole("button", { name: "Change Dictate shortcut", exact: true })
   ).toBeVisible();
   await expect(page.getByText("⌥ Space, pressed once")).toBeVisible();
 });
@@ -98,6 +100,22 @@ test("fix words adds a custom word", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Remove Kubernetes", exact: true })
   ).toBeVisible();
+});
+
+test("fix words says why a word can't be added", async ({ page }) => {
+  await page.goto("/?accessibility=granted");
+  await openSettingsPage(page, "Dictate", "Fix words");
+  const field = page.getByRole("textbox", { name: "Add a word" });
+  await field.fill("two words");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "One word at a time" })
+  ).toHaveText("One word at a time, without spaces.");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    page.getByRole("button", { name: "Add word", exact: true })
+  ).toBeDisabled();
+  await field.fill("Kubernetes");
+  await expect(field).not.toHaveAttribute("aria-invalid", "true");
 });
 
 test("paste switches to copy only and drops the clipboard choice", async ({

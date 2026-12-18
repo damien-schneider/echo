@@ -1,9 +1,9 @@
 import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
+import type { SelectionKeyId } from "@/features/selection/keys/selection-keys";
 import {
-  SAVE_KEY_LABELS,
-  type SelectionKeyId,
-} from "@/features/selection/keys/selection-keys";
-import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
+  SAVE_SELECTION_BINDING,
+  shortcutKeyLabels,
+} from "@/features/shortcuts/shortcut-keys";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import type { ShortcutBinding } from "@/lib/types";
 import { useSetting } from "@/stores/settings-store";
@@ -14,7 +14,7 @@ export interface SelectionKeyFacts {
   promptName?: string;
 }
 
-/** Live bindings and prompt names behind ⌥1, ⌥2 and Shift twice. */
+/** Live bindings and prompt names behind the Polish, Chat and Save keys. */
 export const useSelectionKeyFacts = (): Record<
   SelectionKeyId,
   SelectionKeyFacts
@@ -26,7 +26,7 @@ export const useSelectionKeyFacts = (): Record<
   const platform = getNormalizedOsPlatform();
   const promptName = (id: string | null | undefined) =>
     library.status === "ready"
-      ? library.entries.find((entry) => entry.id === id)?.name
+      ? library.data.find((entry) => entry.id === id)?.name
       : undefined;
   const bound = (id: "chat" | "polish"): SelectionKeyFacts => {
     const binding = bindings?.[id];
@@ -38,6 +38,6 @@ export const useSelectionKeyFacts = (): Record<
   return {
     chat: { ...bound("chat"), promptName: promptName(chatPrompt) },
     polish: { ...bound("polish"), promptName: promptName(polishPrompt) },
-    save: { keys: SAVE_KEY_LABELS },
+    save: { keys: shortcutKeyLabels(SAVE_SELECTION_BINDING, platform) },
   };
 };

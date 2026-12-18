@@ -69,9 +69,14 @@ pub fn show_main_window(app: &AppHandle) {
 }
 
 pub fn show_settings(app: &AppHandle) {
+    show_settings_page(app, "general");
+}
+
+/// `page` reads "<tab>" or "<tab>/<sub-page>", e.g. "general/island".
+pub(crate) fn show_settings_page(app: &AppHandle, page: &str) {
     show_main_window(app);
-    if let Err(error) = app.emit_to(MAIN_WINDOW_LABEL, "open-settings-section", "general") {
-        warn!("Failed to open the settings page: {error}");
+    if let Err(error) = app.emit_to(MAIN_WINDOW_LABEL, "open-settings-section", page) {
+        warn!("Failed to open the settings page {page}: {error}");
     }
 }
 

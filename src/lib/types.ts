@@ -11,7 +11,7 @@ const ShortcutBindingSchema = z.object({
 
 const ShortcutBindingsMapSchema = z.record(z.string(), ShortcutBindingSchema);
 
-const AudioDeviceSchema = z.object({
+export const AudioDeviceSchema = z.object({
   index: z.string(),
   is_default: z.boolean(),
   name: z.string(),
@@ -207,13 +207,13 @@ export type MeetingSegment = z.infer<typeof MeetingSegmentSchema>;
 const StreamingSourceSchema = z.enum(["mic", "system"]);
 export type StreamingSource = z.infer<typeof StreamingSourceSchema>;
 
-const MeetingAudioWarningSchema = z.object({
+export const MeetingAudioWarningSchema = z.object({
   reason: z.enum(["device", "write"]),
   source: StreamingSourceSchema,
 });
 export type MeetingAudioWarning = z.infer<typeof MeetingAudioWarningSchema>;
 
-const StreamingInterimSchema = z.object({
+export const StreamingInterimSchema = z.object({
   committed_text: z.string(),
   meeting_id: z.number(),
   segment_start_ms: z.number(),
@@ -222,7 +222,7 @@ const StreamingInterimSchema = z.object({
 });
 export type StreamingInterim = z.infer<typeof StreamingInterimSchema>;
 
-const StreamingFinalSchema = z.object({
+export const StreamingFinalSchema = z.object({
   end_ms: z.number(),
   meeting_id: z.number(),
   source: StreamingSourceSchema,
@@ -233,7 +233,7 @@ export type StreamingFinal = z.infer<typeof StreamingFinalSchema>;
 
 const BatchPhaseSchema = z.enum(["transcribing", "diarizing", "done"]);
 
-const MeetingBatchProgressSchema = z.object({
+export const MeetingBatchProgressSchema = z.object({
   chunks_done: z.number(),
   chunks_total: z.number(),
   meeting_id: z.number(),
@@ -241,6 +241,8 @@ const MeetingBatchProgressSchema = z.object({
   source: z.string(),
 });
 export type MeetingBatchProgress = z.infer<typeof MeetingBatchProgressSchema>;
+
+export const MeetingIdSchema = z.number().int();
 
 export const MeetingSchema = z.object({
   duration_ms: z.number().nullable().optional(),

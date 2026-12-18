@@ -14,16 +14,25 @@ pub struct InputEntry {
     pub duration_ms: i64,
 }
 
+/// Command errors read as one sentence; the database's own words stay in the log.
+fn database_failure(action: &str) -> impl Fn(rusqlite::Error) -> String + '_ {
+    move |error| {
+        log::error!("Typed text: failed to {action}: {error}");
+        format!("Echo’s database couldn’t {action}.")
+    }
+}
+
+fn open_database(app: &AppHandle) -> Result<Connection, String> {
+    let app_data_dir = app.path().app_data_dir().map_err(|error| {
+        log::error!("Typed text: no app data directory: {error}");
+        "Couldn’t find Echo’s data folder.".to_string()
+    })?;
+    Connection::open(app_data_dir.join("echo.db")).map_err(database_failure("open"))
+}
+
 #[tauri::command]
 pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<InputEntry>, String> {
-    let app_data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let db_path = app_data_dir.join("echo.db");
-
-    let conn = Connection::open(&db_path).map_err(|e| format!("Failed to open database: {}", e))?;
+    let conn = open_database(&app)?;
 
     let limit_clause = limit.map(|l| format!(" LIMIT {}", l)).unwrap_or_default();
     let query = format!(
@@ -34,7 +43,7 @@ pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<Inp
 
     let mut stmt = conn
         .prepare(&query)
-        .map_err(|e| format!("Failed to prepare query: {}", e))?;
+        .map_err(database_failure("read the typed text"))?;
 
     let entries = stmt
         .query_map([], |row| {
@@ -49,7 +58,7 @@ pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<Inp
                 duration_ms: row.get(7)?,
             })
         })
-        .map_err(|e| format!("Failed to query entries: {}", e))?
+        .map_err(database_failure("read the typed text"))?
         .filter_map(|r| r.ok())
         .collect();
 
@@ -58,17 +67,9 @@ pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<Inp
 
 #[tauri::command]
 pub fn delete_input_entry(app: AppHandle, id: i64) -> Result<(), String> {
-    let app_data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let db_path = app_data_dir.join("echo.db");
-
-    let conn = Connection::open(&db_path).map_err(|e| format!("Failed to open database: {}", e))?;
-
-    conn.execute("DELETE FROM input_entries WHERE id = ?1", [id])
-        .map_err(|e| format!("Failed to delete entry: {}", e))?;
+    open_database(&app)?
+        .execute("DELETE FROM input_entries WHERE id = ?1", [id])
+        .map_err(database_failure("delete the entry"))?;
 
     log::info!("Deleted input entry with id: {}", id);
     Ok(())
@@ -76,18 +77,9 @@ pub fn delete_input_entry(app: AppHandle, id: i64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn clear_all_input_entries(app: AppHandle) -> Result<(), String> {
-    let app_data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let db_path = app_data_dir.join("echo.db");
-
-    let conn = Connection::open(&db_path).map_err(|e| format!("Failed to open database: {}", e))?;
-
-    let deleted = conn
+    let deleted = open_database(&app)?
         .execute("DELETE FROM input_entries", [])
-        .map_err(|e| format!("Failed to clear entries: {}", e))?;
+        .map_err(database_failure("clear the typed text"))?;
 
     log::info!("Cleared {} input entries", deleted);
     Ok(())

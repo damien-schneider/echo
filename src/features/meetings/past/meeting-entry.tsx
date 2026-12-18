@@ -1,7 +1,9 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { toast } from "sonner";
-import { ConfirmButton } from "@/components/ui/confirm-button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { ConfirmButton } from "@/features/controls/confirm-button";
+import { IconAction } from "@/features/controls/icon-action";
+import type { PresencePhase } from "@/features/controls/presence";
+import { RowButton } from "@/features/controls/row-button";
+import { ListRow } from "@/features/entry-list/list-row";
+import { MetaLine } from "@/features/entry-list/meta-line";
 import {
   formatLength,
   meetingDate,
@@ -12,12 +14,16 @@ import {
   StatusNote,
   TranscribeButton,
 } from "@/features/meetings/past/entry-status";
-import { MetaLine } from "@/features/meetings/shared/meta-line";
 import { openMeeting } from "@/features/meetings/shared/open-meeting";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { PlayCapsule } from "@/features/playback/play-capsule";
+import {
+  meetingSourceId,
+  useSourcePlayback,
+} from "@/features/playback/playback-store";
+import { reportFailure } from "@/lib/async/report-failure";
 import type { Meeting } from "@/lib/types";
-import { errorMessage } from "@/lib/utils";
-import { clockTime, formatClock } from "@/lib/utils/time-format";
+import { clockTime, dayLabel } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 export interface TranscribeControl {
@@ -26,55 +32,48 @@ export interface TranscribeControl {
   transcribe: (meetingId: number) => void;
 }
 
-const PlayCapsule = ({ meeting }: { meeting: Meeting }) => {
+const RecordingMark = () => (
+  <span className="flex h-7 items-center gap-1.5 px-2.5 font-mono text-[11px] text-e-rec-text">
+    <span className="size-1.5 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
+    REC
+  </span>
+);
+
+const MeetingLead = ({ meeting }: { meeting: Meeting }) => {
+  const playback = useSourcePlayback(meetingSourceId(meeting.id));
   if (meeting.status === "recording") {
-    return (
-      <span className="flex h-7 items-center gap-1.5 px-2.5 font-mono text-[11px] text-e-rec-text">
-        <span className="size-1.5 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
-        REC
-      </span>
-    );
+    return <RecordingMark />;
   }
   return (
-    <Button
-      aria-label={`Play ${meeting.title}`}
+    <PlayCapsule
+      label={`Play ${meeting.title}`}
       onClick={() => openMeeting(meeting.id, { play: true })}
-      size="sm"
-      variant="surface"
-    >
-      <DotIcon name="play" />
-      <span className="font-mono text-[11px] tabular-nums">
-        {formatClock((meeting.duration_ms ?? 0) / 1000)}
-      </span>
-    </Button>
+      playing={playback.playing}
+      seconds={(meeting.duration_ms ?? 0) / 1000}
+    />
   );
 };
 
 const EntryActions = ({ meeting }: { meeting: Meeting }) => {
   const deleteMeeting = useMeetingStore((s) => s.deleteMeeting);
   return (
-    <div className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+    <>
       <ConfirmButton
         iconOnly
-        label={`Delete ${meeting.title}`}
+        label="Delete"
         onConfirm={() =>
-          deleteMeeting(meeting.id).catch((error: unknown) => {
-            toast.error(
-              errorMessage(error, "Couldn't delete the meeting — try again")
-            );
-          })
+          deleteMeeting(meeting.id).catch((error: unknown) =>
+            reportFailure("delete the meeting", error)
+          )
         }
+        subject={meeting.title}
       />
-      <Button
-        aria-label={`Open ${meeting.title}`}
-        iconOnly
+      <IconAction
+        glyph="chevron-right"
+        label={`Open ${meeting.title}`}
         onClick={() => openMeeting(meeting.id)}
-        size="md"
-        variant="ghost"
-      >
-        <DotIcon name="chevron-right" />
-      </Button>
-    </div>
+      />
+    </>
   );
 };
 
@@ -87,50 +86,58 @@ const openEntry = (meeting: Meeting) => {
 };
 
 interface MeetingEntryProps {
+  /** Names the day too, for lists not grouped by day. */
+  dated?: boolean;
   meeting: Meeting;
+  phase?: PresencePhase;
   transcription: TranscribeControl;
 }
 
-export const MeetingEntry = ({ meeting, transcription }: MeetingEntryProps) => {
+/** One meeting in a list: play pill, title, when and how long, row actions. */
+export const MeetingEntry = ({
+  dated = false,
+  meeting,
+  phase,
+  transcription,
+}: MeetingEntryProps) => {
   const { status } = meeting;
+  const date = meetingDate(meeting);
+  const busy = status === "recording" || status === "processing";
   return (
-    <article
-      aria-label={meeting.title}
-      className="group flex items-start gap-3.5 px-6 py-3.5"
-    >
-      <div className="w-18 shrink-0">
-        <PlayCapsule meeting={meeting} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-[7px]">
-        <button
-          className="flex flex-col gap-[7px] text-left outline-none focus-visible:underline"
-          onClick={() => openEntry(meeting)}
-          type="button"
-        >
-          <span className="font-medium text-[14.5px] text-e-fg-1">
-            {meeting.title}
-          </span>
-          <MetaLine
-            lead={clockTime(meetingDate(meeting))}
-            parts={[formatLength(meeting.duration_ms)]}
+    <ListRow
+      actions={busy ? null : <EntryActions meeting={meeting} />}
+      label={meeting.title}
+      lead={<MeetingLead meeting={meeting} />}
+      phase={phase}
+      trailing={
+        needsTranscript(status) ? (
+          <TranscribeButton
+            busy={transcription.pendingId === meeting.id}
+            disabled={transcription.blocked}
+            onTranscribe={() => transcription.transcribe(meeting.id)}
+            status={status}
+            subject={meeting.title}
           />
-        </button>
-        {status === "processing" ? (
-          <BatchProgressLine meeting={meeting} />
-        ) : null}
-        {needsTranscript(status) ? <StatusNote status={status} /> : null}
-      </div>
-      {status === "recording" || status === "processing" ? null : (
-        <EntryActions meeting={meeting} />
-      )}
-      {needsTranscript(status) ? (
-        <TranscribeButton
-          busy={transcription.pendingId === meeting.id}
-          disabled={transcription.blocked}
-          onTranscribe={() => transcription.transcribe(meeting.id)}
-          status={status}
+        ) : null
+      }
+    >
+      <RowButton
+        className="flex flex-col gap-[7px] rounded-lg"
+        onClick={() => openEntry(meeting)}
+      >
+        <span className="font-medium text-[14.5px] text-e-fg-1">
+          {meeting.title}
+        </span>
+        <MetaLine
+          lead={dated ? dayLabel(date, new Date()) : clockTime(date)}
+          parts={[
+            dated ? clockTime(date) : null,
+            formatLength(meeting.duration_ms),
+          ]}
         />
-      ) : null}
-    </article>
+      </RowButton>
+      {status === "processing" ? <BatchProgressLine meeting={meeting} /> : null}
+      {needsTranscript(status) ? <StatusNote status={status} /> : null}
+    </ListRow>
   );
 };

@@ -10,10 +10,12 @@ const SIZE_CLASSES = {
 
 const COMBO_GAPS = { sm: "gap-[3px]", md: "gap-1", lg: "gap-1.5" } as const;
 
+// Every state keeps a border and a gradient, transparent on ghost, so state changes can ease.
 const STATE_CLASSES = {
-  idle: "border border-e-edge bg-linear-to-b from-e-surface-top to-e-surface-hi font-medium text-e-fg-1 shadow-(--e-key-shadow)",
-  lit: "border border-e-edge bg-linear-to-b from-e-lit to-e-lit-low font-semibold text-e-on-lit shadow-[inset_0_-1px_0_var(--e-inset-1),0_0_10px_var(--e-glow-2),0_0_32px_var(--e-glow-1)]",
-  ghost: "border border-e-edge font-medium text-e-fg-1",
+  idle: "border-e-edge from-e-surface-top to-e-surface-hi font-medium text-e-fg-1 shadow-(--e-key-shadow)",
+  lit: "border-e-edge from-e-lit to-e-lit-low font-semibold text-e-on-lit shadow-[inset_0_-1px_0_var(--e-inset-1),0_0_10px_var(--e-glow-2),0_0_32px_var(--e-glow-1)]",
+  ghost:
+    "border-transparent from-transparent to-transparent font-medium text-e-fg-1",
 } as const;
 
 export type KeyCapSize = keyof typeof SIZE_CLASSES;
@@ -26,7 +28,7 @@ interface KeyCapProps {
   state?: KeyCapState;
 }
 
-/** One keycap (L Key): idle, lit while held, or ghost as a hint. */
+/** One keycap (L Key): idle, lit while held, or ghost (the glyph alone) as a hint. */
 export function KeyCap({
   children,
   size = "md",
@@ -36,7 +38,7 @@ export function KeyCap({
   return (
     <kbd
       className={cn(
-        "inline-flex items-center justify-center font-sans",
+        "inline-flex items-center justify-center border bg-linear-to-b font-sans transition-[--tw-gradient-from,--tw-gradient-to,border-color,color,box-shadow] duration-(--e-dur-2) ease-(--e-ease-out)",
         SIZE_CLASSES[size],
         STATE_CLASSES[state],
         className

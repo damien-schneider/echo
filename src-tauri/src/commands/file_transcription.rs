@@ -1,7 +1,9 @@
-use crate::audio_toolkit::{audio::decode_audio_file, constants::SAMPLE_RATE};
+use crate::audio_toolkit::audio::{decode_audio_file, AudioFormat, SUPPORTED_FORMATS};
+use crate::audio_toolkit::constants::SAMPLE_RATE;
 use crate::managers::history::HistoryManager;
 use crate::managers::transcription::{
-    transcription_timeout, try_acquire_once_flag, OnceFlagGuard, TranscriptionManager,
+    transcription_timeout, try_acquire_once_flag, OnceFlagGuard, TranscribeError,
+    TranscriptionManager,
 };
 use log::{error, info};
 use serde_json::{json, Value};
@@ -17,6 +19,8 @@ const MODEL_LOAD_HEADSTART: Duration = Duration::from_millis(500);
 const ELAPSED_UPDATE_INTERVAL: Duration = Duration::from_secs(5);
 const JOB_ALREADY_RUNNING: &str =
     "Another file is still being transcribed. Wait for it to finish, then try again.";
+const FILE_MISSING: &str = "The file was moved or deleted before Echo could read it.";
+const NO_SPEECH: &str = "No speech in this file.";
 
 static NEXT_JOB_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -91,28 +95,50 @@ fn show_dialog(app: &AppHandle, title: &str, message: &str) {
     }
 }
 
+fn display_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or(path.as_os_str())
+        .to_string_lossy()
+        .into_owned()
+}
+
 fn skipped_files_notice(paths: &[PathBuf]) -> Option<String> {
     let [first, _, ..] = paths else {
         return None;
     };
-    let name = first.file_name().unwrap_or(first.as_os_str());
     Some(format!(
-        "Only {} will be transcribed. Drop the other files one at a time once it finishes.",
-        name.to_string_lossy()
+        "Only “{}” will be transcribed. Drop the others once it finishes.",
+        display_name(first)
     ))
 }
 
 pub(crate) fn first_dropped_file(app: &AppHandle, paths: &[PathBuf]) -> Option<PathBuf> {
     let first = paths.first()?;
     if let Some(notice) = skipped_files_notice(paths) {
-        show_dialog(app, "One File at a Time", &notice);
+        show_dialog(app, "One file at a time", &notice);
     }
     Some(first.clone())
 }
 
+/// A dropped file opens no window, so one Echo can't use is answered with a dialog.
+pub(crate) fn refuse_unusable_file(app: &AppHandle, path: &Path) -> Result<(), String> {
+    let (title, message) = if !path.exists() {
+        ("File not found", FILE_MISSING)
+    } else if matches!(AudioFormat::from_path(path), AudioFormat::Unsupported) {
+        ("Echo can’t open this file type", SUPPORTED_FORMATS)
+    } else {
+        return Ok(());
+    };
+    let payload = json!({ "title": title, "message": message, "details": display_name(path) });
+    if let Err(e) = app.emit("show-error-dialog", payload) {
+        error!("Failed to emit show-error-dialog event: {e}");
+    }
+    Err(message.to_string())
+}
+
 pub(crate) async fn transcribe_audio_file(app: AppHandle, path: PathBuf) -> Result<(), String> {
     let Some(claim) = claim_job(&crate::FILE_TRANSCRIPTION_ACTIVE) else {
-        show_dialog(&app, "Transcription in Progress", JOB_ALREADY_RUNNING);
+        show_dialog(&app, "A file is already transcribing", JOB_ALREADY_RUNNING);
         return Err(JOB_ALREADY_RUNNING.to_string());
     };
     let job = Job {
@@ -135,7 +161,7 @@ async fn run_job(job: &Job, path: &Path) -> Result<(), String> {
     let audio_samples = decode(job, path)?;
     let text = transcribe(job, &audio_samples)?;
 
-    job.progress("saving", 0.9, "Saving to history...");
+    job.progress("saving", 0.9, "Saving to History…");
 
     let file_stem = path
         .file_stem()
@@ -149,10 +175,10 @@ async fn run_job(job: &Job, path: &Path) -> Result<(), String> {
         .await
         .and_then(|entry_id| history_manager.rename_entry(entry_id, &title))
         .err()
-        .map(|e| format!("Transcribed, but the transcript was not saved to history: {e:#}"));
-    if let Some(warning) = &warning {
-        error!("{warning}");
-    }
+        .map(|e| {
+            error!("Transcribed, but the transcript was not saved to history: {e:#}");
+            "Transcribed, but Echo couldn’t save it to History.".to_string()
+        });
 
     job.completed(&text, warning.as_deref());
 
@@ -164,62 +190,60 @@ async fn run_job(job: &Job, path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn is_video_file(path: &Path) -> bool {
-    let extension = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_lowercase())
-        .unwrap_or_default();
-
-    matches!(
-        extension.as_str(),
-        "mp4" | "mov" | "avi" | "mkv" | "webm" | "flv"
-    )
-}
-
 /// 16 kHz mono f32
 fn decode(job: &Job, path: &Path) -> Result<Vec<f32>, String> {
     if !path.exists() {
-        return Err(format!("File not found: {}", path.display()));
+        return Err(FILE_MISSING.to_string());
     }
 
-    let is_video = is_video_file(path);
+    let is_video = matches!(AudioFormat::from_path(path), AudioFormat::Video);
     let message = if is_video {
-        "Extracting audio from video..."
+        "Extracting the audio…"
     } else {
-        "Loading audio file..."
+        "Reading the file…"
     };
     job.progress("decoding", 0.0, message);
 
     let audio_samples = decode_audio_file(path).map_err(|e| {
+        error!("Decoding {} failed: {e:#}", path.display());
         if is_video {
-            format!(
-                "Failed to extract audio: {}. Make sure FFmpeg is installed.",
-                e
-            )
+            "Couldn’t extract the audio. Install FFmpeg, then drop it again."
         } else {
-            format!("Failed to decode audio: {}", e)
+            "Couldn’t read this audio. Try a WAV, MP3 or M4A copy."
         }
+        .to_string()
     })?;
 
     if audio_samples.is_empty() {
-        return Err("Audio file contains no audible content".to_string());
+        return Err(NO_SPEECH.to_string());
     }
     Ok(audio_samples)
 }
 
+/// Same words as the app's meeting lengths: "45 s", "38 min", "1 h 12 min".
 fn format_duration(total_secs: u64) -> String {
-    if total_secs >= 60 {
-        format!("{}m {}s", total_secs / 60, total_secs % 60)
-    } else {
-        format!("{}s", total_secs)
+    let (hours, minutes) = (total_secs / 3600, total_secs % 3600 / 60);
+    match (hours, minutes) {
+        (0, 0) => format!("{total_secs} s"),
+        (0, _) => format!("{minutes} min"),
+        (_, 0) => format!("{hours} h"),
+        _ => format!("{hours} h {minutes} min"),
+    }
+}
+
+fn file_failure(error: &TranscribeError) -> String {
+    error!("File transcription failed: {error}");
+    match error {
+        TranscribeError::ModelUnavailable(message) => message.clone(),
+        TranscribeError::TimedOut => "Transcription took too long. Try a shorter file.".to_string(),
+        TranscribeError::Failed(_) => "Couldn’t transcribe this file. Try again.".to_string(),
     }
 }
 
 fn transcribe(job: &Job, audio_samples: &[f32]) -> Result<String, String> {
     let transcription_manager = job.app.state::<Arc<TranscriptionManager>>();
     let headline = format!(
-        "Transcribing {} of audio...",
+        "Transcribing {} of audio…",
         format_duration((audio_samples.len() / SAMPLE_RATE) as u64)
     );
     job.progress("transcribing", INDETERMINATE_PROGRESS, &headline);
@@ -239,9 +263,9 @@ fn transcribe(job: &Job, audio_samples: &[f32]) -> Result<String, String> {
     finished.store(true, Ordering::SeqCst);
     let _ = ticker.join();
 
-    let text = result.map_err(|e| format!("Transcription failed: {}", e))?;
+    let text = result.map_err(|e| file_failure(&e))?;
     if text.trim().is_empty() {
-        return Err("No speech detected in the audio".to_string());
+        return Err(NO_SPEECH.to_string());
     }
     Ok(text)
 }
@@ -265,7 +289,7 @@ fn spawn_elapsed_ticker(job: Job, headline: String, finished: Arc<AtomicBool>) -
 
 #[cfg(test)]
 mod tests {
-    use super::{claim_job, skipped_files_notice};
+    use super::{claim_job, format_duration, skipped_files_notice};
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -315,6 +339,14 @@ mod tests {
         assert!(first.is_some());
         assert!(second.is_some());
         assert_ne!(first, second);
+    }
+
+    #[test]
+    fn lengths_read_like_the_app_meeting_lengths() {
+        assert_eq!(format_duration(45), "45 s");
+        assert_eq!(format_duration(38 * 60 + 12), "38 min");
+        assert_eq!(format_duration(3600), "1 h");
+        assert_eq!(format_duration(3600 + 12 * 60), "1 h 12 min");
     }
 
     #[test]

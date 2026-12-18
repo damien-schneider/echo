@@ -1,8 +1,8 @@
 import { ReadoutSlider } from "@/features/general/controls/readout-slider";
-import { useSetting, useSettingsStore } from "@/stores/settings-store";
+import { useSettingOrDefault, useSettingsStore } from "@/stores/settings-store";
 
 export const WordCorrectionThreshold = () => {
-  const threshold = useSetting("word_correction_threshold") ?? 0.18;
+  const threshold = useSettingOrDefault("word_correction_threshold");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <ReadoutSlider

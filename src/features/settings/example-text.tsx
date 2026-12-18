@@ -29,13 +29,23 @@ export function ExampleText({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1.5 px-6",
+        "flex flex-col gap-1.5 px-6 transition-opacity duration-(--e-dur-3) ease-(--e-ease-out)",
         EMPHASIS_CLASSES[emphasis],
         className
       )}
     >
-      <MonoLabel tone={isActive ? "lit" : "muted"}>{label}</MonoLabel>
-      <p className={cn("text-e-fg-1", isActive ? "type-body-lg" : "type-body")}>
+      <MonoLabel
+        className="transition-colors duration-(--e-dur-3) ease-(--e-ease-out)"
+        tone={isActive ? "lit" : "muted"}
+      >
+        {label}
+      </MonoLabel>
+      <p
+        className={cn(
+          "text-e-fg-1 transition-[font-size,line-height] duration-(--e-dur-3) ease-(--e-ease-out)",
+          isActive ? "type-body-lg" : "type-body"
+        )}
+      >
         {children}
       </p>
     </div>

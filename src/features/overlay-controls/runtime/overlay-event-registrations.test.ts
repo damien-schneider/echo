@@ -4,6 +4,7 @@ import {
   initialOverlayActivity,
   reduceOverlayActivity,
 } from "@/features/overlay-controls/runtime/overlay-activity-state";
+import { DOWNLOAD_FAILED } from "@/lib/copy";
 import { mockExports } from "@/test/mock-exports";
 
 type EventHandler = (event: { payload: unknown }) => void;
@@ -55,9 +56,7 @@ describe("overlay download events", () => {
 
     expect(activity.download).toBeNull();
     expect(activity.isVisible).toBe(true);
-    expect(activity.warningMessage).toBe(
-      "Model download failed — check your connection and retry"
-    );
+    expect(activity.warningMessage).toBe(DOWNLOAD_FAILED);
   });
 
   it("clears a completed download without a notice", async () => {
@@ -69,5 +68,43 @@ describe("overlay download events", () => {
     expect(activity.download).toBeNull();
     expect(activity.isVisible).toBe(false);
     expect(activity.warningMessage).toBe("");
+  });
+});
+
+describe("island notices", () => {
+  it("carries Rust's notice code beside its sentence", async () => {
+    const activity = await activityAfter([
+      [
+        "show-overlay",
+        {
+          action: "download_transcription_model",
+          message: "Download the Medium model to dictate.",
+          notice: { code: "transcription_model_missing", model: "Medium" },
+          state: "warning",
+        },
+      ],
+    ]);
+
+    expect(activity.notice).toEqual({
+      code: "transcription_model_missing",
+      model: "Medium",
+    });
+    expect(activity.remedy).toBe("download_transcription_model");
+  });
+
+  it("drops the notice when the next line has none", async () => {
+    const activity = await activityAfter([
+      [
+        "show-overlay",
+        {
+          message: "No speech detected. Nothing was heard.",
+          notice: { code: "no_speech" },
+          state: "warning",
+        },
+      ],
+      ["show-overlay", { message: "Opened Safari", state: "tool" }],
+    ]);
+
+    expect(activity.notice).toBeNull();
   });
 });

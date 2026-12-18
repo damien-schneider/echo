@@ -250,5 +250,7 @@ test("closing chat reveals a background download instead of dismissing it", asyn
   await page.getByRole("button", { name: "Close chat" }).click();
   await page.mouse.move(0, 0);
 
-  await expect(page.getByText("Downloading Polish… 10%")).toBeVisible();
+  await expect(
+    page.getByText("Downloading the language model… 10%")
+  ).toBeVisible();
 });

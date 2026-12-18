@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import { z } from "zod";
 import {
   buildChatSystemPrompt,
   CHAT_ANSWER_EVENT,
@@ -41,6 +42,7 @@ import type {
   ChatContextEvent,
   ChatTextContext,
 } from "@/features/overlay-controls/runtime/overlay-windows";
+import { readCommand } from "@/lib/async/load-state";
 import type { PolishStatus } from "@/lib/types";
 
 const abortable = <T>(operation: Promise<T>, signal: AbortSignal): Promise<T> =>
@@ -112,7 +114,7 @@ const requestBundledResponse = async (options: AssistantStreamOptions) => {
   const { signal } = options.handle.controller;
   try {
     const answer = await abortable(
-      invoke<string>("chat_with_polish_model", {
+      readCommand("chat_with_polish_model", z.string(), {
         messages: promptMessages(options.messages, options.context),
         modelId: options.modelId,
         streamId: options.assistantId,

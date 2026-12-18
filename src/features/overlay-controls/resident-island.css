@@ -1,9 +1,9 @@
-/* Mirrors HOVER_TOOLBAR and SIDE_DOCK in surface.rs: each size includes the 10px shoulders. */
+/* Sized from outline/resident-geometry.json, the table surface.rs is tested against; shoulders included. */
 .echo-island-resident {
   position: relative;
   display: flex;
-  width: 236px;
-  height: 44px;
+  width: var(--echo-resident-width);
+  height: var(--echo-resident-height);
   padding-inline: 20px;
   contain: layout paint;
   color: var(--e-fg-2);
@@ -11,11 +11,10 @@
 }
 
 /* One size: a side dock already shows every action, so it never grows. */
+/* 10px shoulders, then 10px in from the round ends: every button sits concentric with them */
 .echo-island-resident[data-orientation="vertical"] {
   flex-direction: column;
-  width: 48px;
-  height: 170px;
-  padding: 10px 0;
+  padding: 20px 0;
 }
 
 .echo-island-resident[data-expanded="false"] {
@@ -65,8 +64,8 @@
 }
 
 .echo-island-handle-hitbox:focus-visible {
-  outline: 2px solid var(--e-lit);
-  outline-offset: 2px;
+  outline: 1px solid var(--e-lit);
+  outline-offset: 1px;
 }
 
 .echo-island-resident-actions {
@@ -166,7 +165,6 @@
 .echo-island .echo-island-action {
   --cui-button-height: 28px;
   --cui-button-radius: 999px;
-  --cui-button-icon: 14px;
   /* pressed reads through the voice wave, not a filled disc */
   --cui-button-active-background: var(--cui-button-background, transparent);
   --cui-button-active-hover-background: var(
@@ -183,11 +181,9 @@
     background-color 120ms ease-out;
 }
 
-/* fill and color land at once; only leaving fades */
+/* shared island hover paints the fill; the lift lands at once, only leaving fades */
 :where(:root:not([data-native-hover])) .echo-island-action:hover,
 .echo-island-action[data-hovered] {
-  --cui-button-background: var(--e-fill-2);
-  --cui-button-foreground: var(--e-fg-1);
   scale: 1.06;
   transition-property: scale;
 }

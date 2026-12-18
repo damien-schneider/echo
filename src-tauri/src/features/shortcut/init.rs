@@ -156,25 +156,23 @@ pub(super) fn holds_binding(app: &AppHandle, binding: &ShortcutBinding) -> bool 
         .is_registered(combo.to_string().as_str())
 }
 
-pub(super) fn registration_refusal(combo: &str, reason: &str) -> String {
-    format!("Couldn't register shortcut '{combo}': {reason}")
-}
+/// Refusals reach the UI as one sentence; the UI names the keys and where to change them.
+pub(super) const KEYS_IN_USE: &str = "Another app or the system already uses these keys.";
 
 pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
     let binding_id = binding.id.clone();
     let binding_text = binding.current_binding.clone();
     if let Err(reason) = claim_shortcut(app, binding) {
-        let message = registration_refusal(&binding_text, &reason);
-        error!("register_shortcut error: {message}");
+        error!("register_shortcut '{binding_text}' refused: {reason}");
         failures::record(
             app,
             ShortcutFailure {
                 binding_id,
                 binding: binding_text,
-                reason,
+                reason: reason.clone(),
             },
         );
-        return Err(message);
+        return Err(reason);
     }
     failures::clear(app, &binding_id);
     Ok(())
@@ -202,7 +200,7 @@ pub(super) fn claim_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Resul
         })
         .map_err(|refusal| {
             error!("The OS refused shortcut '{combo}': {refusal}");
-            "Another app or the system already uses it — pick another combination in Settings → Shortcuts".to_string()
+            KEYS_IN_USE.to_string()
         })
 }
 
@@ -222,14 +220,13 @@ fn usable_combo(binding: &ShortcutBinding) -> Result<Combo, String> {
 }
 
 fn free_shortcut(app: &AppHandle, combo: &Combo) -> Result<Shortcut, String> {
-    let shortcut = combo
-        .to_string()
-        .parse::<Shortcut>()
-        .map_err(|error| format!("'{combo}' can't be used as a shortcut: {error}"))?;
+    let shortcut = combo.to_string().parse::<Shortcut>().map_err(|error| {
+        warn!("'{combo}' can't be used as a shortcut: {error}");
+        "These keys can’t be a shortcut. Pick others.".to_string()
+    })?;
     if app.global_shortcut().is_registered(shortcut) {
-        let message = format!("Shortcut '{combo}' is already in use");
-        warn!("register_shortcut duplicate error: {message}");
-        return Err(message);
+        warn!("register_shortcut duplicate: '{combo}' is already registered");
+        return Err(KEYS_IN_USE.to_string());
     }
     Ok(shortcut)
 }

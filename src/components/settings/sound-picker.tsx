@@ -1,4 +1,3 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Select,
   SelectContent,
@@ -6,13 +5,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ctrl-ui/react/ui/select";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { IconAction } from "@/features/controls/icon-action";
 import { SettingRow } from "@/features/settings/setting-row";
 import type { Settings } from "@/lib/types";
-import { useSetting, useSettingsStore } from "@/stores/settings-store";
+import { useSettingOrDefault, useSettingsStore } from "@/stores/settings-store";
 
 export const SoundPicker = ({ disabled = false }: { disabled?: boolean }) => {
-  const soundTheme = useSetting("sound_theme") ?? "marimba";
+  const soundTheme = useSettingOrDefault("sound_theme");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const playTestSound = useSettingsStore((s) => s.playTestSound);
   const customSounds = useSettingsStore((s) => s.customSounds);
@@ -32,16 +31,12 @@ export const SoundPicker = ({ disabled = false }: { disabled?: boolean }) => {
       title="Sound"
     >
       <div className="flex items-center gap-3">
-        <Button
-          aria-label="Play the sound"
+        <IconAction
           disabled={disabled}
-          iconOnly
+          glyph="play"
+          label="Play the sound"
           onClick={playStartThenStop}
-          size="md"
-          variant="ghost"
-        >
-          <DotIcon name="play" size={15} />
-        </Button>
+        />
         <Select
           disabled={disabled}
           items={soundOptions}

@@ -21,14 +21,12 @@ impl fmt::Display for LanguageModelFailure {
                 formatter,
                 "Not enough storage. Free at least {needed_mb} MB, then retry."
             ),
-            Self::Download => {
-                formatter.write_str("Download failed. Check your connection, then retry.")
-            }
+            Self::Download => formatter.write_str(crate::copy::DOWNLOAD_FAILED),
             Self::Damaged => {
                 formatter.write_str("The download was damaged. Retry to download it again.")
             }
             Self::Switch => {
-                formatter.write_str("Couldn't load this model. The previous model is still active.")
+                formatter.write_str("Couldn’t load this model. The previous model is still active.")
             }
             Self::Stage(stage) => formatter.write_str(polish_failure_status(*stage).message),
         }

@@ -19,10 +19,11 @@ export interface ResidentOutline {
   shoulder: number;
 }
 
-/// Mirrors RESTING_SLIVER, HOVER_TOOLBAR and SIDE_DOCK in surface.rs, whose frames include both shoulders.
+/// Outlines for the sizes in outline/resident-geometry.json (RESTING_SLIVER, HOVER_TOOLBAR, SIDE_DOCK in surface.rs), shoulders included.
 const RESTING_OUTLINE: ResidentOutline = { corner: 4, shoulder: 4 };
 const OPENED_OUTLINE: ResidentOutline = { corner: 20, shoulder: 10 };
-const SIDE_OUTLINE: ResidentOutline = { corner: 18, shoulder: 10 };
+// round ends: the 28 px buttons sit 10 in from every side, so 14 + 10 = 24, half the width
+const SIDE_OUTLINE: ResidentOutline = { corner: 24, shoulder: 10 };
 const UNDOCKED_OUTLINE: ResidentOutline = { corner: 0, shoulder: 0 };
 
 const QUARTER = Math.PI / 2;

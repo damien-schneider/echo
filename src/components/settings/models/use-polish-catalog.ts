@@ -4,7 +4,15 @@ import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { z } from "zod";
 import { DownloadProgressSchema } from "@/features/model-download/download-state";
 import { subscribeEventListeners } from "@/features/overlay-controls/runtime/event-subscription";
-import { errorMessage } from "@/lib/utils";
+import {
+  dataOr,
+  LOADING,
+  type Load,
+  loadFailed,
+  readCommand,
+  settle,
+} from "@/lib/async/load-state";
+import { couldnt, DOWNLOAD_FAILED } from "@/lib/copy";
 
 const HTTPS = /^https$/;
 const LanguageSourceSchema = z.url({ protocol: HTTPS });
@@ -64,8 +72,6 @@ export type ModelTransfer =
 
 const verifyingTransfer: ModelTransfer = { phase: "verifying" };
 
-const CATALOG_ERROR = "Couldn't load language models.";
-
 type ModelCommand =
   | "select_polish_model"
   | "repair_polish_model"
@@ -82,8 +88,7 @@ export interface LocalModelError {
 }
 
 interface CatalogPorts {
-  setCatalog: (catalog: PolishCatalog) => void;
-  setCatalogError: (error: string | undefined) => void;
+  setCatalog: (catalog: Load<PolishCatalog>) => void;
   setTransfers: Dispatch<SetStateAction<Map<string, ModelTransfer>>>;
 }
 
@@ -111,23 +116,17 @@ const createCatalogStore = (ports: CatalogPorts) => {
     latestRead?.abort();
     const read = new AbortController();
     latestRead = read;
-    try {
-      const payload = await invoke<unknown>("get_polish_models");
-      if (!read.signal.aborted) {
-        ports.setCatalog(PolishCatalogSchema.parse(payload));
-        ports.setCatalogError(undefined);
-      }
-    } catch (error) {
-      if (!read.signal.aborted) {
-        console.error("Couldn't load language models", error);
-        ports.setCatalogError(CATALOG_ERROR);
-      }
+    const catalog = await settle(() =>
+      readCommand("get_polish_models", PolishCatalogSchema)
+    );
+    if (!read.signal.aborted) {
+      ports.setCatalog(catalog);
     }
   };
   return {
     abortRead: () => latestRead?.abort(),
     refresh,
-    reportWatchFailure: () => ports.setCatalogError(CATALOG_ERROR),
+    reportWatchFailure: (error: unknown) => ports.setCatalog(loadFailed(error)),
     updateTransfer: (modelId: string, transfer?: ModelTransfer) =>
       ports.setTransfers((previous) =>
         withTransfer(previous, modelId, transfer)
@@ -196,8 +195,7 @@ const useCatalogEvents = (store: CatalogStore, retrySignal: AbortSignal) => {
     });
     subscription.catch((error) => {
       if (!isCancelled()) {
-        console.error("Couldn't watch language models", error);
-        store.reportWatchFailure();
+        store.reportWatchFailure(error);
       }
     });
     return () => {
@@ -211,7 +209,23 @@ const useCatalogEvents = (store: CatalogStore, retrySignal: AbortSignal) => {
   }, [store, retrySignal]);
 };
 
-const useCatalogCommands = (store: CatalogStore) => {
+/** Selecting a model that isn't on disk yet downloads it first. */
+const actionFailure = (
+  command: ModelCommand,
+  model: PolishCatalogModel | undefined
+) => {
+  if (command === "repair_polish_model") {
+    return couldnt("repair the language model");
+  }
+  return model?.is_downloaded
+    ? couldnt(`switch to ${model.name}`)
+    : DOWNLOAD_FAILED;
+};
+
+const useCatalogCommands = (
+  store: CatalogStore,
+  catalog: Load<PolishCatalog>
+) => {
   const [action, setAction] = useState<LocalModelAction>();
   const [actionError, setActionError] = useState<LocalModelError>();
   const run = async (command: ModelCommand, modelId: string) => {
@@ -227,8 +241,12 @@ const useCatalogCommands = (store: CatalogStore) => {
       if (command === "delete_model") {
         throw error;
       }
+      console.error(`${command} failed:`, error);
       setActionError({
-        message: errorMessage(error, "Something went wrong. Retry."),
+        message: actionFailure(
+          command,
+          dataOr(catalog, null)?.models.find((model) => model.id === modelId)
+        ),
         modelId,
       });
     } finally {
@@ -241,24 +259,22 @@ const useCatalogCommands = (store: CatalogStore) => {
 };
 
 export const usePolishCatalog = () => {
-  const [catalog, setCatalog] = useState<PolishCatalog>();
-  const [catalogError, setCatalogError] = useState<string>();
+  const [catalog, setCatalog] = useState<Load<PolishCatalog>>(LOADING);
   const [retrySignal, setRetrySignal] = useState(() => new AbortController());
   const [transfers, setTransfers] = useState(
     () => new Map<string, ModelTransfer>()
   );
   const [store] = useState(() =>
-    createCatalogStore({ setCatalog, setCatalogError, setTransfers })
+    createCatalogStore({ setCatalog, setTransfers })
   );
   useCatalogEvents(store, retrySignal.signal);
-  const { action, actionError, run } = useCatalogCommands(store);
+  const { action, actionError, run } = useCatalogCommands(store, catalog);
   return {
     action,
     actionError,
     catalog,
-    catalogError,
     retry: () => {
-      setCatalogError(undefined);
+      setCatalog(LOADING);
       retrySignal.abort();
       setRetrySignal(new AbortController());
     },

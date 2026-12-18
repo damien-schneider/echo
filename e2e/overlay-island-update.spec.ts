@@ -101,3 +101,20 @@ test("a dismissed update notice stays away until a new version arrives", async (
   });
   await expect(page.getByText("Update available · v10.0.0")).toBeVisible();
 });
+
+test("the tray's update check opens About in the main window, where the check shows", async ({
+  page,
+}) => {
+  await page.goto("/?accessibility=granted");
+  await expect(page.getByRole("button", { name: "About Echo" })).toBeVisible();
+  await waitForTauriListener(page, "open-about");
+
+  await emitTauriEvent(page, "open-about", null);
+  const about = page.getByRole("dialog", { name: "About Echo" });
+  await expect(about).toBeVisible();
+  await emitTauriEvent(page, "update-status", {
+    ...available,
+    phase: "checking",
+  });
+  await expect(about).toContainText("Checking…");
+});

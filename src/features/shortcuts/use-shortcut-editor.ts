@@ -1,16 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { z } from "zod";
 import { createShortcutEditSession } from "@/components/settings/shortcut-edit-session";
 import { createShortcutKeyRecorder } from "@/components/settings/shortcut-key-recorder";
 import { getNormalizedOsPlatform } from "@/lib/os";
-import { getKeyName, type OSType } from "@/lib/utils/keyboard";
+import { listenCancellable, listenParsed } from "@/lib/tauri-listener";
+import { getKeyName } from "@/lib/utils/keyboard";
 import { useSettingsActions } from "@/stores/settings-store";
-
-const keyboardOs = (): OSType => {
-  const platform = getNormalizedOsPlatform();
-  return platform === "mac" ? "macos" : platform;
-};
 
 const logFailure = (error: unknown) => console.error(error);
 
@@ -27,7 +23,7 @@ const listenWhileRecording = ({
   onCombo,
   recorder,
 }: RecordingOptions) => {
-  const os = keyboardOs();
+  const os = getNormalizedOsPlatform();
   const finish = (combo: string | null) => {
     if (combo) {
       onCombo(combo);
@@ -59,21 +55,23 @@ const listenWhileRecording = ({
       onCancel();
     }
   };
-  const fnKey =
-    os === "macos"
-      ? listen<boolean>("fn-key", (event) => {
-          if (event.payload) {
-            recorder.press("fn");
-          } else {
-            finish(recorder.release("fn"));
-          }
-        })
+  const stopFnKey =
+    os === "mac"
+      ? listenCancellable(() =>
+          listenParsed("fn-key", z.boolean(), (pressed) => {
+            if (pressed) {
+              recorder.press("fn");
+            } else {
+              finish(recorder.release("fn"));
+            }
+          })
+        )
       : null;
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("click", handleClick);
   return () => {
-    fnKey?.then((unlisten) => unlisten());
+    stopFnKey?.();
     window.removeEventListener("keydown", handleKeyDown);
     window.removeEventListener("keyup", handleKeyUp);
     window.removeEventListener("click", handleClick);

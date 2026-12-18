@@ -195,15 +195,21 @@ describe("polishControlIntent", () => {
 });
 
 describe("modelDownloadLabel", () => {
-  it("names Polish while its fixed local model downloads", () => {
+  it("names every language model by its kind, not just the default one", () => {
     expect(modelDownloadLabel("polish-qwen3-4b-instruct-2507", 42.4)).toBe(
-      "Downloading Polish… 42%"
+      "Downloading the language model… 42%"
+    );
+    expect(modelDownloadLabel("polish-gemma-4-e2b-it", 42.4)).toBe(
+      "Downloading the language model… 42%"
     );
   });
 
-  it("uses English for transcription downloads", () => {
+  it("names the speaker and transcription models by their kind", () => {
+    expect(modelDownloadLabel("diarization-sortformer", 7)).toBe(
+      "Downloading the speaker detection model… 7%"
+    );
     expect(modelDownloadLabel("medium", 42.4)).toBe(
-      "Downloading transcription model… 42%"
+      "Downloading the transcription model… 42%"
     );
   });
 });
@@ -224,13 +230,13 @@ describe("modelStateLabel", () => {
   it("returns an English preparing label while Loading", () => {
     expect(
       modelStateLabel({ modelState: "Loading", overlayState: "transcribing" })
-    ).toBe("Preparing local model…");
+    ).toBe("Preparing the transcription model…");
   });
 
   it("returns an English error label on Error", () => {
     expect(
       modelStateLabel({ modelState: "Error", overlayState: "transcribing" })
-    ).toBe("Local model error");
+    ).toBe("Couldn’t load the transcription model. Try again.");
   });
 
   it("stays quiet about a loading model while capturing, yet still reports a failed one", () => {
@@ -242,7 +248,7 @@ describe("modelStateLabel", () => {
     ).toBeNull();
     expect(
       modelStateLabel({ modelState: "Error", overlayState: "recording" })
-    ).toBe("Local model error");
+    ).toBe("Couldn’t load the transcription model. Try again.");
   });
 });
 
@@ -250,7 +256,7 @@ describe("overlayDisplayText", () => {
   it("shows streaming transcription even while the model badge is set", () => {
     expect(
       overlayDisplayText({
-        modelBadge: "Preparing local model…",
+        modelBadge: "Preparing the transcription model…",
         state: "recording",
         streamingText: "bonjour le monde",
         warningMessage: "",
@@ -261,18 +267,18 @@ describe("overlayDisplayText", () => {
   it("shows the model badge when there is no streaming text or warning", () => {
     expect(
       overlayDisplayText({
-        modelBadge: "Preparing local model…",
+        modelBadge: "Preparing the transcription model…",
         state: "recording",
         streamingText: "",
         warningMessage: "",
       })
-    ).toBe("Preparing local model…");
+    ).toBe("Preparing the transcription model…");
   });
 
   it("prioritises the warning message in warning state", () => {
     expect(
       overlayDisplayText({
-        modelBadge: "Local model error",
+        modelBadge: "Couldn’t load the transcription model. Try again.",
         state: "warning",
         streamingText: "",
         warningMessage: "File transcription in progress",
@@ -336,7 +342,7 @@ describe("overlayActivityText", () => {
         isVisible: false,
         streamingText: "",
       })
-    ).toBe("Downloading transcription model… 41%");
+    ).toBe("Downloading the transcription model… 41%");
   });
 
   it("makes actionable island errors visible", () => {

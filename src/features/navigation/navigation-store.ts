@@ -13,9 +13,14 @@ export interface RailBadge {
   count?: number;
 }
 
+type BadgeKey = `${TabId}/${SubPageId}`;
+
+/** Where a rail item's badge is kept. */
+export const badgeKey = <T extends TabId>(tab: T, page: SubPageId<T>) =>
+  `${tab}/${page}` satisfies BadgeKey;
+
 interface NavigationState {
-  /** Keyed by "<tab>/<sub-page>". */
-  badges: Partial<Record<string, RailBadge>>;
+  badges: Partial<Record<BadgeKey, RailBadge>>;
   pages: PagesByTab;
   tab: TabId;
 }
@@ -62,8 +67,9 @@ export const useNavigationStore = create<NavigationStore>()((set, get) => ({
     set((state) => ({ pages: { ...state.pages, [tab]: page }, tab })),
   openTab: (tab) => set({ tab }),
   setRailBadge: (tab, page, badge) => {
-    const { [`${tab}/${page}`]: _removed, ...rest } = get().badges;
-    set({ badges: badge ? { ...rest, [`${tab}/${page}`]: badge } : rest });
+    const key = badgeKey(tab, page);
+    const { [key]: _removed, ...rest } = get().badges;
+    set({ badges: badge ? { ...rest, [key]: badge } : rest });
   },
 }));
 

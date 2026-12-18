@@ -94,12 +94,10 @@ test("Escape leaves the shortcut as it was", async ({ page }) => {
   expect(await invokedCommandPayloads(page, "change_binding")).toEqual([]);
 });
 
-// The radio is visually hidden; people click its keycaps label.
 const pickKey = (page: Page, key: string) =>
   page
-    .getByRole("group", { name: "Selection keys" })
-    .locator("label")
-    .filter({ has: page.getByRole("radio", { name: key, exact: true }) })
+    .getByRole("radiogroup", { name: "Selection keys" })
+    .getByRole("radio", { name: key, exact: true })
     .click();
 
 // The dev-only devtools pill covers the bottom right, where the listbox opens.
@@ -126,7 +124,7 @@ test("each key picks its own prompt", async ({ page }) => {
 test("Shift twice can be turned off from the Save key", async ({ page }) => {
   await pickKey(page, "Save");
   const save = page.getByRole("switch", {
-    name: "Save selection with double Shift",
+    name: "Save selection with Shift twice",
   });
   await expect(save).toBeChecked();
   await save.click();

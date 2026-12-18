@@ -159,7 +159,7 @@ describe("subscribeEventListeners", () => {
 
   test("provides stable English recovery copy for subscription failures", () => {
     expect(overlayEventFailureMessage).toBe(
-      "Echo controls lost their connection. Reopen Echo and try again."
+      "The island lost its connection. Reopen Echo and try again."
     );
   });
 });

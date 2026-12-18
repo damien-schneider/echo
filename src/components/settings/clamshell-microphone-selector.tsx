@@ -1,17 +1,15 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { z } from "zod";
 import { MicrophonePicker } from "@/components/settings/microphone-selector";
 import { SettingRow } from "@/features/settings/setting-row";
+import { useInvokeOnce } from "@/hooks/use-invoke-once";
+import { dataOr } from "@/lib/async/load-state";
+
+const IsLaptopSchema = z.boolean();
 
 /** Only laptops have a lid; elsewhere the row stays hidden. */
 export const ClamshellMicrophoneSelector = () => {
-  const [isLaptop, setIsLaptop] = useState(false);
-  useEffect(() => {
-    invoke<boolean>("is_laptop")
-      .then((laptop) => setIsLaptop(laptop === true))
-      .catch(() => setIsLaptop(false));
-  }, []);
-  if (!isLaptop) {
+  const { load } = useInvokeOnce("is_laptop", IsLaptopSchema);
+  if (!dataOr(load, false)) {
     return null;
   }
   return (

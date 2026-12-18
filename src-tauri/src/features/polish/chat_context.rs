@@ -257,7 +257,8 @@ mod tests {
     #[test]
     fn text_copied_after_a_selection_gesture_stays_until_another_selection_replaces_it() {
         let mut shown = ShownChatContext::read_by_accessibility(selected("Slack thread"));
-        let copied = || chat_text_context("cargo test output".to_owned(), ChatContextSource::Selection);
+        let copied =
+            || chat_text_context("cargo test output".to_owned(), ChatContextSource::Selection);
 
         assert!(shown.absorb_copy(Some(copied())));
         assert!(!shown.absorb_copy(None));

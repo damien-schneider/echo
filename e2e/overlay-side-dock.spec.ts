@@ -30,7 +30,7 @@ const silhouetteOf = (locator: Locator) =>
   locator.evaluate((element) => getComputedStyle(element).clipPath);
 
 const grabTheGrip = async (page: Page) => {
-  const grip = page.getByRole("button", { name: "Move Echo control" });
+  const grip = page.getByRole("button", { name: "Move the island" });
   await page.locator(".echo-island-resident").hover();
   await grip.dispatchEvent("pointerdown", {
     button: 0,
@@ -61,7 +61,7 @@ test("a side dock stacks round, separated actions across its full width", async 
   await expect(morph).toHaveCSS("box-shadow", "none");
   await expect(morph).toHaveCSS("border-top-right-radius", "0px");
   await expect(morph).toHaveCSS("border-bottom-right-radius", "0px");
-  const grip = page.getByRole("button", { name: "Move Echo control" });
+  const grip = page.getByRole("button", { name: "Move the island" });
   await expect(grip).toHaveAttribute("data-live", "true");
   await expect(grip.locator("svg")).toBeVisible();
   await expect(grip.locator("svg")).toHaveCSS("rotate", "none");
@@ -122,7 +122,7 @@ test("a side dock keeps settings in its column and one silhouette under the poin
   expect(resting).toBe(
     dockSilhouettePath({
       anchor: "right",
-      height: 170,
+      height: 190,
       width: 48,
       ...residentOutline(
         { anchor: "right", presentation: "docked" },
@@ -185,7 +185,7 @@ test("a lifted island keeps the HUD's own face, minus the edge", async ({
   // no drag ring: the lifted island is the same surface the user grabbed
   expect(await face()).toEqual(docked);
   await expect(
-    page.getByRole("button", { name: "Move Echo control" })
+    page.getByRole("button", { name: "Move the island" })
   ).toBeVisible();
   const actions = page.locator(".echo-island-resident-actions");
   await expect(actions).toHaveJSProperty("inert", true);

@@ -1,19 +1,22 @@
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UnlistenFn } from "@tauri-apps/api/event";
+import { z } from "zod";
+import { listenParsed } from "@/lib/tauri-listener";
 
 export type ModelState = "Unloaded" | "Loading" | "Ready" | "Error";
 
-type ModelStateEventType =
-  | "loading_started"
-  | "loading_completed"
-  | "loading_failed"
-  | "unloaded";
-
-export interface ModelStateEvent {
-  error?: string;
-  event_type: ModelStateEventType;
-  model_id?: string;
-  model_name?: string;
-}
+/** The backend's model-state-changed payload, read by the window tint and the model store. */
+export const ModelStateEventSchema = z.object({
+  error: z.string().nullish(),
+  event_type: z.enum([
+    "loading_started",
+    "loading_completed",
+    "loading_failed",
+    "unloaded",
+  ]),
+  model_id: z.string().nullish(),
+  model_name: z.string().nullish(),
+});
+export type ModelStateEvent = z.infer<typeof ModelStateEventSchema>;
 
 export const initialModelState = (): ModelState => "Unloaded";
 
@@ -42,8 +45,8 @@ export const subscribeModelState = (
 ): Promise<UnlistenFn> => {
   let current = initialModelState();
   onChange(current);
-  return listen<ModelStateEvent>("model-state-changed", (event) => {
-    const next = nextModelState(current, event.payload);
+  return listenParsed("model-state-changed", ModelStateEventSchema, (event) => {
+    const next = nextModelState(current, event);
     if (next !== current) {
       current = next;
       onChange(current);

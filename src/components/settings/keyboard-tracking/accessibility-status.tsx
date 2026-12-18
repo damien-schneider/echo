@@ -28,10 +28,9 @@ const AccessControl = ({
     return <MonoLabel tone="faint">Checking</MonoLabel>;
   }
   return (
-    <Button onClick={onAllow} size="sm" variant="surface">
-      {state === "check_error" || state === "verifying"
-        ? "Check again"
-        : "Allow"}
+    // The banner's words for the same state, so both offer one action
+    <Button onClick={onAllow} size="md" variant="surface">
+      {accessibilityPermission.copy[state].button}
     </Button>
   );
 };

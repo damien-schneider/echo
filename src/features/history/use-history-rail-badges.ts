@@ -1,9 +1,7 @@
 import { useEffect } from "react";
 import {
-  combineSources,
   type FeedFilter,
-  feedCounts,
-  SOURCE_NAMES,
+  filterCount,
 } from "@/features/history/feed/history-feed";
 import { useHistorySourcesStore } from "@/features/history/feed/history-sources-store";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
@@ -21,14 +19,10 @@ const FILTERS = [
 
 const publishRailBadges = () => {
   const { setRailBadge } = useNavigationStore.getState();
-  const view = combineSources(useHistorySourcesStore.getState(), SOURCE_NAMES);
-  const counts = view.status === "loaded" ? feedCounts(view.sources) : null;
+  const sources = useHistorySourcesStore.getState();
   for (const filter of FILTERS) {
-    setRailBadge(
-      "history",
-      filter,
-      counts?.[filter] ? { count: counts[filter] } : null
-    );
+    const count = filterCount(filter, sources);
+    setRailBadge("history", filter, count ? { count } : null);
   }
   const runningFiles = useFileTranscriptionStore
     .getState()

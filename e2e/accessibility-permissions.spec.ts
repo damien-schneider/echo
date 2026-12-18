@@ -2,7 +2,7 @@ import { setAccessibilityPermission, test } from "@e2e/fixtures";
 import { openSettingsPage } from "@e2e/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
-const permissionTitle = "Accessibility access is not active for this build";
+const permissionTitle = "Echo needs Accessibility access";
 const permissionCheckCommand =
   "plugin:macos-permissions|check_accessibility_permission";
 const permissionRequestCommand =
@@ -18,6 +18,12 @@ const showDeniedPermissionCard = async (page: Page) => {
   await openEcho(page);
   await expect(page.getByText(permissionTitle)).toBeVisible();
 };
+
+const allowAccessibility = (page: Page) =>
+  page
+    .getByRole("status", { name: permissionTitle })
+    .getByRole("button", { name: "Allow access" })
+    .click();
 
 const failNextAccessibilityChecks = (page: Page, count: number) =>
   page.evaluate(
@@ -100,9 +106,7 @@ test("keeps checking after requesting access until this build is trusted", async
   page,
 }) => {
   await showDeniedPermissionCard(page);
-  await page
-    .getByRole("button", { name: "Request Accessibility Access" })
-    .click();
+  await allowAccessibility(page);
   await expect(
     page.getByText("Waiting for Accessibility access")
   ).toBeVisible();
@@ -121,9 +125,7 @@ test("recovers when a verification check fails transiently", async ({
   await failNextAccessibilityChecks(page, 1);
   await setAccessibilityPermission(page, true);
 
-  await page
-    .getByRole("button", { name: "Request Accessibility Access" })
-    .click();
+  await allowAccessibility(page);
 
   await expect(page.getByText(permissionTitle)).toBeHidden({ timeout: 3000 });
 });
@@ -174,9 +176,7 @@ test("shows an actionable error when access cannot be requested", async ({
   );
   await expect(page.getByText(permissionTitle)).toBeVisible();
 
-  await page
-    .getByRole("button", { name: "Request Accessibility Access" })
-    .click();
+  await allowAccessibility(page);
 
   await expectRetryCard(page, "Couldn’t request Accessibility access");
 });
@@ -197,7 +197,7 @@ test("Dictate's setup steps replace the banner for the access they ask for", asy
     page.getByText("step before your first dictation")
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Open System Settings" })
+    page.getByRole("button", { name: "Allow access" })
   ).toBeVisible();
   await expect(page.getByText(permissionTitle)).toBeHidden();
 

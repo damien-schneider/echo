@@ -23,7 +23,7 @@ const NEEDS_TRANSCRIPT = {
   },
   partial: {
     action: { label: "Retranscribe", primary: false },
-    text: "Partial · part of the audio couldn't be transcribed.",
+    text: "Partial · part of the audio couldn’t be transcribed.",
   },
   recorded: {
     action: { label: "Transcribe", primary: true },
@@ -49,6 +49,8 @@ interface TranscribeButtonProps {
   disabled: boolean;
   onTranscribe: () => void;
   status: NeedsTranscriptStatus;
+  /** Meeting title, so each row's button has its own name. */
+  subject: string;
 }
 
 export const TranscribeButton = ({
@@ -56,10 +58,12 @@ export const TranscribeButton = ({
   disabled,
   onTranscribe,
   status,
+  subject,
 }: TranscribeButtonProps) => {
   const { label, primary } = NEEDS_TRANSCRIPT[status].action;
   return (
     <Button
+      aria-label={busy ? `Transcribing ${subject}` : `${label} ${subject}`}
       disabled={disabled}
       onClick={onTranscribe}
       size="md"

@@ -9,16 +9,10 @@ import {
   promptRefFromChoice,
   surfaceChoices,
 } from "@/features/prompts/prompt-surfaces";
+import { useInvokeOnce } from "@/hooks/use-invoke-once";
+import { dataOr } from "@/lib/async/load-state";
 
-type RememberedPrompt =
-  | { status: "loading" }
-  | { id: string | null; status: "ready" };
-
-const readRememberedPrompt = async (): Promise<string | null> =>
-  z
-    .string()
-    .nullable()
-    .parse(await invoke("get_chat_prompt"));
+const ChatPromptRefSchema = z.string().nullable();
 
 export interface ChatPromptChoice {
   activeChoice: string;
@@ -32,27 +26,26 @@ export interface ChatPromptChoice {
 export const useChatPrompt = (): ChatPromptChoice => {
   const library = usePromptLibraryStore((s) => s.library);
   const loadLibrary = usePromptLibraryStore((s) => s.load);
-  const [remembered, setRemembered] = useState<RememberedPrompt>({
-    status: "loading",
-  });
+  // a prompt that can't be read leaves the chat on its default
+  const remembered = useInvokeOnce("get_chat_prompt", ChatPromptRefSchema).load;
+  const [chosen, setChosen] = useState<{ id: string | null } | null>(null);
   useEffect(() => {
     loadLibrary();
-    readRememberedPrompt()
-      .catch(() => null)
-      .then((id) => setRemembered({ id, status: "ready" }));
   }, [loadLibrary]);
-  const entries = library.status === "ready" ? library.entries : [];
-  const activeId = remembered.status === "ready" ? remembered.id : null;
+  const entries = dataOr(library, []);
+  const activeId = chosen === null ? dataOr(remembered, null) : chosen.id;
   const prompt = entries.find((entry) => entry.id === activeId) ?? null;
   return {
     activeChoice: choiceFromPromptRef(prompt?.id),
     choices: surfaceChoices("chat", entries),
     choose: async (choice) => {
       const id = promptRefFromChoice(choice);
-      setRemembered({ id, status: "ready" });
+      setChosen({ id });
       await invoke("set_chat_prompt", { prompt: id });
     },
-    isReady: remembered.status === "ready" && library.status !== "loading",
+    isReady:
+      (chosen !== null || remembered.status !== "loading") &&
+      library.status !== "loading",
     label: prompt?.name ?? PROMPT_SURFACES.chat.emptyLabel,
     prompt,
   };

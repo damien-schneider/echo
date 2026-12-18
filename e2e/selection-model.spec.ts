@@ -102,8 +102,11 @@ test("an interrupted download resumes and shows its progress", async ({
   await page.goto("/?accessibility=granted");
   await openSettingsPage(page, "Selection", "Model");
   const gemma = page.getByRole("article", { name: "Gemma 4 E2B" });
-  await expect(gemma).toContainText("1.2 GB of 2.5 GB downloaded");
-  await gemma.getByRole("button", { name: "Resume" }).click();
+  await expect(gemma).toContainText("1.2 / 2.5 GB");
+  await expect(gemma).toContainText("Download paused.");
+  await gemma
+    .getByRole("button", { name: "Resume Gemma 4 E2B", exact: true })
+    .click();
   await expect
     .poll(() => invokedCommandPayloads(page, "select_polish_model"))
     .toEqual([`{"modelId":"${GEMMA_ID}"}`]);
@@ -126,7 +129,9 @@ test("voice commands point to a model that can run them", async ({ page }) => {
     page.getByRole("switch", { name: "Voice commands" })
   ).toHaveCount(0);
   await expect(
-    page.getByText("Voice commands need Qwen3 4B. Choose it in Model.")
+    page.getByText(
+      "Voice commands need Qwen3 4B. Choose it in Selection › Model."
+    )
   ).toBeVisible();
   expect(
     await invokedCommandPayloads(page, "change_voice_commands_setting")
@@ -155,14 +160,18 @@ test("a downloaded model is put to use, and a failed switch can be retried", asy
 }) => {
   await page.goto("/?accessibility=granted&failSelect");
   await openSettingsPage(page, "Selection", "Model");
-  const minicpm = page.getByRole("article", { name: "MiniCPM5-2B" });
-  await minicpm.getByRole("button", { name: "Use", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Use MiniCPM5-2B", exact: true })
+    .click();
   await expect
     .poll(() => invokedCommandPayloads(page, "select_polish_model"))
     .toEqual([`{"modelId":"${MINICPM_ID}"}`]);
-  await expect(minicpm).toContainText("Not enough disk space.");
+  const minicpm = page.getByRole("article", { name: "MiniCPM5-2B" });
+  await expect(minicpm.getByRole("alert")).toHaveText(
+    "Couldn’t switch to MiniCPM5-2B. Try again."
+  );
   await expect(
-    minicpm.getByRole("button", { name: "Use", exact: true })
+    minicpm.getByRole("button", { name: "Use MiniCPM5-2B", exact: true })
   ).toBeEnabled();
 });
 
@@ -171,7 +180,9 @@ test("a model that failed to start offers Repair", async ({ page }) => {
   await openSettingsPage(page, "Selection", "Model");
   const qwen = page.getByRole("article", { name: "Qwen3 4B" });
   await expect(qwen).toContainText("The local runtime could not start.");
-  await qwen.getByRole("button", { name: "Repair", exact: true }).click();
+  await qwen
+    .getByRole("button", { name: "Repair Qwen3 4B", exact: true })
+    .click();
   await expect
     .poll(() => invokedCommandPayloads(page, "repair_polish_model"))
     .toEqual(["{}"]);
@@ -189,11 +200,13 @@ test("while a candidate downloads, the other models wait", async ({ page }) => {
   await expect(
     page.getByRole("article", { name: "Gemma 4 E2B" }).getByRole("progressbar")
   ).toHaveAttribute("aria-valuenow", "20");
+  // Busy: the ready model can't be switched to, so it is no longer a button.
   await expect(
-    page
-      .getByRole("article", { name: "MiniCPM5-2B" })
-      .getByRole("button", { name: "Use", exact: true })
-  ).toBeDisabled();
+    page.getByRole("article", { name: "MiniCPM5-2B", exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Use MiniCPM5-2B", exact: true })
+  ).toHaveCount(0);
   await expect(page.getByRole("article", { name: "Qwen3 4B" })).toContainText(
     "Qwen3 4B · In use"
   );

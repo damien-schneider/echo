@@ -2,12 +2,12 @@ import { Switch } from "@ctrl-ui/react/ui/switch";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
 export const DebugLoggingToggle = () => {
-  const enabled = useSetting("debug_logging_enabled") ?? false;
+  const enabled = useSettingOrDefault("debug_logging_enabled");
   const updating = useIsSettingUpdating("debug_logging_enabled");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (

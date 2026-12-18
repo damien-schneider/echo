@@ -130,3 +130,20 @@ test("a drag starting inside the fade keeps the placeholder on screen", async ({
     false
   );
 });
+
+test("shows a slot on every edge and lights the one the release lands on", async ({
+  page,
+}) => {
+  const slot = (edge: string) =>
+    page.locator(`.echo-snap-slot[data-edge="${edge}"]`);
+  await emitTauriEvent(page, "overlay-snap-preview", BOTTOM_DOCK);
+
+  for (const edge of ["top", "bottom", "left", "right"]) {
+    await expect(slot(edge)).toHaveCSS("opacity", "1");
+  }
+  await expect(slot("bottom")).not.toHaveCSS("box-shadow", "none");
+  await expect(slot("top")).toHaveCSS("box-shadow", "none");
+  const fill = (edge: string) =>
+    slot(edge).evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(await fill("bottom")).not.toBe(await fill("top"));
+});

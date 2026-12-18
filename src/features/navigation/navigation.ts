@@ -50,11 +50,13 @@ export const TABS = {
       {
         id: "fix-words",
         keywords: [
+          "your words",
           "custom words",
+          "spelling fixes",
+          "misheard words",
           "dictionary",
           "spelling",
           "vocabulary",
-          "misheard spellings",
           "on-device cleanup",
         ],
         label: "Fix words",
@@ -111,6 +113,7 @@ export const TABS = {
         id: "model",
         keywords: [
           "language model",
+          "choose model",
           "rewriting model",
           "qwen",
           "gemma",

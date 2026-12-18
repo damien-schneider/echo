@@ -42,7 +42,7 @@ export function StatusPanel({
         </div>
       ) : null}
       {detail ? (
-        <p className="max-w-[420px] break-words font-mono text-[10.5px] text-e-fg-4">
+        <p className="max-w-[420px] break-words font-mono text-[10.5px] text-e-fg-3">
           {detail}
         </p>
       ) : null}

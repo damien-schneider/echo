@@ -1,7 +1,13 @@
-// mirrors src-tauri/src/overlay/surface.rs — same geometry contract as the native side
-export const setupOverlaySurface = () => {
+import residentGeometry from "@/features/overlay-controls/outline/resident-geometry.json" with {
+  type: "json",
+};
+
+type ResidentGeometry = typeof residentGeometry;
+
+// mirrors src-tauri/src/overlay/surface.rs, with the sizes both sides read from resident-geometry.json
+const installOverlaySurface = (geometry: ResidentGeometry) => {
   const state = window.__ECHO_TEST_STATE__;
-  const INSET = 4;
+  const INSET = geometry.surfaceInset;
   const params = new URLSearchParams(window.location.search);
   const placement = params.get("overlayPlacement");
   state.overlayAnchor =
@@ -25,12 +31,12 @@ export const setupOverlaySurface = () => {
   // mirrors resident_island_dimensions in surface.rs
   const residentSize = (mode: string) => {
     if (isSideDocked(mode)) {
-      return { height: 170, width: 48 };
+      return geometry.sideDock;
     }
     if (mode === "compact") {
-      return { height: 8, width: 72 };
+      return geometry.restingSliver;
     }
-    return { height: 44, width: 236 };
+    return geometry.hoverToolbar;
   };
 
   const notchInset = (mode: string) =>
@@ -116,4 +122,10 @@ export const setupOverlaySurface = () => {
       callback({ event, id: 0, payload: surface });
     }
   };
+};
+
+// The harness runs each setup from its source text, so this one brings the size table with it.
+export const setupOverlaySurface = {
+  toString: () =>
+    `() => (${installOverlaySurface.toString()})(${JSON.stringify(residentGeometry)})`,
 };

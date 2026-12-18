@@ -3,7 +3,7 @@ import { SettingRow } from "@/features/settings/setting-row";
 import type { ClipboardHandling } from "@/lib/types";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
@@ -17,7 +17,7 @@ const isClipboardHandling = (value: unknown) =>
 
 /** What stays on the clipboard once the text is pasted. */
 export const ClipboardHandlingSetting = () => {
-  const selected = useSetting("clipboard_handling") ?? "dont_modify";
+  const selected = useSettingOrDefault("clipboard_handling");
   const updating = useIsSettingUpdating("clipboard_handling");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (

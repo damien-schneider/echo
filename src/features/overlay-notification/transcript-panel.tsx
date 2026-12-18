@@ -92,7 +92,7 @@ export const TranscriptPanel = ({
   };
   return (
     <dialog
-      aria-label="Dictated text Echo could not place"
+      aria-label="Dictated text Echo couldn’t place"
       className="echo-island-panel m-0 flex flex-col gap-3 border-0"
       open={true}
     >

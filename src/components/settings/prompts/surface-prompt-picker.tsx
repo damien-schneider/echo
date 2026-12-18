@@ -34,7 +34,7 @@ export const SurfacePromptPicker = ({
   const isUpdating = useIsSettingUpdating(setting);
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const library = usePromptLibraryStore((s) => s.library);
-  const entries = library.status === "ready" ? library.entries : [];
+  const entries = library.status === "ready" ? library.data : [];
   const choices = surfaceChoices(surface, entries);
   return (
     <Select

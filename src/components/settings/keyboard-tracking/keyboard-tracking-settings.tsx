@@ -3,10 +3,10 @@ import { InputTrackingIdleTimeout } from "@/components/settings/input-tracking-i
 import { TypedTextSwitch } from "@/components/settings/input-tracking-toggle";
 import { AccessibilityStatus } from "@/components/settings/keyboard-tracking/accessibility-status";
 import { SettingsSection } from "@/features/settings/settings-section";
-import { useSetting } from "@/stores/settings-store";
+import { useSettingOrDefault } from "@/stores/settings-store";
 
 export const KeyboardTrackingSettings = () => {
-  const inputTrackingEnabled = useSetting("input_tracking_enabled") ?? false;
+  const inputTrackingEnabled = useSettingOrDefault("input_tracking_enabled");
   return (
     <SettingsSection
       action={<TypedTextSwitch />}

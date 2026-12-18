@@ -6,6 +6,7 @@ pub mod audio_toolkit;
 mod caret;
 mod clipboard;
 pub mod commands;
+mod copy;
 mod dictation;
 mod features;
 mod helpers;
@@ -262,10 +263,7 @@ fn initialize_core_logic(app_handle: &AppHandle) -> anyhow::Result<()> {
             }
             match event.id.as_ref() {
                 "settings" => startup::show_settings(app),
-                "check_updates" => {
-                    show_main_window(app);
-                    updates::check_in_background(app);
-                }
+                "check_updates" => tray::check_for_updates(app),
                 "cancel" => {
                     use crate::utils::cancel_current_operation;
 
@@ -340,35 +338,7 @@ fn build_console_filter() -> env_filter::Filter {
 
 /// Window drops — no window shown, only error dialog.
 async fn validate_and_transcribe_file(app: AppHandle, file_path: PathBuf) -> Result<(), String> {
-    if !file_path.exists() {
-        let error_payload = serde_json::json!({
-            "title": "File Not Found",
-            "message": "The selected file could not be found.",
-            "details": format!("Path: {}", file_path.display())
-        });
-        let _ = app.emit("show-error-dialog", error_payload);
-        return Err("File not found".to_string());
-    }
-
-    let valid_extensions = [
-        "wav", "wave", "mp3", "m4a", "aac", "ogg", "oga", "mp4", "mov", "avi", "mkv", "webm", "flv",
-    ];
-    let extension = file_path
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_lowercase())
-        .unwrap_or_default();
-
-    if !valid_extensions.contains(&extension.as_str()) {
-        let error_payload = serde_json::json!({
-            "title": "Unsupported File Format",
-            "message": format!("The file format '.{}' is not supported.", extension),
-            "details": "Supported formats: Audio (wav, mp3, m4a, ogg) and Video (mp4, mov, mkv, webm)"
-        });
-        let _ = app.emit("show-error-dialog", error_payload);
-        return Err(format!("Unsupported file format: .{}", extension));
-    }
-
+    commands::file_transcription::refuse_unusable_file(&app, &file_path)?;
     commands::file_transcription::transcribe_audio_file(app, file_path).await
 }
 
@@ -378,35 +348,9 @@ async fn validate_and_transcribe_file_icon_drop(
     file_path: PathBuf,
     show_window_after: bool,
 ) -> Result<(), String> {
-    if !file_path.exists() {
-        let error_payload = serde_json::json!({
-            "title": "File Not Found",
-            "message": "The selected file could not be found.",
-            "details": format!("Path: {}", file_path.display())
-        });
-        let _ = app.emit("show-error-dialog", error_payload);
+    if let Err(refusal) = commands::file_transcription::refuse_unusable_file(&app, &file_path) {
         startup::show_main_window(&app);
-        return Err("File not found".to_string());
-    }
-
-    let valid_extensions = [
-        "wav", "wave", "mp3", "m4a", "aac", "ogg", "oga", "mp4", "mov", "avi", "mkv", "webm", "flv",
-    ];
-    let extension = file_path
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_lowercase())
-        .unwrap_or_default();
-
-    if !valid_extensions.contains(&extension.as_str()) {
-        let error_payload = serde_json::json!({
-            "title": "Unsupported File Format",
-            "message": format!("The file format '.{}' is not supported.", extension),
-            "details": "Supported formats: Audio (wav, mp3, m4a, ogg) and Video (mp4, mov, mkv, webm)"
-        });
-        let _ = app.emit("show-error-dialog", error_payload);
-        startup::show_main_window(&app);
-        return Err(format!("Unsupported file format: .{}", extension));
+        return Err(refusal);
     }
 
     let outcome = commands::file_transcription::transcribe_audio_file(app.clone(), file_path).await;
@@ -666,6 +610,8 @@ pub fn run() {
             commands::open_recordings_folder,
             commands::models::get_transcription_profiles,
             commands::models::select_transcription_model_size,
+            commands::models::download_transcription_profile,
+            commands::models::download_language_model,
             commands::models::download_configured_transcription_model,
             commands::models::delete_model,
             commands::models::reveal_model_file,
@@ -713,6 +659,7 @@ pub fn run() {
             commands::history::retranscribe_history_entry,
             commands::history::reprocess_history_entry,
             commands::history::get_history_entry_transcription,
+            commands::history::count_history_entries_beyond_limit,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
             commands::input_tracking::get_input_entries,

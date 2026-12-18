@@ -31,7 +31,7 @@ export const DotProgress = ({ className, label, value }: DotProgressProps) => {
       </defs>
       <rect
         className={cn(
-          "[filter:drop-shadow(0_0_4px_var(--e-glow-3))]",
+          "transition-[width] duration-(--e-dur-2) ease-(--e-ease-out) [filter:drop-shadow(0_0_4px_var(--e-glow-3))]",
           value === null && "animate-pulse"
         )}
         fill={`url(#${gradientId})`}
@@ -41,6 +41,7 @@ export const DotProgress = ({ className, label, value }: DotProgressProps) => {
       />
       <svg
         aria-hidden="true"
+        className="transition-[x,width] duration-(--e-dur-2) ease-(--e-ease-out)"
         overflow="visible"
         width={`${100 - done}%`}
         x={`${done}%`}
@@ -57,7 +58,7 @@ export const DotProgress = ({ className, label, value }: DotProgressProps) => {
         />
       </svg>
       <circle
-        className="fill-e-lit [filter:drop-shadow(0_0_4px_var(--e-glow-3))]"
+        className="fill-e-lit transition-[cx] duration-(--e-dur-2) ease-(--e-ease-out) [filter:drop-shadow(0_0_4px_var(--e-glow-3))]"
         cx={`${done}%`}
         cy="3"
         r="3"

@@ -49,6 +49,12 @@ impl HistoryManager {
         connect(&self.db_path)
     }
 
+    fn announce_change(&self) {
+        if let Err(e) = self.app_handle.emit("history-updated", ()) {
+            error!("Failed to emit history-updated event: {e}");
+        }
+    }
+
     pub async fn save_transcription(
         &self,
         audio_samples: Vec<f32>,
@@ -70,18 +76,14 @@ impl HistoryManager {
         if let Err(e) = self.cleanup_old_entries() {
             error!("Failed to clean up old history entries: {e:#}");
         }
-        if let Err(e) = self.app_handle.emit("history-updated", ()) {
-            error!("Failed to emit history-updated event: {}", e);
-        }
+        self.announce_change();
 
         Ok(id)
     }
 
     pub(crate) fn rename_entry(&self, id: i64, title: &str) -> Result<()> {
         set_entry_title(&self.get_connection()?, id, title)?;
-        if let Err(e) = self.app_handle.emit("history-updated", ()) {
-            error!("Failed to emit history-updated event: {}", e);
-        }
+        self.announce_change();
         Ok(())
     }
 
@@ -98,6 +100,15 @@ impl HistoryManager {
             | RecordingRetentionPeriod::Weeks2
             | RecordingRetentionPeriod::Months3 => self.cleanup_by_time(retention_period),
         }
+    }
+
+    /// Lets the size control say how many entries a smaller size deletes.
+    pub(crate) fn entries_beyond_limit(&self, limit: usize) -> Result<usize> {
+        let retention = crate::settings::get_recording_retention_period(&self.app_handle);
+        if retention != RecordingRetentionPeriod::PreserveLimit {
+            return Ok(0);
+        }
+        unsaved_beyond(&self.get_connection()?, limit)
     }
 
     fn delete_entries_and_files(&self, entries: &[(i64, String)]) -> Result<usize> {
@@ -130,60 +141,24 @@ impl HistoryManager {
 
     fn cleanup_by_count(&self, limit: usize) -> Result<()> {
         let conn = self.get_connection()?;
-
-        let mut stmt = conn.prepare(
-            "SELECT id, file_name FROM transcription_history WHERE saved = 0 ORDER BY timestamp DESC",
-        )?;
-
-        let rows = stmt.query_map([], |row| {
-            Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
-        })?;
-
-        let mut entries: Vec<(i64, String)> = Vec::new();
-        for row in rows {
-            entries.push(row?);
+        let entries = unsaved_entries(&conn, "1 ORDER BY timestamp DESC", [])?;
+        let deleted_count = self.delete_entries_and_files(entries.get(limit..).unwrap_or(&[]))?;
+        if deleted_count > 0 {
+            debug!("Cleaned up {deleted_count} old history entries by count");
         }
-
-        if entries.len() > limit {
-            let entries_to_delete = &entries[limit..];
-            let deleted_count = self.delete_entries_and_files(entries_to_delete)?;
-            if deleted_count > 0 {
-                debug!("Cleaned up {} old history entries by count", deleted_count);
-            }
-        }
-
         Ok(())
     }
 
     fn cleanup_by_time(&self, retention_period: RecordingRetentionPeriod) -> Result<()> {
-        let conn = self.get_connection()?;
-
-        let Some(cutoff_timestamp) = retention_period.cutoff_timestamp(Utc::now().timestamp())
-        else {
+        let Some(cutoff) = retention_period.cutoff_timestamp(Utc::now().timestamp()) else {
             return Ok(());
         };
-
-        let mut stmt = conn.prepare(
-            "SELECT id, file_name FROM transcription_history WHERE saved = 0 AND timestamp < ?1",
-        )?;
-
-        let rows = stmt.query_map(params![cutoff_timestamp], |row| {
-            Ok((row.get::<_, i64>("id")?, row.get::<_, String>("file_name")?))
-        })?;
-
-        let mut entries_to_delete: Vec<(i64, String)> = Vec::new();
-        for row in rows {
-            entries_to_delete.push(row?);
-        }
-
-        let deleted_count = self.delete_entries_and_files(&entries_to_delete)?;
+        let conn = self.get_connection()?;
+        let entries = unsaved_entries(&conn, "timestamp < ?1", params![cutoff])?;
+        let deleted_count = self.delete_entries_and_files(&entries)?;
         if deleted_count > 0 {
-            debug!(
-                "Cleaned up {} old history entries based on retention period",
-                deleted_count
-            );
+            debug!("Cleaned up {deleted_count} old history entries based on retention period");
         }
-
         Ok(())
     }
 
@@ -217,9 +192,7 @@ impl HistoryManager {
 
         debug!("Toggled saved status for entry {}: {}", id, new_saved);
 
-        if let Err(e) = self.app_handle.emit("history-updated", ()) {
-            error!("Failed to emit history-updated event: {}", e);
-        }
+        self.announce_change();
 
         Ok(())
     }
@@ -260,9 +233,7 @@ impl HistoryManager {
 
         debug!("Deleted history entry with id: {}", id);
 
-        if let Err(e) = self.app_handle.emit("history-updated", ()) {
-            error!("Failed to emit history-updated event: {}", e);
-        }
+        self.announce_change();
 
         Ok(())
     }
@@ -286,9 +257,7 @@ impl HistoryManager {
 
         debug!("Retranscribed history entry with id: {}", id);
 
-        if let Err(e) = self.app_handle.emit("history-updated", ()) {
-            error!("Failed to emit history-updated event: {}", e);
-        }
+        self.announce_change();
 
         Ok(())
     }
@@ -316,9 +285,7 @@ impl HistoryManager {
             id
         );
 
-        if let Err(e) = self.app_handle.emit("history-updated", ()) {
-            error!("Failed to emit history-updated event: {}", e);
-        }
+        self.announce_change();
 
         Ok(())
     }
@@ -369,6 +336,27 @@ fn insert_entry(conn: &mut Connection, entry: &NewEntry) -> Result<(i64, String)
     )?;
     tx.commit()?;
     Ok((id, file_name))
+}
+
+fn unsaved_entries(
+    conn: &Connection,
+    condition: &str,
+    params: impl rusqlite::Params,
+) -> Result<Vec<(i64, String)>> {
+    let sql =
+        format!("SELECT id, file_name FROM transcription_history WHERE saved = 0 AND {condition}");
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map(params, |row| Ok((row.get("id")?, row.get("file_name")?)))?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+fn unsaved_beyond(conn: &Connection, limit: usize) -> Result<usize> {
+    let unsaved: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM transcription_history WHERE saved = 0",
+        [],
+        |row| row.get(0),
+    )?;
+    Ok(usize::try_from(unsaved)?.saturating_sub(limit))
 }
 
 fn set_entry_title(conn: &Connection, id: i64, title: &str) -> Result<()> {

@@ -8,17 +8,18 @@ import { KeyCombo } from "@/features/settings/key-cap";
 import { MonoLabel } from "@/features/settings/mono-label";
 import { useDictateKeys } from "@/features/shortcuts/use-dictate-keys";
 import { cn } from "@/lib/utils";
-import { useSetting } from "@/stores/settings-store";
-
-const SLOT_CLASSES = {
-  bottom: "bottom-0 left-1/2 h-3 w-[120px] -translate-x-1/2 rounded-t-md",
-  left: "top-1/2 left-0 h-[88px] w-3 -translate-y-1/2 rounded-r-md",
-  right: "top-1/2 right-0 h-[88px] w-3 -translate-y-1/2 rounded-l-md",
-  top: "top-0 left-1/2 h-3 w-[120px] -translate-x-1/2 rounded-b-md",
-} as const satisfies Record<DockEdge, string>;
+import { useSetting, useSettingOrDefault } from "@/stores/settings-store";
 
 const EDGES = ["top", "right", "bottom", "left"] as const;
 
+const SLOT_CLASSES = {
+  bottom: "bottom-0 left-1/2 h-[13px] w-[136px] -translate-x-1/2 rounded-t-md",
+  left: "top-1/2 left-0 h-[100px] w-[13px] -translate-y-1/2 rounded-r-md",
+  right: "top-1/2 right-0 h-[100px] w-[13px] -translate-y-1/2 rounded-l-md",
+  top: "top-0 left-1/2 h-[13px] w-[136px] -translate-x-1/2 rounded-b-md",
+} as const satisfies Record<DockEdge, string>;
+
+// Each edge keeps its own island; the ones not in use wait just past their edge.
 const DOCK_CLASSES = {
   bottom: "bottom-0",
   left: "left-0",
@@ -26,49 +27,87 @@ const DOCK_CLASSES = {
   top: "top-0",
 } as const satisfies Record<DockEdge, string>;
 
+const AWAY_CLASSES = {
+  bottom: "translate-y-16",
+  left: "-translate-x-16",
+  right: "translate-x-16",
+  top: "-translate-y-16",
+} as const satisfies Record<DockEdge, string>;
+
+// Clear of the frame's 28 px corners, so no shoulder is cut by the rounding.
 const ALONG_VERTICAL = {
-  center: "top-1/2 -translate-y-1/2",
-  end: "bottom-3",
-  start: "top-3",
+  center: "top-[calc(50%-114px)]",
+  end: "top-[calc(100%-258px)]",
+  start: "top-[30px]",
 } as const satisfies Record<DockAlong, string>;
 
 const ALONG_HORIZONTAL = {
-  center: "left-1/2 -translate-x-1/2",
-  end: "right-[12%]",
+  center: "left-[calc(50%-114px)]",
+  end: "left-[calc(88%-228px)]",
   start: "left-[12%]",
 } as const satisfies Record<DockAlong, string>;
 
-// Beside the Dictate button, on the screen side of the island.
+// Beside the lit Dictate button (its centre is 65 px along the island), on the screen side.
 const TIP_CLASSES = {
-  bottom: "bottom-full left-[56px] mb-2.5 -translate-x-1/2",
-  left: "top-[42px] left-full ml-2.5",
-  right: "top-[42px] right-full mr-2.5",
-  top: "top-full left-[56px] mt-2.5 -translate-x-1/2",
+  bottom: "bottom-[53px] left-[65px] -translate-x-1/2",
+  left: "top-[50px] left-[53px]",
+  right: "top-[50px] right-[53px]",
+  top: "top-[53px] left-[65px] -translate-x-1/2",
 } as const satisfies Record<DockEdge, string>;
 
+// The document steps aside from the island and its tip.
 const WINDOW_CLASSES = {
   bottom: "top-[22px] left-6",
-  left: "top-[34px] right-6",
+  left: "top-[34px] left-[calc(100%-264px)]",
   right: "top-[34px] left-6",
-  top: "top-[60px] left-6",
+  top: "top-[96px] left-6",
 } as const satisfies Record<DockEdge, string>;
+
+const MOVE = "duration-(--e-dur-3) ease-(--e-ease-out)";
 
 const DOC_LINES = [
   "Ship the island fix before lunch",
   "Move the review to Monday at 10",
 ];
 
-const DictateTip = ({ edge }: { edge: DockEdge }) => {
-  const keys = useDictateKeys();
+const DictateTip = ({ edge }: { edge: DockEdge }) => (
+  <div
+    className={cn(
+      "absolute flex h-[31px] items-center gap-2 whitespace-nowrap rounded-full bg-(--e-raised-fill) pr-2 pl-3 shadow-[inset_0_1px_0_var(--e-edge),0_10px_24px_var(--e-shadow-1)]",
+      TIP_CLASSES[edge]
+    )}
+  >
+    <span className="font-medium text-[13px] text-e-fg-1">Dictate</span>
+    <KeyCombo keys={useDictateKeys()} size="sm" state="ghost" />
+  </div>
+);
+
+interface EdgeIslandProps {
+  along: DockAlong;
+  edge: DockEdge;
+  isDocked: boolean;
+}
+
+/// Slides in from its edge when docked there and back out when the island moves.
+const EdgeIsland = ({ along, edge, isDocked }: EdgeIslandProps) => {
+  const isHorizontal = edge === "top" || edge === "bottom";
   return (
     <div
+      aria-hidden="true"
       className={cn(
-        "absolute flex h-7 items-center gap-2 whitespace-nowrap rounded-[14px] bg-(--e-raised-fill) px-2.5 shadow-[inset_0_1px_0_var(--e-edge),0_10px_24px_var(--e-shadow-1)]",
-        TIP_CLASSES[edge]
+        "absolute transition-[top,left,translate,opacity,visibility]",
+        MOVE,
+        DOCK_CLASSES[edge],
+        isHorizontal ? ALONG_HORIZONTAL[along] : ALONG_VERTICAL[along],
+        !isDocked &&
+          cn(
+            "motion-reduce:translate-none invisible opacity-0 ease-(--e-ease-in)",
+            AWAY_CLASSES[edge]
+          )
       )}
     >
-      <span className="font-medium text-[12px] text-e-fg-1">Dictate</span>
-      <KeyCombo keys={keys} size="sm" state="ghost" />
+      <DockedIsland edge={edge} />
+      <DictateTip edge={edge} />
     </div>
   );
 };
@@ -76,7 +115,8 @@ const DictateTip = ({ edge }: { edge: DockEdge }) => {
 const AppWindow = ({ edge }: { edge: DockEdge }) => (
   <div
     className={cn(
-      "absolute flex w-[240px] flex-col gap-[7px] px-4 py-3.5",
+      "absolute flex w-[240px] flex-col gap-[7px] px-4 py-3.5 transition-[top,left]",
+      MOVE,
       WINDOW_CLASSES[edge]
     )}
   >
@@ -95,46 +135,49 @@ const AppWindow = ({ edge }: { edge: DockEdge }) => (
 
 /** A small screen showing where the island sits, drawn from the dock setting. */
 export function IslandPreview() {
-  const isShown = (useSetting("overlay_position") ?? "edge") === "edge";
+  const isShown = useSettingOrDefault("overlay_position") === "edge";
   const { along, edge } = islandPlacement({
     edge: useSetting("overlay_dock_edge"),
     offset: useSetting("overlay_dock_offset"),
   });
-  const isHorizontal = edge === "top" || edge === "bottom";
   return (
     <figure
       aria-label={
         isShown ? `Island docked on the ${edge} edge` : "Island hidden"
       }
-      className="relative h-[270px] overflow-hidden rounded-[28px] bg-linear-to-b from-50% from-e-surface to-e-surface-top shadow-[inset_0_1px_0_var(--e-edge),0_30px_60px_var(--e-shadow-3)]"
+      className="relative h-[305px] overflow-hidden rounded-[28px] bg-linear-to-b from-50% from-e-surface to-e-surface-top shadow-[inset_0_1px_0_var(--e-edge),0_30px_60px_var(--e-shadow-3)]"
     >
-      {EDGES.filter((slot) => !isShown || slot !== edge).map((slot) => (
+      {EDGES.map((slot) => (
         <span
           aria-hidden="true"
-          className={cn("absolute bg-e-fill-2", SLOT_CLASSES[slot])}
+          className={cn(
+            "absolute bg-e-fill-2 transition-opacity",
+            MOVE,
+            SLOT_CLASSES[slot],
+            isShown && slot === edge && "opacity-0"
+          )}
           key={slot}
         />
       ))}
       <AppWindow edge={isShown ? edge : "right"} />
-      {isShown ? (
-        <div
-          className={cn(
-            "absolute",
-            DOCK_CLASSES[edge],
-            isHorizontal ? ALONG_HORIZONTAL[along] : ALONG_VERTICAL[along]
-          )}
-        >
-          <DictateTip edge={edge} />
-          <DockedIsland edge={edge} />
-        </div>
-      ) : (
-        <MonoLabel
-          className="absolute top-1/2 right-10 -translate-y-1/2"
-          tone="faint"
-        >
-          Island hidden
-        </MonoLabel>
-      )}
+      {EDGES.map((slot) => (
+        <EdgeIsland
+          along={along}
+          edge={slot}
+          isDocked={isShown && slot === edge}
+          key={slot}
+        />
+      ))}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-1/2 right-10 -translate-y-1/2 transition-opacity",
+          MOVE,
+          isShown && "opacity-0"
+        )}
+      >
+        <MonoLabel tone="faint">Island hidden</MonoLabel>
+      </span>
     </figure>
   );
 }

@@ -136,14 +136,14 @@ test("Files follows a dropped file from progress to History, and clears finished
   await emitTauriEvent(page, "file-transcription-progress", {
     fileName: "interview.m4a",
     jobId: 1,
-    message: "Transcribing 38m 0s of audio...",
+    message: "Transcribing 38 min of audio…",
     progress: 0.42,
     status: "transcribing",
   });
 
   const now = page.getByRole("region", { name: "Now" });
   await expect(now).toContainText("interview.m4a");
-  await expect(now).toContainText("Transcribing 38m 0s of audio…");
+  await expect(now).toContainText("Transcribing 38 min of audio…");
   await expect(now.getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",
     "42"
@@ -158,14 +158,14 @@ test("Files follows a dropped file from progress to History, and clears finished
   await emitTauriEvent(page, "file-transcription-progress", {
     fileName: "demo.mov",
     jobId: 2,
-    message: "Extracting audio from video...",
+    message: "Extracting the audio…",
     progress: 0,
     status: "decoding",
   });
   await emitTauriEvent(page, "file-transcription-error", {
     fileName: "demo.mov",
     jobId: 2,
-    message: "Failed to extract audio: x. Make sure FFmpeg is installed.",
+    message: "Couldn’t extract the audio. Install FFmpeg, then drop it again.",
   });
 
   const today = page.getByRole("region", { name: "Today" });
@@ -201,7 +201,9 @@ test("deleting a dictation takes a second click", async ({ page }) => {
   await row.getByRole("button", { name: "Delete" }).click();
   expect(await invokedCommands(page)).not.toContain("delete_history_entry");
 
-  await row.getByRole("button", { name: "Click again to delete" }).click();
+  await row
+    .getByRole("button", { name: "Delete: click again to confirm" })
+    .click();
   await expect
     .poll(() => invokedCommandPayloads(page, "delete_history_entry"))
     .toEqual(['{"id":7}']);

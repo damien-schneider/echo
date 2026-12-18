@@ -57,7 +57,7 @@ const ChatPromptPill = ({
     onClick={menu.toggle}
     onMouseDown={(event) => event.preventDefault()}
     size="sm"
-    title="Choose a prompt, or type / in the message"
+    title="Choose a prompt"
     type="button"
     variant="ghost"
   >
@@ -201,7 +201,9 @@ const usePromptedChat = (options: PromptedChatOptions) => {
       chatPrompt
         .choose(choice)
         .catch(() =>
-          chat.showError("Echo could not remember this prompt for next time.")
+          chat.showError(
+            "Couldn’t remember this prompt for next time. Try again."
+          )
         );
     },
     setInput: chat.setInput,

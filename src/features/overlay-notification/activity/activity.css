@@ -22,7 +22,7 @@
   min-width: 230px;
   max-width: calc(100vw - 40px);
   min-height: 44px;
-  padding: 0 10px 0 14px;
+  padding: 8px 10px 8px 14px;
   overflow: hidden;
   font-size: 13px;
   color: var(--e-fg-1);
@@ -43,8 +43,10 @@
   padding-inline: 18px;
 }
 
+/* grows with its title so no model name is cut; the figure is tabular, so the width holds while it counts */
 .echo-island-activity[data-layout="progress"] {
-  width: 300px;
+  min-width: 300px;
+  max-width: 380px;
   min-height: 56px;
 }
 
@@ -67,8 +69,10 @@
   padding: 12px 14px 18px;
 }
 
+/* while the bars hand over to the mark the button is briefly wider: it grows inward, never past the edge */
 .echo-island-activity[data-layout="live"] > .echo-island-activity-action {
   grid-area: submit;
+  justify-self: end;
 }
 
 .echo-island-activity[data-layout="live"] > .echo-island-close {
@@ -85,6 +89,15 @@
   color: var(--e-fg-1);
   letter-spacing: -0.2px;
   white-space: nowrap;
+  /* the band grows into the live panel first; the words arrive as it opens, not cut by its edge */
+  animation: echo-island-words-in var(--e-dur-3) var(--e-ease-out) 80ms both;
+}
+
+@keyframes echo-island-words-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
 }
 
 /* under a notch the band sits below the cut-out, and the words read in from the right */
@@ -141,8 +154,8 @@
 }
 
 .echo-island-activity-figure {
-  font-size: 11.5px;
-  color: var(--e-fg-3);
+  font-size: 11px;
+  color: var(--e-fg-1);
 }
 
 .echo-island-activity-timer {
@@ -181,77 +194,10 @@
 }
 
 .echo-island-labeled {
-  --cui-button-padding-x: 11px;
+  --cui-button-padding-inline: 11px;
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: -0.1px;
-}
-
-/* a progress bar: the lit thread up to its glowing head, then a dotted track still to go */
-.echo-island-progress {
-  position: relative;
-  width: 100%;
-  height: 6px;
-}
-
-.echo-island-progress-track {
-  position: absolute;
-  inset: 1.8px 0 1.8px calc(var(--echo-progress) + 12.8px);
-  background:
-    radial-gradient(circle, var(--e-fill-3) 1.2px, transparent 1.3px) 0 50% /
-    7.3px 2.4px repeat-x;
-}
-
-.echo-island-progress-done {
-  position: absolute;
-  top: 2.25px;
-  left: 0;
-  width: var(--echo-progress);
-  height: 1.5px;
-  background: linear-gradient(90deg, var(--e-haze-3), var(--e-lit));
-  border-radius: 999px;
-  box-shadow: 0 0 8px var(--e-glow-3);
-}
-
-.echo-island-progress-head {
-  position: absolute;
-  top: 0;
-  left: calc(var(--echo-progress) - 3px);
-  width: 6px;
-  height: 6px;
-  background: var(--e-lit);
-  border-radius: 999px;
-  box-shadow: 0 0 8px var(--e-glow-3);
-}
-
-@keyframes echo-island-progress-wander {
-  0%,
-  100% {
-    left: 0;
-  }
-
-  50% {
-    left: calc(100% - 6px);
-  }
-}
-
-.echo-island-progress[data-indeterminate="true"] .echo-island-progress-done {
-  display: none;
-}
-
-.echo-island-progress[data-indeterminate="true"] .echo-island-progress-track {
-  left: 0;
-}
-
-.echo-island-progress[data-indeterminate="true"] .echo-island-progress-head {
-  animation: echo-island-progress-wander 1.8s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .echo-island-progress[data-indeterminate="true"] .echo-island-progress-head {
-    left: 0;
-    animation: none;
-  }
 }
 
 /* the timer's own controls come first; Stop closes the row */
@@ -267,4 +213,15 @@
 .echo-island-activity-words.notch-transcript-text-overflowing {
   -webkit-mask-image: -webkit-linear-gradient(left, transparent, black 32%);
   mask-image: linear-gradient(to right, transparent, black 32%);
+}
+
+/* the waiting dots and the voice bars sit in the finish button, as wide as they draw */
+.echo-island-activity-submit:is([data-face="level"], [data-face="pending"]) {
+  --cui-button-padding-inline: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-island-activity-words {
+    animation: none;
+  }
 }

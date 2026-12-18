@@ -1,4 +1,4 @@
-export type OSType = "macos" | "windows" | "linux" | "unknown";
+import type { OsPlatform } from "@/lib/os";
 
 type KeyIdentity = Pick<KeyboardEvent, "code" | "key">;
 
@@ -8,8 +8,10 @@ const DIGIT_KEY_RE = /^Digit\d$/;
 const NUMPAD_DIGIT_RE = /^Numpad\d$/;
 const UNIDENTIFIED = "Unidentified";
 
-const altName = (osType: OSType) => (osType === "macos" ? "option" : "alt");
-const metaName = (osType: OSType) => (osType === "macos" ? "command" : "super");
+const altName = (platform: OsPlatform) =>
+  platform === "mac" ? "option" : "alt";
+const metaName = (platform: OsPlatform) =>
+  platform === "mac" ? "command" : "super";
 
 const fixedCodeNames: Record<string, string> = {
   ArrowDown: "down",
@@ -56,7 +58,7 @@ const fixedCodeNames: Record<string, string> = {
   Tab: "tab",
 };
 
-const getKeyFromCode = (code: string, osType: OSType): string => {
+const getKeyFromCode = (code: string, platform: OsPlatform): string => {
   if (FUNCTION_KEY_RE.test(code) || LETTER_KEY_RE.test(code)) {
     return code.replace("Key", "").toLowerCase();
   }
@@ -69,12 +71,12 @@ const getKeyFromCode = (code: string, osType: OSType): string => {
   switch (code) {
     case "AltLeft":
     case "AltRight":
-      return altName(osType);
+      return altName(platform);
     case "MetaLeft":
     case "MetaRight":
     case "OSLeft":
     case "OSRight":
-      return metaName(osType);
+      return metaName(platform);
     default:
       return fixedCodeNames[code] ?? code.toLowerCase();
   }
@@ -94,13 +96,13 @@ const fixedKeyPropNames: Record<string, string> = {
   Shift: "shift",
 };
 
-const getKeyFromKeyProp = (key: string, osType: OSType): string => {
+const getKeyFromKeyProp = (key: string, platform: OsPlatform): string => {
   switch (key) {
     case "Alt":
-      return altName(osType);
+      return altName(platform);
     case "Meta":
     case "OS":
-      return metaName(osType);
+      return metaName(platform);
     default:
       return fixedKeyPropNames[key] ?? key.toLowerCase().replaceAll(" ", "");
   }
@@ -108,13 +110,13 @@ const getKeyFromKeyProp = (key: string, osType: OSType): string => {
 
 export const getKeyName = (
   { code, key }: KeyIdentity,
-  osType: OSType = "unknown"
+  platform: OsPlatform = "windows"
 ): string | null => {
   if (code && code !== UNIDENTIFIED) {
-    return getKeyFromCode(code, osType);
+    return getKeyFromCode(code, platform);
   }
   if (key && key !== UNIDENTIFIED) {
-    return getKeyFromKeyProp(key, osType);
+    return getKeyFromKeyProp(key, platform);
   }
   return null;
 };

@@ -10,9 +10,6 @@ export const SELECTION_KEYS = {
   { label: string; promptLabel: string | null }
 >;
 
-/** Shift pressed twice is detected by the backend; it cannot be rebound. */
-export const SAVE_KEY_LABELS = ["⇧", "⇧"] as const;
-
 /** "⌥ 1 · POLISH", "SHIFT TWICE · SAVE". */
 export const keyLegendLabel = (id: SelectionKeyId, keys: readonly string[]) =>
   `${id === "save" ? "Shift twice" : keys.join(" ")} · ${SELECTION_KEYS[id].label}`.toUpperCase();

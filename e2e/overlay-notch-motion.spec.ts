@@ -35,7 +35,7 @@ const samplePolishCloseTrajectory = (page: Page) =>
       (element) => element.textContent === "Polish"
     );
     const close = document.querySelector<HTMLButtonElement>(
-      '[aria-label="Close Polish model panel"]'
+      '[aria-label="Close the language model panel"]'
     );
     if (!(heading && close)) {
       throw new Error("Polish panel controls are missing");

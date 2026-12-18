@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { IslandActions } from "@/features/overlay-controls/island-actions";
+import residentGeometry from "@/features/overlay-controls/outline/resident-geometry.json";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
 import type { IslandControlMotionPhase } from "@/features/overlay-controls/runtime/island-control-state";
 import type {
@@ -22,6 +23,23 @@ import type { ResidentHover } from "@/features/overlay-controls/runtime/use-resi
 import "@/features/overlay-controls/resident-island.css";
 
 type ResidentOrientation = "horizontal" | "vertical";
+
+interface ResidentSizeStyle extends CSSProperties {
+  "--echo-resident-height": string;
+  "--echo-resident-width": string;
+}
+
+/// The box Rust reserves for this dock, from the size table both sides read.
+const residentSize = (orientation: ResidentOrientation): ResidentSizeStyle => {
+  const size =
+    orientation === "vertical"
+      ? residentGeometry.sideDock
+      : residentGeometry.hoverToolbar;
+  return {
+    "--echo-resident-height": `${size.height}px`,
+    "--echo-resident-width": `${size.width}px`,
+  };
+};
 
 interface ActionPorts {
   actionState: IslandActionState;
@@ -113,13 +131,13 @@ interface DockGripProps {
 
 const DockGrip = ({ drag, isLive }: DockGripProps) => (
   <button
-    aria-label="Move Echo control"
+    aria-label="Move the island"
     className="echo-island-dock-grip"
     data-live={isLive}
     inert={isLive ? undefined : true}
     onKeyDown={drag.onGripKeyDown}
     onPointerDown={drag.onGripPointerDown}
-    title="Move Echo control"
+    title="Move the island"
     type="button"
   >
     <DotIcon className="echo-island-dock-grip-icon" name="grip" size={14} />
@@ -193,6 +211,7 @@ const ResidentFrame = ({
     onPointerEnter={hover.onPointerEnter}
     onPointerLeave={hover.onPointerLeave}
     ref={residentRef}
+    style={residentSize(orientation)}
   >
     <span aria-hidden="true" className="echo-island-resident-shell" />
     {children}

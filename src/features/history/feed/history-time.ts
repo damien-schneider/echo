@@ -1,13 +1,4 @@
-import { dayKey } from "@/lib/utils/time-format";
-
-const MS_PER_SECOND = 1000;
-const WEEK_DAYS = 7;
-
-export const dateOfSeconds = (seconds: number) =>
-  new Date(seconds * MS_PER_SECOND);
-
-const daysBefore = (date: Date, days: number) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
+import { dayKey, daysBefore, WEEK_DAYS } from "@/lib/utils/time-format";
 
 export interface WeekDay {
   count: number;

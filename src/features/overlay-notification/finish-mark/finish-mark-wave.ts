@@ -1,6 +1,9 @@
-import { REST_LINE } from "@/features/overlay-notification/finish-mark/finish-mark-path";
-
 type Point = readonly [number, number];
+
+export const REST_LINE: readonly [Point, Point] = [
+  [5, 12],
+  [19, 12],
+];
 
 const CHECK: readonly [Point, Point, Point] = [
   [7, 12.5],

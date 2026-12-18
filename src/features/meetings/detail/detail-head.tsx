@@ -1,5 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { MetaLine } from "@/features/entry-list/meta-line";
 import { ExportMenu } from "@/features/meetings/detail/export-menu";
 import {
   formatLength,
@@ -15,7 +16,7 @@ import type { Meeting } from "@/lib/types";
 import { clockTime, dayLabel } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
-const metaLine = (meeting: Meeting, speakers: number) => {
+const metaParts = (meeting: Meeting, speakers: number) => {
   const date = meetingDate(meeting);
   return [
     dayLabel(date, new Date()),
@@ -24,9 +25,7 @@ const metaLine = (meeting: Meeting, speakers: number) => {
     speakers > 0
       ? `${speakers} ${speakers === 1 ? "speaker" : "speakers"}`
       : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ];
 };
 
 interface DetailHeadProps {
@@ -49,6 +48,7 @@ const TranscribeAction = ({ meeting }: { meeting: Meeting }) => {
         disabled={transcription.blocked}
         onTranscribe={run}
         status={meeting.status}
+        subject={meeting.title}
       />
     );
   }
@@ -83,15 +83,13 @@ export const DetailHead = ({
         >
           <DotIcon className="rotate-180" name="chevron-right" />
         </Button>
-        <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+        <div className="flex min-w-0 grow basis-80 flex-col gap-[5px]">
           <h2 className="truncate font-semibold text-[20px] text-e-fg-1 tracking-[-0.3px]">
             {meeting.title}
           </h2>
-          <p className="font-mono text-[11px] text-e-fg-3">
-            {metaLine(meeting, speakers)}
-          </p>
+          <MetaLine parts={metaParts(meeting, speakers)} variant="caption" />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <TranscribeAction meeting={meeting} />
           <ExportMenu
             audioSrc={audioSrc}

@@ -20,6 +20,10 @@ const navigatorPlatform = (): OsPlatform => {
 };
 
 const tauriOsPlatform = (): OsPlatform | null => {
+  // tests and the website have no Tauri window to ask
+  if (typeof window === "undefined") {
+    return null;
+  }
   try {
     switch (tauriPlatform()) {
       case "macos":

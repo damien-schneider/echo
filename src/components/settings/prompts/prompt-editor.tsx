@@ -5,12 +5,18 @@ import { useId, useState } from "react";
 import { SurfaceToggles } from "@/components/settings/prompts/surface-chips";
 import { usePromptActions } from "@/components/settings/prompts/use-prompt-actions";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { ConfirmButton } from "@/features/controls/confirm-button";
+import { InlineError } from "@/features/load-states/inline-error";
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
 import {
   canLeaveSurface,
   type PromptSurface,
 } from "@/features/prompts/prompt-surfaces";
-import { useSecondClickConfirmation } from "@/hooks/use-second-click-confirmation";
+import { tellOnFailure } from "@/lib/async/report-failure";
+import { couldnt } from "@/lib/copy";
+import { errorDetail } from "@/lib/utils";
+
+const SAVE_FAILED = couldnt("save the prompt");
 
 interface PromptEditorProps {
   /** Surfaces the prompt runs on now. */
@@ -33,26 +39,6 @@ const surfaceNote = (
   return null;
 };
 
-const DeletePromptButton = ({
-  onDelete,
-}: {
-  onDelete: () => Promise<void>;
-}) => {
-  const { isAwaitingConfirmation, isRunning, runOnSecondClick } =
-    useSecondClickConfirmation();
-  return (
-    <Button
-      disabled={isRunning}
-      onClick={() => runOnSecondClick(onDelete)}
-      tone={isAwaitingConfirmation ? "danger" : "neutral"}
-      variant="ghost"
-    >
-      <DotIcon name="trash" />
-      {isAwaitingConfirmation ? "Click again to delete" : "Delete prompt"}
-    </Button>
-  );
-};
-
 const FieldKey = ({ children, id }: { children: string; id: string }) => (
   <label className="type-caption text-e-fg-3" htmlFor={id}>
     {children}
@@ -66,7 +52,7 @@ const usePromptDraft = ({ current, entry, onClose }: PromptEditorProps) => {
   const [instruction, setInstruction] = useState(entry?.instruction ?? "");
   const [picked, setPicked] = useState<PromptSurface[]>([...current]);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ detail?: string } | null>(null);
   const draft = { instruction: instruction.trim(), name: name.trim() };
   const isChanged =
     draft.name !== (entry?.name ?? "") ||
@@ -82,8 +68,9 @@ const usePromptDraft = ({ current, entry, onClose }: PromptEditorProps) => {
     name,
     picked,
     remove: async (id: string) => {
-      await actions.remove(id);
-      onClose();
+      if (await tellOnFailure(() => actions.remove(id), "delete the prompt")) {
+        onClose();
+      }
     },
     save: async () => {
       setIsSaving(true);
@@ -92,7 +79,7 @@ const usePromptDraft = ({ current, entry, onClose }: PromptEditorProps) => {
         await actions.save({ draft, id: entry?.id, locked, picked });
         onClose();
       } catch (saveError) {
-        setError(String(saveError));
+        setError({ detail: errorDetail(saveError, SAVE_FAILED) });
       } finally {
         setIsSaving(false);
       }
@@ -177,19 +164,25 @@ export const PromptEditor = (props: PromptEditorProps) => {
       ) : null}
       <SurfacePicks current={current} draft={draft} />
       {draft.error ? (
-        <p className="type-row-desc text-e-rec-text" role="alert">
-          {draft.error}
-        </p>
+        <InlineError detail={draft.error.detail}>{SAVE_FAILED}</InlineError>
       ) : null}
       <div className="flex items-center gap-2">
         {entry && !draft.locked ? (
-          <DeletePromptButton onDelete={() => draft.remove(entry.id)} />
+          <ConfirmButton
+            label="Delete prompt"
+            onConfirm={() => draft.remove(entry.id)}
+          />
         ) : null}
         <span className="flex-1" />
-        <Button onClick={onClose} variant="ghost">
+        <Button onClick={onClose} size="md" variant="ghost">
           Cancel
         </Button>
-        <Button disabled={!draft.canSave} onClick={draft.save} variant="solid">
+        <Button
+          disabled={!draft.canSave}
+          onClick={draft.save}
+          size="md"
+          variant="solid"
+        >
           <DotIcon name="check" />
           {entry ? "Save" : "Create prompt"}
         </Button>

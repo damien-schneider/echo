@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { RecordGlyph } from "@/features/overlay-controls/glyph/record-glyph";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
+import { useShortcutKeys } from "@/features/shortcuts/use-shortcut-names";
+import { useFollowSettings } from "@/stores/settings-store";
 
 interface IslandActionsProps {
   actionState: IslandActionState;
@@ -17,6 +19,19 @@ interface IslandActionsProps {
   voice: MotionValue<number>;
 }
 const actionClassName = "echo-island-action p-0";
+
+/// "Polish selected text (⌥ 1)" once settings name the keys; the bare action until then.
+const withKeys = (title: string, keys: string[]) =>
+  keys.length > 0 ? `${title} (${keys.join(" ")})` : title;
+
+const useActionTitles = (recordLabel: string) => {
+  useFollowSettings();
+  return {
+    chat: withKeys("Open Echo chat", useShortcutKeys("chat")),
+    polish: withKeys("Polish selected text", useShortcutKeys("polish")),
+    record: withKeys(recordLabel, useShortcutKeys("transcribe")),
+  };
+};
 const ACTION_TOOLBAR_VARIANTS = {
   hidden: {
     transition: { staggerChildren: 0.02, staggerDirection: -1 },
@@ -84,6 +99,7 @@ export const IslandActions = ({
   const reduceMotion = useReducedMotion();
   const isRecording = actionState === "recording";
   const recordLabel = isRecording ? "Stop recording" : "Start recording";
+  const titles = useActionTitles(recordLabel);
   return (
     <m.div
       animate={isVisible ? "visible" : "hidden"}
@@ -108,21 +124,21 @@ export const IslandActions = ({
         isActive={isRecording}
         label={recordLabel}
         onAction={onRecord}
-        title={recordLabel}
+        title={titles.record}
       />
       <IslandActionButton
         disabled={actionState !== "idle"}
         icon={<DotIcon name="chat" />}
         label="Open Echo chat"
         onAction={onChat}
-        title="Open Echo chat (Option/Alt+2)"
+        title={titles.chat}
       />
       <IslandActionButton
         disabled={actionState !== "idle"}
         icon={<DotIcon name="wand" />}
         label="Polish selected text"
         onAction={onPolish}
-        title="Polish selected text (Option/Alt+1)"
+        title={titles.polish}
       />
       {orientation === "horizontal" ? (
         <m.span

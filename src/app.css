@@ -6,6 +6,7 @@
 @import "@echo/ui/palette.css";
 @import "@echo/ui/skin.css";
 @import "@echo/ui/shell.css";
+@import "@echo/ui/motion.css";
 
 @source "../node_modules/@ctrl-ui/react/dist";
 
@@ -195,4 +196,77 @@
 
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
   border-radius: var(--radius-control);
+}
+
+/* Notch tabs: the lit pill slides and resizes with the tab it follows, and shrinks to the gear's 28px circle. */
+@layer components {
+  [data-skin="echo"]
+    :where(.notch-tabs [data-control-family="tabs"][data-slot="indicator"]) {
+    transition-timing-function: var(--e-ease-out);
+    transition-duration: var(--e-dur-2);
+    transition-property: width, left, transform, height;
+  }
+
+  [data-skin="echo"]
+    :where(
+      .notch-tabs[data-gear-active]
+        [data-control-family="tabs"][data-slot="indicator"]
+    ) {
+    --cui-tabs-trigger-height: 28px;
+  }
+}
+
+/* Shared enter/exit motion. Only for content that answers a person's action: never on first paint. */
+@utility e-fade-in {
+  transition: opacity var(--e-dur-2) var(--e-ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@utility e-enter {
+  transition-timing-function: var(--e-ease-out);
+  transition-duration: var(--e-dur-2);
+  transition-property: opacity, scale;
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+@utility e-exit {
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.92;
+  transition-timing-function: var(--e-ease-in);
+  transition-duration: var(--e-dur-2);
+  transition-property: opacity, scale;
+}
+
+/* Buttons: hover, press and tone changes ease instead of snapping; the recipe only eases scale. Belongs in the echo skin. */
+@layer components {
+  [data-skin="echo"]
+    :where([data-control-family="button"][data-control="true"]) {
+    transition-timing-function: var(--e-ease-out);
+    transition-duration: var(--e-dur-1);
+    transition-property:
+      scale, translate, color, background-color, border-color, box-shadow;
+  }
+}
+
+/* One keyboard focus ring for custom focusables; scroll areas leave 4px around content so it is never clipped. */
+@utility focus-ring {
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-e-edge-strong;
+}
+
+/* Tooltips: the skin gives every popup the raised surface but ctrl-ui inverts tooltip text, so it vanished. Belongs in the echo skin. */
+@layer components {
+  [data-skin="echo"]
+    :where(
+      [data-control-family="popup"][data-popup-kind="tooltip"][data-popup-part="surface"]
+    ) {
+    --cui-popup-foreground: var(--e-fg-1);
+  }
 }

@@ -10,7 +10,7 @@ import {
 import { SettingRow } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { thisDevice } from "@/lib/os";
-import { useSetting } from "@/stores/settings-store";
+import { useSettingOrDefault } from "@/stores/settings-store";
 
 const RecordingsFolder = () => {
   const appFolder = useFolderPath("get_app_dir_path");
@@ -18,7 +18,7 @@ const RecordingsFolder = () => {
     <SettingRow
       description={
         appFolder.status === "ready"
-          ? abbreviateHomePath(childPath(appFolder.path, "recordings"))
+          ? abbreviateHomePath(childPath(appFolder.data, "recordings"))
           : "Where Echo keeps the audio of each entry."
       }
       title="Recordings folder"
@@ -30,8 +30,7 @@ const RecordingsFolder = () => {
 
 export function PrivacyPage() {
   const keepsBySize =
-    (useSetting("recording_retention_period") || "preserve_limit") ===
-    "preserve_limit";
+    useSettingOrDefault("recording_retention_period") === "preserve_limit";
   return (
     <>
       <KeyboardTrackingSettings />

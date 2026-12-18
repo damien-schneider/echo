@@ -50,14 +50,15 @@ impl AppSettings {
                 name: level.name().to_string(),
                 instruction: Instruction::Builtin(*level),
             }),
-            PromptRef::Custom(id) => self
-                .prompts
-                .iter()
-                .find(|custom| &custom.id == id)
-                .map(|custom| ResolvedPrompt {
-                    name: custom.name.clone(),
-                    instruction: Instruction::Custom(custom.instruction.clone()),
-                }),
+            PromptRef::Custom(id) => {
+                self.prompts
+                    .iter()
+                    .find(|custom| &custom.id == id)
+                    .map(|custom| ResolvedPrompt {
+                        name: custom.name.clone(),
+                        instruction: Instruction::Custom(custom.instruction.clone()),
+                    })
+            }
         }
     }
 

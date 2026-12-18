@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
+import { DotProgress } from "@/components/ui/dot-progress";
 import { IslandLines } from "@/features/overlay-notification/activity/island-lines";
-import { IslandProgress } from "@/features/overlay-notification/activity/island-progress";
 import { PendingDots } from "@/features/overlay-notification/activity/pending-dots";
 import type { ActivityContent } from "@/features/overlay-notification/message/island-activity";
 
@@ -16,7 +16,7 @@ const ProgressBody = ({ content }: Pick<ActivityBodyProps, "content">) => {
   return (
     <div className="echo-island-activity-progress">
       <output aria-live="polite" className="echo-island-activity-line">
-        <span>{message.title}</span>
+        <span title={message.title}>{message.title}</span>
         {progress === null ? null : (
           <>
             {" "}
@@ -26,7 +26,7 @@ const ProgressBody = ({ content }: Pick<ActivityBodyProps, "content">) => {
           </>
         )}
       </output>
-      <IslandProgress label={message.title} percentage={progress} />
+      <DotProgress label={message.title} value={progress} />
     </div>
   );
 };

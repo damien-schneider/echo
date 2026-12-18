@@ -1,5 +1,6 @@
 import {
   canInstallUpdate,
+  UPDATE_FAILED,
   type UpdateSnapshot,
   updateActionLabel,
 } from "@/features/updates/update-status";
@@ -19,7 +20,7 @@ const busy = (label: string): AboutUpdateView => ({
 });
 
 const errorView = (snapshot: UpdateSnapshot): AboutUpdateView => {
-  const label = snapshot.error ?? "The update failed.";
+  const label = snapshot.error ?? UPDATE_FAILED;
   return canInstallUpdate(snapshot)
     ? {
         action: "install",

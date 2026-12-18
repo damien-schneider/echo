@@ -1,4 +1,4 @@
-import { startedWithFact } from "@/features/dictate/record/shortcut-keys";
+import { startedWithFact } from "@/features/dictate/record/record-facts";
 import { FactList } from "@/features/settings/fact-list";
 import { useDictateKeys } from "@/features/shortcuts/use-dictate-keys";
 import { useSetting, useSettingsStore } from "@/stores/settings-store";

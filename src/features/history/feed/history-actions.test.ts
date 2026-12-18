@@ -26,41 +26,68 @@ await mockExports("@tauri-apps/api/core", {
 // a static import would load the actions before the Tauri mock exists
 const actions = await import("@/features/history/feed/history-actions");
 
-const failingActions: [string, () => Promise<boolean>][] = [
-  ["retranscribe", () => actions.retranscribeEntry(1)],
-  ["delete", () => actions.deleteHistoryEntry(1)],
-  ["star toggle", () => actions.toggleSaved(1)],
-  ["keyboard input delete", () => actions.deleteInputEntry(1)],
-  ["keyboard inputs clear", () => actions.clearInputEntries()],
-  ["capture delete", () => actions.deleteCapture(1)],
+const failingActions: [string, () => Promise<boolean>, string][] = [
+  [
+    "retranscribe",
+    () => actions.retranscribeEntry(1),
+    "Couldn’t retranscribe the entry. Try again.",
+  ],
+  [
+    "delete",
+    () => actions.deleteHistoryEntry(1),
+    "Couldn’t delete the entry. Try again.",
+  ],
+  [
+    "star toggle",
+    () => actions.toggleSaved(1),
+    "Couldn’t update the star. Try again.",
+  ],
+  [
+    "keyboard input delete",
+    () => actions.deleteInputEntry(1),
+    "Couldn’t delete the entry. Try again.",
+  ],
+  [
+    "keyboard inputs clear",
+    () => actions.clearInputEntries(),
+    "Couldn’t clear the typed text. Try again.",
+  ],
+  [
+    "capture delete",
+    () => actions.deleteCapture(1),
+    "Couldn’t delete the capture. Try again.",
+  ],
 ];
 
 let shownErrors: string[] = [];
+let shownDetails: unknown[] = [];
 
 beforeEach(() => {
   backend.failure = null;
   backend.rows = [];
   shownErrors = [];
-  spyOn(toast, "error").mockImplementation((message) => {
+  shownDetails = [];
+  spyOn(toast, "error").mockImplementation((message, options) => {
     shownErrors.push(String(message));
+    shownDetails.push(options?.description);
     return 0;
   });
 });
 
 afterEach(() => {
   mock.restore();
-  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 describe("history actions", () => {
-  for (const [name, run] of failingActions) {
-    it(`a failed ${name} tells the user the backend's reason`, async () => {
+  for (const [name, run, message] of failingActions) {
+    it(`a failed ${name} says what failed, with the backend's reason as detail`, async () => {
       backend.failure = "Failed to load audio file: echo-1.wav is gone";
 
       const succeeded = await run();
 
       expect(succeeded).toBe(false);
-      expect(shownErrors).toEqual([
+      expect(shownErrors).toEqual([message]);
+      expect(shownDetails).toEqual([
         "Failed to load audio file: echo-1.wav is gone",
       ]);
     });
@@ -71,7 +98,8 @@ describe("history actions", () => {
 
     await actions.deleteHistoryEntry(1);
 
-    expect(shownErrors).toEqual(["Couldn't delete the entry — try again"]);
+    expect(shownErrors).toEqual(["Couldn’t delete the entry. Try again."]);
+    expect(shownDetails).toEqual([undefined]);
   });
 
   it("an action that works shows no error", async () => {
@@ -80,18 +108,6 @@ describe("history actions", () => {
     expect(succeeded).toBe(true);
     expect(shownErrors).toEqual([]);
   });
-
-  it("a copy the system refuses tells the user and is not shown as copied", async () => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: () => Promise.reject(new Error("denied")) },
-    });
-
-    const copied = await actions.copyText("hello");
-
-    expect(copied).toBe(false);
-    expect(shownErrors).toEqual(["Couldn't copy the text — try again"]);
-  });
 });
 
 describe("loading the history", () => {
@@ -99,12 +115,12 @@ describe("loading the history", () => {
     backend.failure = "database is locked";
 
     expect(await actions.loadHistory()).toEqual({
-      message: "database is locked",
-      status: "failed",
+      detail: "database is locked",
+      status: "error",
     });
     expect(await actions.loadInputEntries()).toEqual({
-      message: "database is locked",
-      status: "failed",
+      detail: "database is locked",
+      status: "error",
     });
   });
 
@@ -112,8 +128,8 @@ describe("loading the history", () => {
     backend.rows = [{ id: "one" }];
 
     expect(await actions.loadHistory()).toEqual({
-      message: "get_history_entries returned unexpected data",
-      status: "failed",
+      detail: "get_history_entries returned unexpected data",
+      status: "error",
     });
   });
 
@@ -131,8 +147,8 @@ describe("loading the history", () => {
     backend.rows = [entry];
 
     expect(await actions.loadHistory()).toEqual({
-      entries: [entry],
-      status: "loaded",
+      data: [entry],
+      status: "ready",
     });
   });
 });

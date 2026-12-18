@@ -1,10 +1,10 @@
 use anyhow::Context;
-use log::{debug, error, info};
+use log::{debug, error, info, warn};
 use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use super::command::VoiceCommand;
 use crate::managers::tts::TtsManager;
@@ -52,13 +52,19 @@ fn cycle_feedback_sounds(app: &AppHandle) -> ToolResult {
     let has_custom_sounds = crate::commands::audio::has_custom_sounds(app);
     let Some(next_theme) = next_sound_theme(current_theme, has_custom_sounds) else {
         return ToolResult {
-            display_message: "Add custom sounds in Settings to switch the sound theme".to_string(),
+            display_message: "Add custom sounds in General › Sounds to switch the sound theme."
+                .to_string(),
             success: false,
         };
     };
     settings::update_settings(app, |s| {
         s.sound_theme = next_theme;
     });
+    // the main window reloads on it, so Sounds shows the theme the voice picked
+    let change = serde_json::json!({ "setting": "sound_theme" });
+    if let Err(error) = app.emit("settings-changed", change) {
+        warn!("[Tools] Failed to announce the sound theme change: {error}");
+    }
     let label = match next_theme {
         SoundTheme::Marimba => "Marimba",
         SoundTheme::Custom => "Custom",

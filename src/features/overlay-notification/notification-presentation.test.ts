@@ -7,12 +7,15 @@ import {
 import {
   events,
   meetingNotice,
+  noticeKeys,
 } from "@/features/overlay-notification/message/presentation-fixtures";
 import { createNotificationPresentation } from "@/features/overlay-notification/notification-presentation";
+import { DOWNLOAD_FAILED } from "@/lib/copy";
 
 describe("notification presentation", () => {
   it("stays silent until something asks for the surface", () => {
     const quiet = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: null,
       modelState: "Ready",
@@ -28,6 +31,7 @@ describe("notification presentation", () => {
 
   it("opens what the HUD asked for and lets Escape close it", () => {
     const chat = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: null,
       modelState: "Ready",
@@ -41,6 +45,7 @@ describe("notification presentation", () => {
 
   it("gives an active operation the surface and offers to cancel it", () => {
     const recording = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ isVisible: true, state: "recording" }),
       meetingNotice: null,
       modelState: "Ready",
@@ -62,6 +67,7 @@ describe("notification presentation", () => {
 
   it("holds the finish button back while the model loads, with no words on the island", () => {
     const preparing = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ isVisible: true, state: "preparing" }),
       meetingNotice: null,
       modelState: "Loading",
@@ -75,12 +81,13 @@ describe("notification presentation", () => {
       face: null,
       intent: "finish_recording",
       isPending: true,
-      title: "Preparing local model…",
+      title: "Preparing the transcription model…",
     });
   });
 
   it("keeps a live recording wordless even when a late load event arrives, and names the load once transcribing waits on it", () => {
     const recording = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ isVisible: true, state: "recording" }),
       meetingNotice: null,
       modelState: "Loading",
@@ -88,6 +95,7 @@ describe("notification presentation", () => {
       updateNotice: null,
     });
     const transcribing = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ isVisible: true, state: "transcribing" }),
       meetingNotice: null,
       modelState: "Loading",
@@ -97,7 +105,9 @@ describe("notification presentation", () => {
 
     expect(recording.activityText).toBe("");
     expect(recording.activityAction?.isPending).toBe(false);
-    expect(transcribing.activityText).toBe("Preparing local model…");
+    expect(transcribing.activityText).toBe(
+      "Preparing the transcription model…"
+    );
   });
 
   it("shows a background download only when nothing was requested", () => {
@@ -106,6 +116,7 @@ describe("notification presentation", () => {
       percentage: 10,
     };
     const alone = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ download }),
       meetingNotice: null,
       modelState: "Ready",
@@ -113,6 +124,7 @@ describe("notification presentation", () => {
       updateNotice: null,
     });
     const behindChat = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ download }),
       meetingNotice: null,
       modelState: "Ready",
@@ -121,7 +133,7 @@ describe("notification presentation", () => {
     });
 
     expect(alone.mode).toBe("recording");
-    expect(alone.activityText).toBe("Downloading Polish… 10%");
+    expect(alone.activityText).toBe("Downloading the language model… 10%");
     expect(behindChat.mode).toBe("chat");
   });
 
@@ -143,6 +155,7 @@ describe("notification presentation", () => {
       warningMessage: failed.warningMessage,
     });
     const behindPanel = createNotificationPresentation({
+      keys: noticeKeys,
       events: afterFailure,
       meetingNotice: null,
       modelState: "Ready",
@@ -150,6 +163,7 @@ describe("notification presentation", () => {
       updateNotice: null,
     });
     const alone = createNotificationPresentation({
+      keys: noticeKeys,
       events: afterFailure,
       meetingNotice: null,
       modelState: "Ready",
@@ -159,13 +173,12 @@ describe("notification presentation", () => {
 
     expect(behindPanel.mode).toBe("panel");
     expect(alone.mode).toBe("recording");
-    expect(alone.activityText).toBe(
-      "Model download failed — check your connection and retry"
-    );
+    expect(alone.activityText).toBe(DOWNLOAD_FAILED);
   });
 
   it("lets a warning about a dictation take the island from an open surface", () => {
     const warned = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({
         isVisible: true,
         state: "warning",
@@ -183,6 +196,7 @@ describe("notification presentation", () => {
 
   it("offers the download that unblocks a dictation, and keeps it on screen", () => {
     const blocked = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({
         isVisible: true,
         remedy: "download_transcription_model",
@@ -206,7 +220,8 @@ describe("notification presentation", () => {
 
   it("reports a broken event bridge as a dismissable error", () => {
     const failed = createNotificationPresentation({
-      events: events({ eventError: "Echo controls lost their connection." }),
+      keys: noticeKeys,
+      events: events({ eventError: "The island lost its connection." }),
       meetingNotice: null,
       modelState: "Ready",
       request: null,

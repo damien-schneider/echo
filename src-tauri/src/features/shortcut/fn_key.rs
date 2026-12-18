@@ -21,7 +21,7 @@ pub use relay::relay_to_recorder;
 
 const EVENT_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const ACCESS_POLL_INTERVAL: Duration = Duration::from_secs(2);
-const NEEDS_ACCESSIBILITY: &str = "Fn shortcuts need Accessibility access — allow Echo in System Settings → Privacy & Security → Accessibility.";
+const NEEDS_ACCESSIBILITY: &str = "Fn shortcuts need Accessibility access. Turn on Echo in System Settings › Privacy & Security › Accessibility.";
 
 struct Claim {
     binding_id: String,
@@ -90,10 +90,10 @@ impl FnHotkeys {
         let mut guard = self.tap();
         let tap = guard.take().map_or_else(|| self.open_tap(app), Ok)?;
         let tap = guard.insert(tap);
-        let id = tap
-            .manager
-            .register(hotkey)
-            .map_err(|_| format!("Shortcut '{combo}' is already in use"))?;
+        let id = tap.manager.register(hotkey).map_err(|_| {
+            warn!("Fn shortcut '{combo}' is already registered");
+            super::init::KEYS_IN_USE.to_string()
+        })?;
         tap.claims.insert(
             id,
             Claim {

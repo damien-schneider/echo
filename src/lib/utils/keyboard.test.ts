@@ -11,12 +11,12 @@ describe("recorded key names", () => {
 
   it("ignores keys the system cannot identify", () => {
     expect(
-      getKeyName({ code: "Unidentified", key: "Unidentified" }, "macos")
+      getKeyName({ code: "Unidentified", key: "Unidentified" }, "mac")
     ).toBeNull();
   });
 
   it("names the Meta key command on macOS and super elsewhere", () => {
-    expect(getKeyName({ code: "MetaLeft", key: "Meta" }, "macos")).toBe(
+    expect(getKeyName({ code: "MetaLeft", key: "Meta" }, "mac")).toBe(
       "command"
     );
     expect(getKeyName({ code: "MetaLeft", key: "Meta" }, "windows")).toBe(

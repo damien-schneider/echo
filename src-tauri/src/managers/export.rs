@@ -2,6 +2,7 @@ use crate::managers::meeting::{
     format_ms_to_hms, format_ms_to_srt_time, format_ms_to_vtt_time, ExportFormat, Meeting,
     MeetingSegment,
 };
+use crate::managers::speaker_names::SpeakerNames;
 
 pub fn export(meeting: &Meeting, segments: &[MeetingSegment], format: &ExportFormat) -> String {
     match format {
@@ -14,13 +15,14 @@ pub fn export(meeting: &Meeting, segments: &[MeetingSegment], format: &ExportFor
 
 fn export_srt(segments: &[MeetingSegment]) -> String {
     let mut out = String::new();
+    let names = SpeakerNames::of(segments);
     for (i, seg) in segments.iter().enumerate() {
         out.push_str(&format!(
             "{}\n{} --> {}\n{}: {}\n\n",
             i + 1,
             format_ms_to_srt_time(seg.start_ms),
             format_ms_to_srt_time(seg.end_ms),
-            seg.speaker_label,
+            names.name(seg),
             seg.text,
         ));
     }
@@ -29,12 +31,13 @@ fn export_srt(segments: &[MeetingSegment]) -> String {
 
 fn export_vtt(segments: &[MeetingSegment]) -> String {
     let mut out = String::from("WEBVTT\n\n");
+    let names = SpeakerNames::of(segments);
     for seg in segments {
         out.push_str(&format!(
             "{} --> {}\n<v {}>{}\n\n",
             format_ms_to_vtt_time(seg.start_ms),
             format_ms_to_vtt_time(seg.end_ms),
-            seg.speaker_label,
+            names.name(seg),
             seg.text,
         ));
     }
@@ -46,11 +49,12 @@ fn export_txt(meeting: &Meeting, segments: &[MeetingSegment]) -> String {
         Some(ref summary) => format!("Summary\n\n{summary}\n\nTranscript\n\n"),
         None => String::new(),
     };
+    let names = SpeakerNames::of(segments);
     for seg in segments {
         out.push_str(&format!(
             "[{}] {}: {}\n",
             format_ms_to_hms(seg.start_ms),
-            seg.speaker_label,
+            names.name(seg),
             seg.text,
         ));
     }
@@ -67,11 +71,12 @@ fn export_markdown(meeting: &Meeting, segments: &[MeetingSegment]) -> String {
     }
 
     out.push_str("## Transcript\n\n");
+    let names = SpeakerNames::of(segments);
     for seg in segments {
         out.push_str(&format!(
             "**[{}] {}:**\n{}\n\n",
             format_ms_to_hms(seg.start_ms),
-            seg.speaker_label,
+            names.name(seg),
             seg.text,
         ));
     }
@@ -120,6 +125,19 @@ mod tests {
                 audio_source: "system".to_string(),
             },
         ]
+    }
+
+    #[test]
+    fn exports_name_speakers_as_the_app_does() {
+        let mut segments = sample_segments();
+        segments[0].speaker_label = "Speaker 1".to_string();
+        segments[1].speaker_label = "Guest 1".to_string();
+
+        let output = export_txt(&sample_meeting(), &segments);
+
+        assert!(output.contains("[00:00:00] You: Good morning everyone.\n"));
+        assert!(output.contains("[00:00:05] Speaker 1: Morning! Let's get started.\n"));
+        assert!(export_vtt(&segments).contains("<v You>"));
     }
 
     #[test]

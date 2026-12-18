@@ -13,7 +13,7 @@ fn hover_box_tracks_the_drawn_island_for_residents() {
 
     let hover = surface_hover_box(compact, surface.window);
 
-    assert_eq!((hover.width, hover.height), (48.0, 170.0));
+    assert_eq!((hover.width, hover.height), (48.0, 190.0));
     assert_eq!(hover.x + hover.width, surface.window.width);
 }
 

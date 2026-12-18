@@ -4,11 +4,16 @@ import {
   type OverlayDownloadProgress,
   type OverlayState,
 } from "@/features/overlay-controls/recording-overlay-state";
+import type { IslandNotice } from "@/features/overlay-controls/runtime/overlay-event-payloads";
 import {
   type IslandMessage,
   type IslandTone,
   islandMessageFor,
 } from "@/features/overlay-notification/message/island-message";
+import {
+  type NoticeKeys,
+  noticeMessage,
+} from "@/features/overlay-notification/message/island-notice";
 
 /// What the island draws: the dictation band, its live transcript, or one line of status.
 export type ActivityLayout =
@@ -64,12 +69,16 @@ interface DictationContentOptions {
   activityError: string | null;
   download: OverlayDownloadProgress | null;
   isVisible: boolean;
+  keys: NoticeKeys;
+  notice: IslandNotice | null;
   state: OverlayState;
   streamingText: string;
   text: string;
 }
 
 const visibleContent = ({
+  keys,
+  notice,
   state,
   streamingText,
   text,
@@ -86,6 +95,13 @@ const visibleContent = ({
   }
   if (state === "transcribing") {
     return lineContent("status", text);
+  }
+  if (notice) {
+    return {
+      layout: "notice",
+      message: noticeMessage(notice, keys),
+      progress: null,
+    };
   }
   return noticeContent(text, STATE_TONE[state] ?? "warning");
 };

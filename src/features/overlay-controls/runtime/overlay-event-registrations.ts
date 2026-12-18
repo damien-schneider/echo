@@ -8,6 +8,7 @@ import {
 } from "@/features/overlay-controls/recording-overlay-state";
 import type { OverlayActivityEvent } from "@/features/overlay-controls/runtime/overlay-activity-state";
 import {
+  IslandNoticeSchema,
   ModelDownloadTerminalSchema,
   TranscriptionProgressSchema,
 } from "@/features/overlay-controls/runtime/overlay-event-payloads";
@@ -31,6 +32,7 @@ const ShowOverlayPayloadSchema = z.union([
     .object({
       action: OverlayRemedySchema.nullish(),
       message: z.string(),
+      notice: IslandNoticeSchema.nullish(),
       state: z.enum(["processing", "warning", "tool"]),
     })
     .strict(),

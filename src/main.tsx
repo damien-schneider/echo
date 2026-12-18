@@ -1,3 +1,4 @@
+import { TooltipProvider } from "@ctrl-ui/react/ui/tooltip";
 import { EchoSkin } from "@echo/ui/skin";
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -15,7 +16,10 @@ ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <EchoSkin>
       <ThemeProvider>
-        <App />
+        {/* One provider: moving between icon buttons shows the next tooltip at once. */}
+        <TooltipProvider>
+          <App />
+        </TooltipProvider>
         <RefletFeedback
           enabled={Boolean(REFLET_PUBLIC_KEY)}
           publicKey={REFLET_PUBLIC_KEY}

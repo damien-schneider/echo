@@ -1,21 +1,18 @@
+import { useSelectionKeyStore } from "@/features/selection/keys/selection-key-store";
 import {
   keyLegendCopy,
   keyLegendLabel,
   SELECTION_KEY_IDS,
-  type SelectionKeyId,
 } from "@/features/selection/keys/selection-keys";
-import type { SelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
+import { useSelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
 import { cn } from "@/lib/utils";
-import { useSetting } from "@/stores/settings-store";
-
-interface KeyLegendProps {
-  facts: Record<SelectionKeyId, SelectionKeyFacts>;
-  selected: SelectionKeyId;
-}
+import { useSettingOrDefault } from "@/stores/settings-store";
 
 /** What each key does to the selected text; the key being set up stands out. */
-export function KeyLegend({ facts, selected }: KeyLegendProps) {
-  const saveEnabled = useSetting("double_shift_capture_enabled") ?? true;
+export function KeyLegend() {
+  const facts = useSelectionKeyFacts();
+  const selected = useSelectionKeyStore((state) => state.selected);
+  const saveEnabled = useSettingOrDefault("double_shift_capture_enabled");
   return (
     <ul aria-label="What each key does" className="flex flex-col gap-3.5">
       {SELECTION_KEY_IDS.map((id) => {

@@ -70,7 +70,7 @@ test("hovered, a bottom dock hangs from its edge as one toolbar with settings in
   await pointNative(page, true);
   await expect(settings).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Move Echo control" })
+    page.getByRole("button", { name: "Move the island" })
   ).toBeVisible();
   const frame = await settledFrame(morph);
   expect(Math.round(620 - frame.y - frame.height)).toBe(0);

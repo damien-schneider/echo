@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { toast } from "sonner";
-import { useMeetingModels } from "@/features/meeting/use-meeting-models";
-import { errorMessage } from "@/lib/utils";
+import { useMeetingModels } from "@/features/models/use-meeting-models";
+import { reportFailure } from "@/lib/async/report-failure";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 /** Transcribe (or again) a saved meeting, downloading the meeting models first when missing. */
@@ -22,9 +21,7 @@ export const useTranscribeMeeting = () => {
       }
       await retranscribeMeeting(meetingId);
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Couldn't transcribe the meeting — try again")
-      );
+      reportFailure("transcribe the meeting", error);
     } finally {
       setPendingId(null);
     }

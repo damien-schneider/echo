@@ -1,7 +1,7 @@
 use super::{
     overlay_surface, overlay_surface_payload, transition_window, MonitorBounds,
     OverlayNotchGeometry, OverlayPlacement, OverlayPresentation, RecordingOverlayMode,
-    SurfaceRequest,
+    SurfaceRequest, HOVER_TOOLBAR, RESTING_SLIVER, SIDE_DOCK, SURFACE_INSET,
 };
 use crate::overlay::layout::{overlay_placement_for_mode, overlay_window_dimensions, OverlayFrame};
 use crate::settings::{OverlayDockEdge, OverlayPosition};
@@ -312,3 +312,23 @@ mod dock;
 
 #[path = "surface_hover_tests.rs"]
 mod hover;
+
+/// The CSS box, the silhouette and the e2e fixture read their sizes from this file.
+#[test]
+fn resident_sizes_match_the_geometry_the_island_draws() {
+    let shared: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../src/features/overlay-controls/outline/resident-geometry.json"
+    ))
+    .expect("resident-geometry.json parses");
+    let size = |name: &str| {
+        (
+            shared[name]["width"].as_f64().expect("a width"),
+            shared[name]["height"].as_f64().expect("a height"),
+        )
+    };
+
+    assert_eq!(size("restingSliver"), RESTING_SLIVER);
+    assert_eq!(size("hoverToolbar"), HOVER_TOOLBAR);
+    assert_eq!(size("sideDock"), SIDE_DOCK);
+    assert_eq!(shared["surfaceInset"].as_f64(), Some(SURFACE_INSET));
+}

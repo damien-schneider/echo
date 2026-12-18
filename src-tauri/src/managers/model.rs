@@ -310,7 +310,7 @@ fn shared_models_dir(app_data_dir: &std::path::Path) -> PathBuf {
 
 fn refuse_deletion_while_downloading(is_downloading: bool) -> Result<()> {
     if is_downloading {
-        anyhow::bail!("Wait for the download to finish before deleting this model");
+        anyhow::bail!("Wait for the download to finish, then remove this model.");
     }
     Ok(())
 }
@@ -325,7 +325,7 @@ mod deletion_tests {
 
         assert_eq!(
             refusal.to_string(),
-            "Wait for the download to finish before deleting this model"
+            "Wait for the download to finish, then remove this model."
         );
     }
 

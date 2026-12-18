@@ -32,8 +32,13 @@ const ISLAND_CONTENT_FADE = {
   ease: [0.22, 1, 0.36, 1],
 } as const;
 
+// new content waits a beat for the frame to start growing, so the edge reveals it instead of cutting it
 const ISLAND_CONTENT_MOTION = {
-  animate: { filter: "blur(0px)", opacity: 1 },
+  animate: {
+    filter: "blur(0px)",
+    opacity: 1,
+    transition: { ...ISLAND_CONTENT_FADE, delay: 0.05 },
+  },
   exit: {
     filter: "blur(3px)",
     opacity: 0,

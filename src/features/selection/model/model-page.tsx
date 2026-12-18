@@ -1,34 +1,46 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import { usePolishCatalog } from "@/components/settings/models/use-polish-catalog";
+import { CouldntLoad } from "@/features/load-states/couldnt-load";
+import { ModelOption } from "@/features/models/model-option";
 import { polishCatalogRows } from "@/features/polish/polish-model-rows";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { ModelFacts } from "@/features/selection/model/model-facts";
 import { PolishModelOption } from "@/features/selection/model/model-option";
 import { WhereItRuns } from "@/features/selection/model/where-it-runs";
 
-const RewritingModels = () => {
+const LOADING_ROWS = ["loading-1", "loading-2", "loading-3"] as const;
+
+const LanguageModels = () => {
   const { status } = usePolishModel();
-  const { action, actionError, catalog, catalogError, retry, run, transfers } =
-    usePolishCatalog();
-  if (catalogError) {
+  const {
+    action,
+    actionError,
+    catalog: load,
+    retry,
+    run,
+    transfers,
+  } = usePolishCatalog();
+  if (load.status === "error") {
     return (
-      <div className="flex items-center gap-3 px-6">
-        <p className="type-row-desc flex-1 text-e-rec-text" role="alert">
-          {catalogError}
-        </p>
-        <Button onClick={retry} variant="surface">
-          Retry
-        </Button>
+      <CouldntLoad
+        detail={load.detail}
+        onRetry={retry}
+        subject="the language models"
+      />
+    );
+  }
+  if (load.status === "loading") {
+    // Rows of the real height, so the list doesn't jump when the catalog lands.
+    return (
+      <div aria-busy="true" className="flex flex-col gap-3.5" role="status">
+        {LOADING_ROWS.map((id) => (
+          <ModelOption inUse={false} key={id} label="" name={id} spec="">
+            {id === LOADING_ROWS[0] ? "Loading language models…" : "\u00a0"}
+          </ModelOption>
+        ))}
       </div>
     );
   }
-  if (!catalog) {
-    return (
-      <p className="type-row-desc px-6 text-e-fg-3" role="status">
-        Loading language models…
-      </p>
-    );
-  }
+  const catalog = load.data;
   const activeModel = catalog.models.find((model) => model.is_active);
   const rows = polishCatalogRows({
     action,
@@ -38,8 +50,8 @@ const RewritingModels = () => {
     transfers,
   });
   return (
-    <section aria-label="Rewriting models" className="flex flex-col gap-7">
-      <div className="flex flex-col gap-5">
+    <section aria-label="Language models" className="flex flex-col gap-7">
+      <div className="flex flex-col gap-3.5">
         {rows.map((row) => (
           <PolishModelOption
             {...row}
@@ -59,7 +71,7 @@ const RewritingModels = () => {
 export function ModelPage() {
   return (
     <>
-      <RewritingModels />
+      <LanguageModels />
       <WhereItRuns />
     </>
   );

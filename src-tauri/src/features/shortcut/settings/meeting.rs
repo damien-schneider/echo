@@ -87,7 +87,9 @@ pub fn get_meeting_model_status(app: AppHandle) -> Result<MeetingModelStatus, St
 #[tauri::command]
 pub async fn download_meeting_model(app: AppHandle) -> Result<(), String> {
     if !voxtral_supported() {
-        return Err("Voxtral needs an Apple Silicon Mac with 16 GB of memory".to_string());
+        return Err(
+            "Voxtral Realtime needs an Apple Silicon Mac with 16 GB of memory.".to_string(),
+        );
     }
     let model_manager = app.state::<Arc<ModelManager>>().inner().clone();
     let needs_download = model_manager

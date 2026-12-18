@@ -1,8 +1,8 @@
 import { ReadoutSlider } from "@/features/general/controls/readout-slider";
-import { useSetting, useSettingsStore } from "@/stores/settings-store";
+import { useSettingOrDefault, useSettingsStore } from "@/stores/settings-store";
 
 export const VolumeSlider = ({ disabled = false }: { disabled?: boolean }) => {
-  const volume = useSetting("audio_feedback_volume") ?? 1;
+  const volume = useSettingOrDefault("audio_feedback_volume");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
     <ReadoutSlider

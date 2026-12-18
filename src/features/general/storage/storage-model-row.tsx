@@ -1,11 +1,13 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { ConfirmButton } from "@/features/controls/confirm-button";
 import type {
   StorageAction,
   StorageEntry,
   StorageTone,
 } from "@/features/general/storage/storage-entries";
+import type { RowFailure } from "@/features/general/storage/use-storage-entries";
+import { useHasChanged } from "@/hooks/use-has-changed";
 import { cn } from "@/lib/utils";
 import { formatModelSize } from "@/lib/utils/format";
 
@@ -19,7 +21,7 @@ const TONE_SWATCHES = {
 
 interface StorageModelRowProps {
   entry: StorageEntry;
-  error: string | undefined;
+  error: RowFailure | undefined;
   onAction: (action: StorageAction) => Promise<void>;
 }
 
@@ -27,6 +29,9 @@ const RowAction = ({
   entry,
   onAction,
 }: Omit<StorageModelRowProps, "error">) => {
+  if (entry.action === null) {
+    return null;
+  }
   if (entry.action === "remove") {
     return (
       <ConfirmButton
@@ -36,9 +41,6 @@ const RowAction = ({
         subject={entry.name}
       />
     );
-  }
-  if (entry.action === null) {
-    return <span className="w-20 shrink-0" />;
   }
   const { action } = entry;
   const label = action === "resume" ? "Resume" : "Download";
@@ -62,10 +64,12 @@ export function StorageModelRow({
   onAction,
 }: StorageModelRowProps) {
   const isMissing = entry.state === "missing";
+  const sizeMb = isMissing ? entry.totalMb : entry.diskMb;
+  const actionFades = useHasChanged(entry.action);
   return (
     <li
       aria-label={entry.name}
-      className="flex items-center gap-3.5 px-1 py-2.5"
+      className="group/row flex items-center gap-3.5 px-1 py-2.5"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
         <p className="relative font-semibold text-[13.5px] text-e-fg-1">
@@ -82,20 +86,33 @@ export function StorageModelRow({
         </p>
         <p
           className={cn(
-            "type-row-desc",
+            // tabular-nums: "Downloading, 812 MB to go." ticks without jiggling
+            "type-row-desc tabular-nums transition-colors duration-(--e-dur-2) ease-(--e-ease-out)",
             error ? "text-e-rec-text" : "text-e-fg-3"
           )}
           role={error ? "alert" : undefined}
         >
-          {error ?? entry.description}
+          {error?.message ?? entry.description}
         </p>
+        {error?.detail ? (
+          <p className="break-words font-mono text-[10.5px] text-e-fg-3 starting:opacity-0 transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)">
+            {error.detail}
+          </p>
+        ) : null}
       </div>
-      <span className="w-[72px] shrink-0 text-right font-mono text-[12px] text-e-fg-2 tabular-nums">
-        {isMissing
-          ? formatModelSize(entry.totalMb)
-          : formatModelSize(entry.diskMb)}
+      {/* Steps aside while Remove asks for its second click and grows over it. */}
+      <span className="w-[72px] shrink-0 whitespace-nowrap text-right font-mono text-[12px] text-e-fg-2 tabular-nums transition-opacity duration-(--e-dur-2) ease-(--e-ease-out) group-has-[[data-tone=danger]]/row:opacity-0">
+        {sizeMb > 0 ? formatModelSize(sizeMb) : "—"}
       </span>
-      <RowAction entry={entry} onAction={onAction} />
+      {/* Same width with or without an action, so sizes line up down the list. */}
+      <div className="relative h-9 w-[120px] shrink-0">
+        <div
+          className={cn("absolute right-0", actionFades && "e-fade-in")}
+          key={entry.action ?? "none"}
+        >
+          <RowAction entry={entry} onAction={onAction} />
+        </div>
+      </div>
     </li>
   );
 }

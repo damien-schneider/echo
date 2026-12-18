@@ -74,7 +74,7 @@ fn side_resident_modes_share_a_vertical_actions_window() {
         overlay_window_dimensions(RecordingOverlayMode::Compact, placement),
         (width, height)
     );
-    assert_eq!((width, height), (52.0, 178.0));
+    assert_eq!((width, height), (52.0, 198.0));
 }
 
 #[cfg(target_os = "macos")]
@@ -96,7 +96,7 @@ fn side_compact_window_contains_the_vertical_actions() {
     );
     assert_eq!(
         overlay_window_dimensions(RecordingOverlayMode::Compact, side),
-        (52.0, 178.0)
+        (52.0, 198.0)
     );
     assert_eq!(
         overlay_window_dimensions(RecordingOverlayMode::Compact, top()),

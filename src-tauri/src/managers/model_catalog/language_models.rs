@@ -69,7 +69,7 @@ pub(crate) const POLISH_MODELS: &[PolishModelSpec] = &[
     PolishModelSpec {
         id: POLISH_MODEL_ID,
         name: "Qwen3 4B",
-        description: "Writing, spelling, and grammar correction",
+        description: "The only one that runs voice commands.",
         languages: LanguageSupport::Count {
             count: 119,
             at_least: false,
@@ -87,7 +87,7 @@ pub(crate) const POLISH_MODELS: &[PolishModelSpec] = &[
     PolishModelSpec {
         id: "polish-gemma-4-e2b-it",
         name: "Gemma 4 E2B",
-        description: "Google's model for chat and writing; text only in Echo",
+        description: "From Google. Thinks on hard questions.",
         languages: LanguageSupport::Count {
             count: 35,
             at_least: true,
@@ -105,7 +105,7 @@ pub(crate) const POLISH_MODELS: &[PolishModelSpec] = &[
     PolishModelSpec {
         id: "polish-minicpm5-2b",
         name: "MiniCPM5-2B",
-        description: "OpenBMB's compact model for chat and writing",
+        description: "The lightest. Thinks on hard questions.",
         languages: LanguageSupport::Listed {
             languages: &[Language::En, Language::Zh],
             source: "https://huggingface.co/openbmb/MiniCPM5-2B",
@@ -121,7 +121,7 @@ pub(crate) const POLISH_MODELS: &[PolishModelSpec] = &[
     PolishModelSpec {
         id: "polish-ling-3-0-tiny",
         name: "Ling 3.0 Tiny",
-        description: "Ant Group's mixture-of-experts model; quick for its size",
+        description: "Quick for its size. Thinks on hard questions.",
         languages: LanguageSupport::Undocumented,
         memory_mb: None,
         supports_thinking: true,

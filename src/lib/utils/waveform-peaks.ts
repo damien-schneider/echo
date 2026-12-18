@@ -1,9 +1,7 @@
-export const WAVEFORM_BARS = 64;
-
 /** Loudest sample in each of `bars` equal slices, scaled so the loudest bar is 1. */
 export const waveformPeaks = (
   samples: Float32Array,
-  bars = WAVEFORM_BARS
+  bars: number
 ): number[] => {
   const sliceLength = samples.length / bars;
   const peaks = Array.from({ length: bars }, (_, bar) => {
@@ -22,12 +20,15 @@ export const waveformPeaks = (
 /** Decodes a recording into bar heights; null when the file can't be read. */
 export const loadWaveformPeaks = async (
   src: string,
-  bars = WAVEFORM_BARS
+  bars: number
 ): Promise<number[] | null> => {
   let context: AudioContext | null = null;
   try {
     context = new AudioContext();
     const response = await fetch(src);
+    if (!response.ok) {
+      return null;
+    }
     const audio = await context.decodeAudioData(await response.arrayBuffer());
     return waveformPeaks(audio.getChannelData(0), bars);
   } catch {

@@ -18,7 +18,7 @@ import { DotIcon } from "@/components/ui/dot-icon";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
@@ -37,7 +37,7 @@ const AddAppField = ({
   return (
     <Autocomplete
       disabled={disabled}
-      items={apps.status === "ready" ? apps.choices : []}
+      items={apps.choices}
       itemToStringValue={(app: InstalledApp) => app.name}
       onValueChange={setQuery}
       value={query}
@@ -50,7 +50,7 @@ const AddAppField = ({
       </AutocompleteInputGroup>
       <AutocompleteContent align="end">
         <AutocompleteEmpty>
-          {apps.status === "error" ? "Couldn't list your apps." : emptyText}
+          {apps.status === "error" ? "Couldn’t list your apps." : emptyText}
         </AutocompleteEmpty>
         <AutocompleteList>
           {(app: InstalledApp) => (
@@ -72,7 +72,7 @@ const AddAppField = ({
 };
 
 export const InputTrackingExcludedApps = () => {
-  const excludedApps = useSetting("input_tracking_excluded_apps") ?? [];
+  const excludedApps = useSettingOrDefault("input_tracking_excluded_apps");
   const isUpdating = useIsSettingUpdating("input_tracking_excluded_apps");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const apps = useInstalledApps(excludedApps);

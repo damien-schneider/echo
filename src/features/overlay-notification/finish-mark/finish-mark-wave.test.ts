@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { REST_LINE } from "@/features/overlay-notification/finish-mark/finish-mark-path";
-import { liveMarkPath } from "@/features/overlay-notification/finish-mark/finish-mark-wave";
+import {
+  liveMarkPath,
+  REST_LINE,
+} from "@/features/overlay-notification/finish-mark/finish-mark-wave";
 
 const pointsOf = (path: string) =>
   path

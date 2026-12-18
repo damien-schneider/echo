@@ -254,7 +254,14 @@ test("removes morph and stagger for reduced motion", async ({ page }) => {
   const shell = page.locator(".echo-island-resident-shell");
   const firstAction = page.getByRole("button", { name: "Start recording" });
 
-  await expect(shell).toHaveCSS("transition-duration", "0s");
+  // the island's own rule says 0s; the app-wide reduced-motion rule may round it to 0.01ms
+  await expect
+    .poll(() =>
+      shell.evaluate((node) =>
+        Number.parseFloat(getComputedStyle(node).transitionDuration)
+      )
+    )
+    .toBeLessThan(0.001);
   await expect(firstAction).toHaveCSS("animation-name", "none");
 });
 

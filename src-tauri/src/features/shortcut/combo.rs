@@ -47,25 +47,23 @@ impl Combo {
     /// Any token order and casing; one key at most, and modifiers alone only with Fn.
     pub(super) fn parse(raw: &str) -> Result<Self, String> {
         if raw.trim().is_empty() {
-            return Err("Press at least one key".into());
+            return Err("Press at least one key.".into());
         }
         let mut modifiers = BTreeSet::new();
         let mut key = None;
         for token in raw.split('+').map(|token| token.trim().to_lowercase()) {
             if token.is_empty() {
-                return Err(format!("'{raw}' is not a key combination"));
+                return Err("These keys aren’t a shortcut. Press them again.".into());
             }
             if let Some(modifier) = Modifier::named(&token) {
                 modifiers.insert(modifier);
             } else if key.replace(token).is_some() {
-                return Err(format!(
-                    "'{raw}' has more than one key — hold modifiers and press a single key"
-                ));
+                return Err("Hold the modifiers, then press a single key.".into());
             }
         }
         let combo = Self { modifiers, key };
         if combo.key.is_none() && !combo.holds_fn() {
-            return Err(format!("'{raw}' is only modifiers — add a key"));
+            return Err("Add a key to the modifiers.".into());
         }
         Ok(combo)
     }
@@ -74,20 +72,19 @@ impl Combo {
     pub(super) fn usable(raw: &str) -> Result<Self, String> {
         let combo = Self::parse(raw)?;
         if combo.holds_fn() && !cfg!(target_os = "macos") {
-            return Err("Fn shortcuts only work on macOS".into());
+            return Err("Fn shortcuts only work on a Mac.".into());
         }
         if combo.swallows_typing() {
-            return Err(format!(
-                "'{combo}' would stop that key from typing in every app — add a modifier like ctrl"
-            ));
+            return Err("That key would stop typing in every app. Add a modifier key.".into());
         }
         if let Some(key) = combo
             .key()
             .filter(|key| combo.holds_fn() && macos_marks_as_fn(key))
         {
-            return Err(format!(
-                "macOS marks {key} as an Fn key even without Fn held, so '{combo}' would take over every {key} press — drop fn or pick another key"
-            ));
+            log::warn!("'{combo}' would take over every {key} press");
+            return Err(
+                "macOS treats this key as an Fn key, so the shortcut would take over every press of it. Drop Fn or pick another key.".into(),
+            );
         }
         Ok(combo)
     }

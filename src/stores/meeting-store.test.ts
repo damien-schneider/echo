@@ -10,9 +10,17 @@ const pastMeeting = (id: number): Meeting => ({
 });
 
 const unreadableMeetings = new Set<number>();
+// Answers for list_meetings, in call order; empty lists once used up.
+const listReads: Promise<Meeting[]>[] = [];
 
 await mockExports("@tauri-apps/api/core", {
   invoke: (command: string, args?: { id?: number }) => {
+    if (command === "list_meetings") {
+      return listReads.shift() ?? Promise.resolve([]);
+    }
+    if (command === "retranscribe_meeting") {
+      return Promise.resolve("processing");
+    }
     if (command !== "get_meeting") {
       return Promise.resolve([]);
     }
@@ -24,7 +32,7 @@ await mockExports("@tauri-apps/api/core", {
 });
 
 // a static import would load the store before the Tauri mock exists
-const { pastPageView, useMeetingStore } = await import(
+const { meetingsOf, pastPageView, useMeetingStore } = await import(
   "@/stores/meeting-store"
 );
 
@@ -62,6 +70,7 @@ const backendStartsRecording = (meetingId: number) => {
 
 beforeEach(() => {
   unreadableMeetings.clear();
+  listReads.length = 0;
   useMeetingStore.setState(useMeetingStore.getInitialState(), true);
 });
 
@@ -140,20 +149,51 @@ describe("meeting pages while the backend records", () => {
 });
 
 describe("past meetings list", () => {
-  it("is loading until the list arrives, then ready", async () => {
-    expect(store().meetingsLoad).toBe("loading");
+  it("keeps the backend's reason when the list fails to load", async () => {
+    listReads.push(Promise.reject("database is locked"));
 
     await store().loadMeetings();
 
-    expect(store().meetingsLoad).toBe("ready");
+    expect(store().meetings).toEqual({
+      detail: "database is locked",
+      status: "error",
+    });
+    expect(meetingsOf(store())).toEqual([]);
+  });
+
+  it("is loading until the list arrives, then ready", async () => {
+    expect(store().meetings.status).toBe("loading");
+
+    await store().loadMeetings();
+
+    expect(store().meetings.status).toBe("ready");
+  });
+
+  it("keeps the newest list when an older read lands last", async () => {
+    let answerFirst: (meetings: Meeting[]) => void = () => undefined;
+    listReads.push(
+      new Promise((resolve) => {
+        answerFirst = resolve;
+      })
+    );
+    listReads.push(Promise.resolve([pastMeeting(2)]));
+
+    const first = store().loadMeetings();
+    await store().loadMeetings();
+    answerFirst([pastMeeting(1)]);
+    await first;
+
+    expect(meetingsOf(store()).map((meeting) => meeting.id)).toEqual([2]);
   });
 
   it("shows a meeting being retranscribed as in progress right away", async () => {
-    useMeetingStore.setState({ meetings: [pastMeeting(4)] });
+    useMeetingStore.setState({
+      meetings: { data: [pastMeeting(4)], status: "ready" },
+    });
 
     const retranscribing = store().retranscribeMeeting(4);
 
-    expect(store().meetings[0]?.status).toBe("processing");
+    expect(meetingsOf(store())[0]?.status).toBe("processing");
     expect(store().currentMeetingId).toBe(4);
     await retranscribing;
   });

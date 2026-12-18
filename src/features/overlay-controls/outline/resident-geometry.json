@@ -1,0 +1,6 @@
+{
+  "hoverToolbar": { "height": 44, "width": 236 },
+  "restingSliver": { "height": 8, "width": 72 },
+  "sideDock": { "height": 190, "width": 48 },
+  "surfaceInset": 4
+}

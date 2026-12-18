@@ -1,7 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
 import { type FormEvent, useState } from "react";
-import { toast } from "sonner";
 import { MicrophoneSelector } from "@/components/settings/microphone-selector";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { VoxtralRow } from "@/features/meetings/settings/meeting-model-settings";
@@ -10,7 +9,7 @@ import {
   WriteSummaryRow,
 } from "@/features/meetings/settings/recording-rows";
 import { SettingsSection } from "@/features/settings/settings-section";
-import { errorMessage } from "@/lib/utils";
+import { reportFailure } from "@/lib/async/report-failure";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const StartMeeting = () => {
@@ -24,9 +23,7 @@ const StartMeeting = () => {
       await startMeeting(title.trim() || undefined);
       setTitle("");
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Couldn't start the meeting — try again")
-      );
+      reportFailure("start the meeting", error);
     } finally {
       setStarting(false);
     }
@@ -57,25 +54,21 @@ const StartMeeting = () => {
 /** Start a meeting, with the settings that apply to it right next to Start. */
 export const NewMeetingCard = () => (
   <>
-    <section
-      aria-labelledby="new-meeting-title"
-      className="flex flex-col gap-4"
-    >
-      <div className="flex flex-col gap-1 px-6">
-        <h2 className="type-section-title text-e-fg-1" id="new-meeting-title">
-          New meeting
-        </h2>
-        <p className="type-section-desc text-e-fg-3">
-          Records until you stop it, then writes the transcript.
-        </p>
-      </div>
+    <div className="flex flex-col gap-3">
+      <SettingsSection
+        description="Records until you stop it, then writes the transcript."
+        title="New meeting"
+      />
       <StartMeeting />
-    </section>
+    </div>
     <SettingsSection
       description="Changes apply to the next meeting."
       title="Recording"
     >
-      <MicrophoneSelector description="Your voice. It shows as You in the transcript." />
+      <MicrophoneSelector
+        description="Your voice. It shows as You in the transcript."
+        showLevel
+      />
       <CallAudioRow />
       <WriteSummaryRow />
       <VoxtralRow compact />

@@ -6,7 +6,10 @@ import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { StatusPanel } from "@/features/settings/status-panel";
 import { PageErrorBoundary } from "@/features/shell/page-error-boundary";
 import { useDictateShortcutName } from "@/features/shortcuts/use-dictate-keys";
+import { useHasChanged } from "@/hooks/use-has-changed";
+import { TRY_AGAIN } from "@/lib/copy";
 import { thisDevice } from "@/lib/os";
+import { cn } from "@/lib/utils";
 
 type PageErrorFallback = (detail: string, reset: () => void) => ReactNode;
 
@@ -22,9 +25,9 @@ interface TabPageProps {
 const pageCrash: PageErrorFallback = (detail, reset) => (
   <StatusPanel
     actions={
-      <Button onClick={reset} variant="surface">
+      <Button onClick={reset} size="md" variant="surface">
         <DotIcon name="redo" />
-        Try again
+        {TRY_AGAIN}
       </Button>
     }
     description="The rest of Echo keeps working. Try again, or open another page."
@@ -44,6 +47,7 @@ export function TabPage({
 }: TabPageProps) {
   const { label } = TABS[tab];
   const page = useNavigationStore((state) => state.pages[tab]);
+  const fades = useHasChanged(page);
   const subtitle = TABS[tab].subtitle
     .replace("{shortcut}", useDictateShortcutName())
     .replace("{device}", thisDevice());
@@ -60,7 +64,10 @@ export function TabPage({
           <div className="flex shrink-0 items-center gap-2">{actions}</div>
         ) : null}
       </header>
-      <div className="flex flex-col gap-9">
+      <div
+        className={cn("flex flex-col gap-9", fades && "e-fade-in")}
+        key={page}
+      >
         <PageErrorBoundary fallback={errorFallback} resetKey={page}>
           {children}
         </PageErrorBoundary>

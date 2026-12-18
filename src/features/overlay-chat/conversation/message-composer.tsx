@@ -9,9 +9,12 @@ import {
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import type { MotionValue } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { withDictationPreview } from "@/features/overlay-chat/chat";
+import {
+  composerHint,
+  withDictationPreview,
+} from "@/features/overlay-chat/chat";
 import {
   PROMPT_MENU_ID,
   promptOptionId,
@@ -77,6 +80,7 @@ export const MessageComposer = ({
   voice,
 }: MessageComposerProps) => {
   const { inputRef, thinkingMode } = chat;
+  const hintId = useId();
   useEffect(() => {
     inputRef.current?.focus();
   }, [inputRef]);
@@ -107,6 +111,7 @@ export const MessageComposer = ({
           }
           aria-autocomplete="list"
           aria-controls={menu.isOpen ? PROMPT_MENU_ID : undefined}
+          aria-describedby={hintId}
           aria-haspopup="listbox"
           className="max-h-28 min-h-8"
           onKeyDown={menu.onKeyDown}
@@ -117,6 +122,15 @@ export const MessageComposer = ({
         />
         <ChatComposerToolbar>
           <ChatComposerTools>
+            <span
+              className="min-w-0 flex-1 truncate text-[11.5px] text-e-fg-3"
+              id={hintId}
+            >
+              {composerHint({
+                hasInput: chat.input.trim().length > 0,
+                isMenuOpen: menu.isOpen,
+              })}
+            </span>
             {thinkingMode && (
               <Toggle
                 className="echo-chat-control echo-chat-think"

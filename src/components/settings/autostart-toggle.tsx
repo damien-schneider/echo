@@ -3,12 +3,12 @@ import { SettingRow } from "@/features/settings/setting-row";
 import { useDictateKeys } from "@/features/shortcuts/use-dictate-keys";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
 export const AutostartToggle = () => {
-  const autostartEnabled = useSetting("autostart_enabled") ?? false;
+  const autostartEnabled = useSettingOrDefault("autostart_enabled");
   const updating = useIsSettingUpdating("autostart_enabled");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const dictateKeys = useDictateKeys();

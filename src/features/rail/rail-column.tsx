@@ -53,11 +53,11 @@ function SearchResults({
 /** Left column: search pill, then the active tab's sub-pages or the search results. */
 export function RailColumn() {
   const [query, setQuery] = useState("");
-  const openDestination = useNavigationStore((state) => state.openDestination);
+  const openPage = useNavigationStore((state) => state.openPage);
   const matches = searchSubPages(query);
   const openMatch = (match: SubPageMatch | undefined) => {
     if (match) {
-      openDestination(`${match.tab}/${match.page}`);
+      openPage(match.tab, match.page);
       setQuery("");
     }
   };

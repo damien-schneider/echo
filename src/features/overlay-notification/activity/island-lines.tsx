@@ -28,9 +28,10 @@ export const IslandLines = ({ isAlert, message, quiet }: IslandLinesProps) => (
     >
       <span
         className={cn(
-          "truncate text-[13px] leading-[17px]",
+          "line-clamp-2 text-[13px] leading-[17px]",
           quiet ? "text-e-fg-2" : "text-e-fg-1"
         )}
+        title={message.title}
       >
         {message.title}
         {message.hint && !ENDS_SENTENCE.test(message.title) ? (
@@ -38,7 +39,10 @@ export const IslandLines = ({ isAlert, message, quiet }: IslandLinesProps) => (
         ) : null}
       </span>
       {message.hint ? (
-        <span className="truncate text-[12px] text-e-fg-3 leading-[15px]">
+        <span
+          className="line-clamp-2 text-[12px] text-e-fg-3 leading-[15px]"
+          title={message.hint}
+        >
           {" "}
           {message.hint}
         </span>

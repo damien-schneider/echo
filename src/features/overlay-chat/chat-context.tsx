@@ -37,7 +37,7 @@ const AccessibilityChatReference = ({
   <fieldset aria-label="Selected text context" className={STATUS_ROW_CLASS}>
     <DotIcon className="text-e-fg-1" name="warning" size={14} />
     <span className="min-w-0 flex-1 truncate text-e-fg-1">
-      Accessibility access needed to read selected text
+      Echo needs Accessibility access to read selected text
     </span>
     <Button
       className="echo-chat-cta shrink-0"
@@ -46,7 +46,7 @@ const AccessibilityChatReference = ({
       type="button"
       variant="solid"
     >
-      Allow
+      Allow access
     </Button>
   </fieldset>
 );

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ChatTextContext } from "@/features/overlay-controls/runtime/overlay-windows";
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
+import { couldnt } from "@/lib/copy";
 import type { PolishStatus } from "@/lib/types";
 
 export const CHAT_ANSWER_EVENT = "polish-chat-answer";
@@ -166,7 +167,7 @@ export const withoutUnansweredTurn = (
   );
 };
 
-const ChatFailureSchema = z.string().min(1).catch("Chat request failed.");
+const ChatFailureSchema = z.string().min(1).catch(couldnt("get a reply"));
 
 /// Tauri rejects with the backend's message as a plain string.
 export const chatFailureMessage = (caught: unknown) =>
@@ -189,4 +190,19 @@ export const chatModelBlock = (
     return `${modelName ?? "The language model"} is still downloading. Send again when it finishes.`;
   }
   return `${modelName ?? "The language model"} is still loading. Send again in a moment.`;
+};
+
+interface ComposerHintOptions {
+  hasInput: boolean;
+  isMenuOpen: boolean;
+}
+
+/// The composer foot's help line: what the keys do right now.
+export const composerHint = ({ hasInput, isMenuOpen }: ComposerHintOptions) => {
+  if (isMenuOpen) {
+    return "↑ ↓ to choose · ↵ to run";
+  }
+  return hasInput
+    ? "Enter sends. Esc closes."
+    : "Choose a prompt, or type / in the message";
 };

@@ -143,6 +143,18 @@ impl PolishManager {
             .context("Model verification was interrupted")?
     }
 
+    /// Storage resumes a download without changing the model Polish uses.
+    pub(crate) async fn download_only(&self, id: &str) -> Result<()> {
+        let model = polish_model(id).context("Unknown language model")?;
+        if self.active_model().id == model.id {
+            return self.download().await;
+        }
+        self.models
+            .download_model(model.id)
+            .await
+            .map_err(|error| failed_at(PolishFailureStage::Download, error))
+    }
+
     pub(super) async fn select_model(&self, id: &str) -> Result<()> {
         let model = polish_model(id).context("Unknown language model")?;
         let _operation = self.begin_model_operation(Some(model.id))?;
@@ -203,6 +215,7 @@ impl PolishManager {
         settings::update_settings(&self.app, |settings| {
             settings.polish_model_id = Some(model.id.to_string());
         });
+        settings::announce_settings_change(&self.app, "polish_model_id");
         self.publish_status(
             model.into(),
             PolishStatus {

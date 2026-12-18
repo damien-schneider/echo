@@ -71,8 +71,11 @@ fn a_store_still_holding_release_shortcuts_follows_the_build_it_runs_in() {
         .unwrap()
         .current_binding = release_default_shortcut().to_string();
     for shortcut in &ACTION_SHORTCUTS {
-        settings.bindings.get_mut(shortcut.id).unwrap().current_binding =
-            shortcut.release.to_string();
+        settings
+            .bindings
+            .get_mut(shortcut.id)
+            .unwrap()
+            .current_binding = shortcut.release.to_string();
     }
     let raw = serde_json::to_value(&settings).unwrap();
 

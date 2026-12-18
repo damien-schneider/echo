@@ -17,7 +17,7 @@ impl PolishManager {
         runtime
             .reset()
             .await
-            .context("Failed to stop the local model before deleting it")?;
+            .context("Couldn’t stop the language model. Restart Echo, then remove it.")?;
         self.models.delete_model(model.id)?;
         self.mark_not_downloaded();
         Ok(())

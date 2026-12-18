@@ -9,7 +9,10 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { Switch } from "@ctrl-ui/react/ui/switch";
 import { type KeyboardEvent, useState } from "react";
 import { toast } from "sonner";
-import { saveEntry } from "@/components/settings/cleanup/dictionary-entries";
+import {
+  mergeEntries,
+  saveEntry,
+} from "@/components/settings/cleanup/dictionary-entries";
 import { DictionaryEntryRow } from "@/components/settings/cleanup/dictionary-entry-row";
 import {
   downloadDictionary,
@@ -20,19 +23,19 @@ import { SettingsSection } from "@/features/settings/settings-section";
 import type { DictionaryEntry } from "@/lib/types";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
 const EMPTY_DRAFT = { canonical: "", variants: "" };
 
 const CleanupSwitch = () => {
-  const enabled = useSetting("cleanup_enabled") ?? false;
+  const enabled = useSettingOrDefault("cleanup_enabled");
   const updating = useIsSettingUpdating("cleanup_enabled");
   const updateSetting = useSettingsStore((state) => state.updateSetting);
   return (
     <Switch
-      aria-label="Replace misheard spellings"
+      aria-label="Use spelling fixes"
       checked={enabled}
       disabled={updating}
       onCheckedChange={(value) => updateSetting("cleanup_enabled", value)}
@@ -47,11 +50,11 @@ interface DictionaryMenuProps {
 
 const DictionaryMenu = ({ dictionary, onImport }: DictionaryMenuProps) => {
   const importFile = async () => {
-    const entries = await pickDictionaryFile();
-    if (entries) {
-      onImport(entries);
-    } else {
-      toast.error("That file isn't an Echo dictionary");
+    const picked = await pickDictionaryFile();
+    if (picked.status === "ok") {
+      onImport(mergeEntries(dictionary, picked.entries));
+    } else if (picked.status === "invalid") {
+      toast.error("That file isn’t a list of spelling fixes from Echo.");
     }
   };
   return (
@@ -74,27 +77,74 @@ const DictionaryMenu = ({ dictionary, onImport }: DictionaryMenuProps) => {
   );
 };
 
-/** Misheard spellings: what Echo hears → what it writes, applied while the switch is on. */
+interface DraftFieldsProps {
+  disabled: boolean;
+  draft: typeof EMPTY_DRAFT;
+  onDraft: (draft: typeof EMPTY_DRAFT) => void;
+  onSubmit: () => void;
+}
+
+/** "Heard as → Written as"; Enter in either field saves. */
+const DraftFields = ({
+  disabled,
+  draft,
+  onDraft,
+  onSubmit,
+}: DraftFieldsProps) => {
+  const submitOnEnter = (event: KeyboardEvent) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      onSubmit();
+    }
+  };
+  return (
+    <>
+      <Input
+        aria-label="Heard as"
+        className="min-w-0 flex-1"
+        disabled={disabled}
+        onChange={(event) =>
+          onDraft({ ...draft, variants: event.target.value })
+        }
+        onKeyDown={submitOnEnter}
+        placeholder="Heard as: vox trail, voxtrail"
+        value={draft.variants}
+      />
+      <span aria-hidden="true" className="text-e-fg-4">
+        →
+      </span>
+      <Input
+        aria-label="Written as"
+        className="min-w-0 flex-1"
+        disabled={disabled}
+        onChange={(event) =>
+          onDraft({ ...draft, canonical: event.target.value })
+        }
+        onKeyDown={submitOnEnter}
+        placeholder="Written as: Voxtral"
+        value={draft.canonical}
+      />
+    </>
+  );
+};
+
+/** Spelling fixes: what Echo hears → what it writes, applied while the switch is on. */
 export const DictionaryEditor = () => {
-  const dictionary = useSetting("cleanup_dictionary") ?? [];
+  const dictionary = useSettingOrDefault("cleanup_dictionary");
   const updating = useIsSettingUpdating("cleanup_dictionary");
   const updateSetting = useSettingsStore((state) => state.updateSetting);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [editing, setEditing] = useState<string>();
+  const [saved, setSaved] = useState<string>();
   const persist = (next: DictionaryEntry[]) =>
     updateSetting("cleanup_dictionary", next);
   const next = saveEntry(dictionary, draft, editing);
   const submit = () => {
     if (next) {
       persist(next);
+      setSaved(draft.canonical.trim());
       setDraft(EMPTY_DRAFT);
       setEditing(undefined);
-    }
-  };
-  const submitOnEnter = (event: KeyboardEvent) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      submit();
     }
   };
   return (
@@ -102,7 +152,7 @@ export const DictionaryEditor = () => {
       <SettingsSection
         action={<CleanupSwitch />}
         description="Echo writes your spelling wherever it hears one of these."
-        title="Misheard spellings"
+        title="Spelling fixes"
       />
       {dictionary.length > 0 ? (
         <ul className="flex flex-col px-6">
@@ -110,6 +160,7 @@ export const DictionaryEditor = () => {
             <DictionaryEntryRow
               disabled={updating}
               entry={entry}
+              isNew={entry.canonical === saved}
               key={entry.canonical}
               onEdit={() => {
                 setEditing(entry.canonical);
@@ -126,30 +177,11 @@ export const DictionaryEditor = () => {
         </ul>
       ) : null}
       <div className="flex items-center gap-2 px-6">
-        <Input
-          aria-label="Heard as"
-          className="min-w-0 flex-1"
+        <DraftFields
           disabled={updating}
-          onChange={(event) =>
-            setDraft({ ...draft, variants: event.target.value })
-          }
-          onKeyDown={submitOnEnter}
-          placeholder="Heard as: vox trail, voxtrail"
-          value={draft.variants}
-        />
-        <span aria-hidden="true" className="text-e-fg-4">
-          →
-        </span>
-        <Input
-          aria-label="Written as"
-          className="min-w-0 flex-1"
-          disabled={updating}
-          onChange={(event) =>
-            setDraft({ ...draft, canonical: event.target.value })
-          }
-          onKeyDown={submitOnEnter}
-          placeholder="Written as: Voxtral"
-          value={draft.canonical}
+          draft={draft}
+          onDraft={setDraft}
+          onSubmit={submit}
         />
         <Button
           disabled={!next || updating}

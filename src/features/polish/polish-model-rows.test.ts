@@ -57,9 +57,12 @@ describe("one language model row", () => {
   test("an interrupted download says how far it got and resumes", () => {
     const state = row({ model: model({ partial_download_mb: 721 }) });
     expect(state.status).toEqual({
-      message: "721 MB of 2.5 GB downloaded",
+      message: "Download paused.",
       tone: "muted",
     });
+    // The spec carries the amount; a paused row has no progress line (design).
+    expect(state.progress).toBeUndefined();
+    expect(state.transferSpec).toBe("0.7 / 2.5 GB");
     expect(state.action).toMatchObject({ kind: "model", label: "Resume" });
   });
 
@@ -68,8 +71,24 @@ describe("one language model row", () => {
       isSelecting: true,
       transfer: { percentage: 30, phase: "downloading" },
     });
-    expect(state.download).toEqual({ percentage: 30 });
-    expect(state.status).toBeUndefined();
+    expect(state.progress).toEqual({ percentage: 30 });
+    expect(state.transferSpec).toBe("0.7 / 2.5 GB");
+    expect(state.status).toEqual({ message: "Downloading…", tone: "muted" });
+  });
+
+  test("a download asked for shows a line before the first progress", () => {
+    const state = row({ isSelecting: true });
+    expect(state.status).toEqual({ message: "Preparing…", tone: "muted" });
+    expect(state.progress).toEqual({ percentage: null });
+  });
+
+  test("verification shows a line without an amount", () => {
+    const state = row({
+      isSelecting: true,
+      transfer: { phase: "verifying" },
+    });
+    expect(state.progress).toEqual({ percentage: null });
+    expect(state.transferSpec).toBeUndefined();
   });
 
   test("verification replaces the progress with a message", () => {
@@ -77,7 +96,6 @@ describe("one language model row", () => {
       isSelecting: true,
       transfer: { phase: "verifying" },
     });
-    expect(state.download).toBeUndefined();
     expect(state.status).toEqual({
       message: "Verifying model files…",
       tone: "muted",

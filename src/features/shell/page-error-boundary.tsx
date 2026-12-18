@@ -24,7 +24,7 @@ export class PageErrorBoundary extends Component<
   };
 
   static getDerivedStateFromError(error: unknown) {
-    return { detail: errorMessage(error, "Unknown error") };
+    return { detail: errorMessage(error, "") };
   }
 
   static getDerivedStateFromProps(

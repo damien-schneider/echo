@@ -104,21 +104,23 @@ test("past meetings are grouped by day, each offering what it still needs", asyn
     name: "Yesterday",
     exact: true,
   });
-  await expect(today.getByRole("article")).toHaveCount(1);
-  await expect(yesterday.getByRole("article")).toHaveCount(2);
+  await expect(today.getByRole("listitem")).toHaveCount(1);
+  await expect(yesterday.getByRole("listitem")).toHaveCount(2);
   await expect(
-    today.getByRole("article", { name: "Design review: island v2" })
+    today.getByRole("listitem", { name: "Design review: island v2" })
   ).toContainText("42 min");
 
-  const partial = yesterday.getByRole("article", { name: "1:1 with Léa" });
+  const partial = yesterday.getByRole("listitem", { name: "1:1 with Léa" });
   await expect(partial).toContainText("Partial");
-  await partial.getByRole("button", { name: "Retranscribe" }).click();
+  await partial
+    .getByRole("button", { name: "Retranscribe 1:1 with Léa" })
+    .click();
   await expect
     .poll(() => invokedCommandPayloads(page, "retranscribe_meeting"))
     .toEqual(['{"meetingId":3}']);
 
   await expect(
-    yesterday.getByRole("article", { name: "Northwind onboarding call" })
+    yesterday.getByRole("listitem", { name: "Northwind onboarding call" })
   ).toContainText("Not transcribed");
   await expect(
     page.getByRole("navigation", { name: "Meetings pages" })
@@ -133,7 +135,7 @@ test("a past meeting opens with its summary and a transcript to play from", asyn
   await openPast(page);
 
   await page
-    .getByRole("article", { name: "Design review: island v2" })
+    .getByRole("listitem", { name: "Design review: island v2" })
     .getByRole("button", { name: DESIGN_REVIEW_ENTRY })
     .click();
   const detail = page.getByRole("article", {
@@ -203,13 +205,15 @@ test("meeting settings say what Echo records and which models it uses", async ({
 
   const models = page.getByRole("region", { name: "Meeting models" });
   await expect(models).toContainText("Sortformer · 470 MB");
-  await models.getByRole("button", { name: "Download", exact: true }).click();
+  await models
+    .getByRole("button", { name: "Download Voxtral Realtime" })
+    .click();
   await expect
     .poll(() => invokedCommandPayloads(page, "download_meeting_model"))
     .toHaveLength(1);
 });
 
-test("speaker detection can be deleted from meeting settings", async ({
+test("speaker detection can be removed from meeting settings", async ({
   page,
 }) => {
   await page.goto("/?accessibility=granted");
@@ -217,11 +221,11 @@ test("speaker detection can be deleted from meeting settings", async ({
   const models = page.getByRole("region", { name: "Meeting models" });
 
   await models
-    .getByRole("button", { name: "Delete Speaker detection" })
+    .getByRole("button", { name: "Remove Speaker detection" })
     .click();
   await models
     .getByRole("button", {
-      name: "Delete Speaker detection: click again to confirm",
+      name: "Remove Speaker detection: click again to confirm",
     })
     .click();
   await expect
@@ -255,6 +259,6 @@ test("Voxtral says this computer cannot run it instead of offering it", async ({
   );
   await expect(models).toContainText("Not on this");
   await expect(
-    models.getByRole("button", { name: "Download", exact: true })
+    models.getByRole("button", { name: "Download Voxtral Realtime" })
   ).toHaveCount(0);
 });

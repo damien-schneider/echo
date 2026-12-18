@@ -4,6 +4,7 @@ import {
   type ChatMessage,
   chatFailureMessage,
   chatModelBlock,
+  composerHint,
   dropEmptyAssistantTurn,
   promptMessages,
   shouldRunPromptOnOpen,
@@ -242,8 +243,10 @@ describe("a failed chat request", () => {
   });
 
   test("falls back when the failure carries no reason", () => {
-    expect(chatFailureMessage(undefined)).toBe("Chat request failed.");
-    expect(chatFailureMessage("")).toBe("Chat request failed.");
+    expect(chatFailureMessage(undefined)).toBe(
+      "Couldn’t get a reply. Try again."
+    );
+    expect(chatFailureMessage("")).toBe("Couldn’t get a reply. Try again.");
   });
 });
 
@@ -259,5 +262,25 @@ describe("asking while the local model is not ready", () => {
 
   test("a ready model takes the question", () => {
     expect(chatModelBlock("ready")).toBeNull();
+  });
+});
+
+describe("composerHint", () => {
+  it("points at the prompts while the message is empty", () => {
+    expect(composerHint({ hasInput: false, isMenuOpen: false })).toBe(
+      "Choose a prompt, or type / in the message"
+    );
+  });
+
+  it("says how to send once there is a message", () => {
+    expect(composerHint({ hasInput: true, isMenuOpen: false })).toBe(
+      "Enter sends. Esc closes."
+    );
+  });
+
+  it("says how to pick from an open prompt menu", () => {
+    expect(composerHint({ hasInput: true, isMenuOpen: true })).toBe(
+      "↑ ↓ to choose · ↵ to run"
+    );
   });
 });

@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { z } from "zod";
+import { shortcutName } from "@/features/shortcuts/shortcut-keys";
+import type { OsPlatform } from "@/lib/os";
 
 /// Mirrors the Rust `ShortcutFailure` — the shortcut does nothing until its reason is dealt with.
 const ShortcutFailureSchema = z.object({
@@ -18,11 +20,28 @@ export const parseShortcutFailure = (
   return parsed.success ? parsed.data : null;
 };
 
-export const shortcutFailureMessage = ({ binding }: ShortcutFailure): string =>
-  `Shortcut ${binding} is not active`;
+const KEYS_PAGE: Record<string, string> = {
+  chat: "Selection › Keys",
+  polish: "Selection › Keys",
+  transcribe: "Dictate › Record",
+};
 
-export const shortcutFailureRecovery = ({ reason }: ShortcutFailure): string =>
-  reason || "Pick another combination in Settings → Shortcuts.";
+export const shortcutFailureMessage = (
+  { binding }: ShortcutFailure,
+  platform: OsPlatform
+): string =>
+  `Couldn’t turn on ${shortcutName(binding, platform, "a shortcut")}.`;
+
+/** The backend's reason, then where to pick other keys. */
+export const shortcutFailureRecovery = ({
+  bindingId,
+  reason,
+}: ShortcutFailure): string => {
+  const page = KEYS_PAGE[bindingId] ?? "Dictate › Record";
+  return [reason.trim(), `Pick other keys in ${page}.`]
+    .filter((sentence) => sentence !== "")
+    .join(" ");
+};
 
 /// Registration runs before any window exists, so a new window reads what it missed.
 export const readShortcutFailures = async (): Promise<ShortcutFailure[]> => {

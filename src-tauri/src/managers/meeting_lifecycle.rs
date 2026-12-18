@@ -43,9 +43,12 @@ impl MeetingManager {
             });
 
         let selected_device = self.get_effective_mic_device();
-        recorder
-            .open(selected_device)
-            .map_err(|e| anyhow::anyhow!("Failed to open microphone for meeting: {}", e))?;
+        recorder.open(selected_device).map_err(|e| {
+            log::error!("Failed to open microphone for meeting: {e}");
+            anyhow::anyhow!(
+                "Couldn’t open the microphone. Check that it’s connected, then try again."
+            )
+        })?;
 
         // ID needed up front for streaming events + file names.
         let now = Utc::now().timestamp();

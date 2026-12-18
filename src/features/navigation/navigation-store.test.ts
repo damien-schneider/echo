@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import {
+  badgeKey,
   initialNavigationState,
   useNavigationStore,
 } from "@/features/navigation/navigation-store";
@@ -56,11 +57,15 @@ describe("the navigation store", () => {
     store().setRailBadge("history", "dictations", { count: 39 });
     store().setRailBadge("dictate", "paste", { alert: true });
 
-    expect(store().badges["history/dictations"]).toEqual({ count: 39 });
-    expect(store().badges["dictate/paste"]).toEqual({ alert: true });
+    expect(store().badges[badgeKey("history", "dictations")]).toEqual({
+      count: 39,
+    });
+    expect(store().badges[badgeKey("dictate", "paste")]).toEqual({
+      alert: true,
+    });
 
     store().setRailBadge("history", "dictations", null);
 
-    expect(store().badges["history/dictations"]).toBeUndefined();
+    expect(store().badges[badgeKey("history", "dictations")]).toBeUndefined();
   });
 });

@@ -2,7 +2,7 @@ use log::warn;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, Once, PoisonError};
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_log::LogLevel;
 use tauri_plugin_store::{Store, StoreExt};
 
@@ -277,6 +277,17 @@ where
     let mut settings = current_settings(app).unwrap_or_else(|| load_and_persist_settings(app));
     f(&mut settings);
     write_settings(app, settings);
+}
+
+/// Windows reload their settings on it; the payload names the setting that changed.
+pub(crate) const SETTINGS_CHANGED_EVENT: &str = "settings-changed";
+
+/// For writes no window asked for (island drag, a model switch): every window re-reads its settings.
+pub(crate) fn announce_settings_change(app: &AppHandle, setting: &str) {
+    let change = serde_json::json!({ "setting": setting });
+    if let Err(error) = app.emit(SETTINGS_CHANGED_EVENT, change) {
+        warn!("Failed to announce the {setting} change: {error}");
+    }
 }
 
 /// Fallible variant; Err skips write.

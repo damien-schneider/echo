@@ -35,6 +35,7 @@ import {
   initialChatSurface,
 } from "@/features/overlay-notification/chat-surface-state";
 import { useMeetingNotice } from "@/features/overlay-notification/meeting-notice";
+import { useNoticeKeys } from "@/features/overlay-notification/message/island-notice";
 import { createNotificationPresentation } from "@/features/overlay-notification/notification-presentation";
 import { updateNoticeFor } from "@/features/overlay-notification/update-notice";
 import { useOverlayKey } from "@/features/overlay-notification/use-overlay-key";
@@ -253,6 +254,7 @@ export const useNotificationController = () => {
   const heldTranscript = useHeldTranscript(request === "transcript");
   const presentation = createNotificationPresentation({
     events,
+    keys: useNoticeKeys(),
     meetingNotice: meeting.notice,
     modelState,
     request,

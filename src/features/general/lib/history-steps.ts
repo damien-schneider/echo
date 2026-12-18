@@ -8,5 +8,20 @@ export const stepHistoryLimit = (
   direction: "more" | "fewer"
 ): number =>
   direction === "more"
-    ? (HISTORY_SIZES.find((size) => size > current) ?? LARGEST)
-    : (HISTORY_SIZES.findLast((size) => size < current) ?? SMALLEST);
+    ? (HISTORY_SIZES.find((size) => size > current) ??
+      Math.max(current, LARGEST))
+    : (HISTORY_SIZES.findLast((size) => size < current) ??
+      Math.min(current, SMALLEST));
+
+const oldest = (count: number | null) => {
+  if (count === 1) {
+    return "the oldest entry";
+  }
+  return count === null ? "the oldest entries" : `the ${count} oldest entries`;
+};
+
+/** Null count: the backend couldn't count, so still ask before deleting. */
+export const historyTrimCopy = (count: number | null) => ({
+  confirm: `Click again to delete ${oldest(count)}.`,
+  done: `Deleted ${oldest(count)}.`,
+});

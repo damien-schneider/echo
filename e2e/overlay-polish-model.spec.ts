@@ -6,6 +6,7 @@ import {
   waitForTauriListener,
 } from "@e2e/fixtures";
 import { expect, type Page } from "@playwright/test";
+import { DOWNLOAD_FAILED } from "@/lib/copy";
 
 const overlayUrl = `${NOTIFICATION_URL}?polish=not_downloaded`;
 const polishModelId = "polish-qwen3-4b-instruct-2507";
@@ -17,7 +18,7 @@ const openPolishModelPanel = async (page: Page) => {
   await waitForTauriListener(page, "overlay-notification-request");
   await requestNotificationSurface(page, "panel");
   await expect(
-    page.getByRole("dialog", { name: "Local Polish model" })
+    page.getByRole("dialog", { name: "Language model" })
   ).toBeVisible();
 };
 
@@ -39,18 +40,18 @@ test("shows an indeterminate download until bytes are reported", async ({
   await startPolishDownload(page);
 
   const progress = page.getByRole("progressbar", {
-    name: "Polish model download",
+    name: "Language model download",
   });
   await expect(progress).toBeVisible();
   await expect(progress).not.toHaveAttribute("aria-valuenow");
   await expect(
     page
-      .getByRole("dialog", { name: "Local Polish model" })
+      .getByRole("dialog", { name: "Language model" })
       .getByText(percentagePattern)
   ).toHaveCount(0);
 });
 
-test("a rejected download says why and offers the download again", async ({
+test("a rejected download says it failed and offers the download again", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -65,10 +66,8 @@ test("a rejected download says why and offers the download again", async ({
   });
   await startPolishDownload(page);
 
-  const panel = page.getByRole("dialog", { name: "Local Polish model" });
-  await expect(panel.getByRole("alert")).toHaveText(
-    "Wait for the current language model operation to finish."
-  );
+  const panel = page.getByRole("dialog", { name: "Language model" });
+  await expect(panel.getByRole("alert")).toHaveText(DOWNLOAD_FAILED);
   await expect(
     panel.getByRole("button", { name: "Download 2.5 GB" })
   ).toBeEnabled();
@@ -87,12 +86,12 @@ test("shows real verification percentage from the verification event", async ({
   );
 
   const progress = page.getByRole("progressbar", {
-    name: "Polish model verification",
+    name: "Language model verification",
   });
   await expect(progress).toBeVisible();
   await expect(progress).toHaveAttribute("aria-valuenow", "47");
   await expect(
-    page.getByRole("dialog", { name: "Local Polish model" })
+    page.getByRole("dialog", { name: "Language model" })
   ).toContainText("47%");
 });
 
@@ -104,9 +103,9 @@ test("shows loading as an explicit indeterminate phase", async ({ page }) => {
     state: "loading",
   });
 
-  const panel = page.getByRole("dialog", { name: "Local Polish model" });
+  const panel = page.getByRole("dialog", { name: "Language model" });
   const progress = page.getByRole("progressbar", {
-    name: "Polish model loading",
+    name: "Language model loading",
   });
   await expect(panel).toHaveAttribute("data-state", "loading");
   await expect(
@@ -210,10 +209,10 @@ test("late download progress cannot regress verification", async ({ page }) => {
     page.getByRole("heading", { name: "Verifying Polish" })
   ).toBeVisible();
   await expect(
-    page.getByRole("progressbar", { name: "Polish model verification" })
+    page.getByRole("progressbar", { name: "Language model verification" })
   ).toHaveAttribute("aria-valuenow", "47");
   await expect(
-    page.getByRole("progressbar", { name: "Polish model download" })
+    page.getByRole("progressbar", { name: "Language model download" })
   ).toBeHidden();
 });
 
@@ -224,7 +223,7 @@ test("late download progress cannot regress loading", async ({ page }) => {
     state: "loading",
   });
   await expect(
-    page.getByRole("progressbar", { name: "Polish model loading" })
+    page.getByRole("progressbar", { name: "Language model loading" })
   ).toBeVisible();
 
   await emitTauriEvent(page, "model-download-progress", {
@@ -238,9 +237,9 @@ test("late download progress cannot regress loading", async ({ page }) => {
     page.getByRole("heading", { name: "Loading Polish" })
   ).toBeVisible();
   await expect(
-    page.getByRole("progressbar", { name: "Polish model loading" })
+    page.getByRole("progressbar", { name: "Language model loading" })
   ).not.toHaveAttribute("aria-valuenow");
   await expect(
-    page.getByRole("progressbar", { name: "Polish model download" })
+    page.getByRole("progressbar", { name: "Language model download" })
   ).toBeHidden();
 });

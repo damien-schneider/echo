@@ -34,12 +34,24 @@ describe("speakerNamer", () => {
     expect(name(line("system", "Guest 2", 0))).toBe("Speaker 2");
   });
 
-  it("names several voices in the room apart from the call", () => {
+  it("numbers several voices in the room after the call's speakers", () => {
+    const name = speakerNamer([
+      line("mic", "Speaker 1", 0),
+      line("mic", "Speaker 2", 1000),
+      line("system", "Guest 1", 2000),
+      line("system", "Guest 2", 3000),
+    ]);
+    expect(name(line("system", "Guest 2", 0))).toBe("Speaker 2");
+    expect(name(line("mic", "Speaker 1", 0))).toBe("Speaker 3");
+    expect(name(line("mic", "Speaker 2", 0))).toBe("Speaker 4");
+  });
+
+  it("numbers room voices from 1 when no one is on the call", () => {
     const name = speakerNamer([
       line("mic", "Speaker 1", 0),
       line("mic", "Speaker 2", 1000),
     ]);
-    expect(name(line("mic", "Speaker 2", 0))).toBe("Room 2");
+    expect(name(line("mic", "Speaker 2", 0))).toBe("Speaker 2");
   });
 
   it("keeps names someone gave a speaker", () => {

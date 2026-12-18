@@ -190,29 +190,41 @@ test("a failed removal is reported on the model it concerns", async ({
     )
   );
   await expect(gemma.getByRole("alert")).toHaveText(
-    "Wait for the current language model operation to finish."
+    "Couldn’t remove Gemma 4 E2B. Try again."
   );
+  // the backend's reason stays readable, muted under our sentence
+  await expect(
+    gemma.getByText("Wait for the current language model operation to finish.")
+  ).toBeVisible();
 });
 
-test("a paused transcription download resumes", async ({ page }) => {
+test("a paused transcription download resumes without switching models", async ({
+  page,
+}) => {
   const models = await openStorage(page);
   await models
     .getByRole("listitem", { name: "Large" })
     .getByRole("button", { name: "Resume Large" })
     .click();
   await expect
-    .poll(() => invokedCommandPayloads(page, "select_transcription_model_size"))
+    .poll(() => invokedCommandPayloads(page, "download_transcription_profile"))
     .toEqual(['{"size":"large"}']);
+  expect(
+    await invokedCommandPayloads(page, "select_transcription_model_size")
+  ).toEqual([]);
 });
 
-test("a paused language model download resumes", async ({ page }) => {
+test("a paused language model download resumes without switching models", async ({
+  page,
+}) => {
   const models = await openStorage(page, "partialCandidate");
   const gemma = models.getByRole("listitem", { name: "Gemma 4 E2B" });
   await expect(gemma).toContainText("721 MB");
   await gemma.getByRole("button", { name: "Resume Gemma 4 E2B" }).click();
   await expect
-    .poll(() => invokedCommandPayloads(page, "select_polish_model"))
+    .poll(() => invokedCommandPayloads(page, "download_language_model"))
     .toEqual([`{"modelId":"${GEMMA_ID}"}`]);
+  expect(await invokedCommandPayloads(page, "select_polish_model")).toEqual([]);
 });
 
 test("files from older versions state their size and go once deleted", async ({

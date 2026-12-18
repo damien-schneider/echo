@@ -6,12 +6,14 @@ use super::layout::{
 use super::monitor::OverlayNotchGeometry;
 use crate::settings::{OverlayDockEdge, OverlayPosition};
 
+/// These four are shared with the island's CSS and the e2e fixture through
+/// src/features/overlay-controls/outline/resident-geometry.json; a test keeps them equal.
 pub(super) const SURFACE_INSET: f64 = 4.0;
-/// Resident sizes include both shoulders — mirrored by resident-outline.ts.
+/// Resident sizes include both shoulders, as drawn by dock-silhouette.ts.
 const RESTING_SLIVER: (f64, f64) = (72.0, 8.0);
 const HOVER_TOOLBAR: (f64, f64) = (236.0, 44.0);
 /// Across the edge, then along it.
-const SIDE_DOCK: (f64, f64) = (48.0, 170.0);
+const SIDE_DOCK: (f64, f64) = (48.0, 190.0);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct OverlaySurface {

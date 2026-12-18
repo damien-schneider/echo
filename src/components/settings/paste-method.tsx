@@ -1,31 +1,23 @@
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useIsWayland } from "@/components/settings/shortcut-wayland";
 import { DotIcon } from "@/components/ui/dot-icon";
+import { ChoiceGroup, ChoiceItem } from "@/features/controls/choice-group";
 import {
   type PasteMethodOption,
   pasteMethodOptions,
 } from "@/features/dictate/paste/paste-methods";
+import {
+  INFO_LIST_CLASS,
+  INFO_ROW_CLASS,
+} from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import type { PasteMethod } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
-
-const useIsWayland = () => {
-  const [isWayland, setIsWayland] = useState(false);
-  useEffect(() => {
-    invoke<boolean>("is_wayland_session")
-      .then((wayland) => setIsWayland(wayland === true))
-      .catch(() => setIsWayland(false));
-  }, []);
-  return isWayland;
-};
 
 const MethodRow = ({
   chosen,
@@ -34,34 +26,35 @@ const MethodRow = ({
   chosen: boolean;
   option: PasteMethodOption;
 }) => (
-  <Radio.Root
-    className="flex cursor-pointer items-center gap-3 rounded-2xl px-1 py-[13px] outline-none focus-visible:ring-2 focus-visible:ring-e-edge-strong data-disabled:cursor-default"
-    render={<div />}
+  <ChoiceItem
+    className={cn("flex items-center gap-3 rounded-2xl", INFO_ROW_CLASS)}
     value={option.value}
   >
     <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
       <span
-        className={cn("type-row-label", chosen ? "text-e-fg-1" : "text-e-fg-2")}
+        className={cn(
+          "type-row-label transition-colors duration-(--e-dur-2) ease-(--e-ease-out)",
+          chosen ? "text-e-fg-1" : "text-e-fg-2"
+        )}
       >
         {option.label}
       </span>
       <span className="type-row-desc text-e-fg-3">{option.description}</span>
     </span>
-    {chosen ? (
-      <DotIcon
-        className="text-e-lit drop-shadow-[0_0_3px_var(--e-glow-1)]"
-        name="check"
-        size={16}
-      />
-    ) : (
-      <span className="size-4" />
-    )}
-  </Radio.Root>
+    <DotIcon
+      className={cn(
+        "shrink-0 text-e-lit drop-shadow-[0_0_3px_var(--e-glow-1)] transition-[opacity,scale] duration-(--e-dur-2) ease-(--e-ease-out)",
+        !chosen && "scale-75 opacity-0"
+      )}
+      name="check"
+      size={16}
+    />
+  </ChoiceItem>
 );
 
 /** "How text arrives": paste, type it out, or copy only. */
 export const PasteMethodSetting = () => {
-  const pasteMethod = useSetting("paste_method") ?? "ctrl_v";
+  const pasteMethod = useSettingOrDefault("paste_method");
   const updating = useIsSettingUpdating("paste_method");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const isWayland = useIsWayland();
@@ -77,13 +70,11 @@ export const PasteMethodSetting = () => {
         }
         title="How text arrives"
       />
-      <RadioGroup
-        aria-label="How text arrives"
-        className="flex flex-col px-5 py-1"
+      <ChoiceGroup<PasteMethod>
+        className={INFO_LIST_CLASS}
         disabled={updating || isWayland}
-        onValueChange={(method: PasteMethod) =>
-          updateSetting("paste_method", method)
-        }
+        label="How text arrives"
+        onChange={(method) => updateSetting("paste_method", method)}
         value={chosen}
       >
         {options.map((option) => (
@@ -93,7 +84,7 @@ export const PasteMethodSetting = () => {
             option={option}
           />
         ))}
-      </RadioGroup>
+      </ChoiceGroup>
     </div>
   );
 };

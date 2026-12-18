@@ -1,8 +1,7 @@
-import { visibleTranscript } from "@/features/meeting/transcript-order";
+import { speakerStamp } from "@/features/meetings/lib/speakers";
 import { type LiveLine, liveLines } from "@/features/meetings/live/live-lines";
-import { useMeetingModel } from "@/features/model-download/use-meeting-model";
+import { visibleTranscript } from "@/features/meetings/shared/transcript-order";
 import { cn } from "@/lib/utils";
-import { formatClock } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const SHOWN_LINES = 6;
@@ -28,21 +27,14 @@ const LineText = ({ line, newest }: { line: LiveLine; newest: boolean }) => {
   );
 };
 
-const emptyNote = (recording: boolean, streams: boolean) => {
-  if (!recording) {
-    return "Lines appear here as they are transcribed.";
-  }
-  return streams
-    ? "Lines appear here as people talk."
-    : "Live lines need Voxtral Realtime. The full transcript comes when you stop.";
-};
-
+// Without Voxtral the dictation model still writes live lines.
 const EmptyTranscript = () => {
-  const voxtral = useMeetingModel();
   const recording = useMeetingStore((s) => s.activity === "recording");
   return (
     <p className="px-6 text-[13px] text-e-fg-3">
-      {emptyNote(recording, voxtral.status?.downloaded ?? true)}
+      {recording
+        ? "Lines appear here as people talk."
+        : "Lines appear here as they are transcribed."}
     </p>
   );
 };
@@ -78,11 +70,11 @@ export const LiveTranscript = () => {
           >
             <span
               className={cn(
-                "font-mono text-[10.5px] uppercase tracking-[1px]",
+                "type-micro",
                 newest ? "text-e-fg-1" : "text-e-fg-2"
               )}
             >
-              {line.speaker} · {formatClock(line.startMs / 1000)}
+              {speakerStamp(line.speaker, line.startMs)}
             </span>
             <LineText line={line} newest={newest} />
           </li>

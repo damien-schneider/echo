@@ -33,6 +33,7 @@ mod meeting_voxtral_live;
 pub mod model;
 mod model_catalog;
 mod model_download;
+mod speaker_names;
 pub mod streaming;
 pub mod timeout;
 pub mod transcription;

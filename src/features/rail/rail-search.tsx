@@ -2,9 +2,15 @@ import { Input } from "@ctrl-ui/react/ui/input";
 import { InputGroup, InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
 import { useEffect, useRef } from "react";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { usesNativeTrafficLights } from "@/components/ui/window-controls";
+import { shortcutName } from "@/features/shortcuts/shortcut-keys";
+import { getNormalizedOsPlatform } from "@/lib/os";
+import { cn } from "@/lib/utils";
 
-const SHORTCUT_HINT = usesNativeTrafficLights ? "⌘F" : "Ctrl F";
+const platform = getNormalizedOsPlatform();
+const FIND_SHORTCUT = shortcutName(
+  platform === "mac" ? "cmd+f" : "ctrl+f",
+  platform
+);
 
 interface RailSearchProps {
   onChange: (query: string) => void;
@@ -39,6 +45,7 @@ export function RailSearch({ query, onChange, onSubmit }: RailSearchProps) {
       </InputGroupAddon>
       <Input
         aria-label="Search settings"
+        className="ml-[7px]"
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -53,11 +60,17 @@ export function RailSearch({ query, onChange, onSubmit }: RailSearchProps) {
         type="search"
         value={query}
       />
-      {query === "" ? (
-        <InputGroupAddon aria-hidden="true">
-          <span className="text-[11px] text-e-fg-3">{SHORTCUT_HINT}</span>
-        </InputGroupAddon>
-      ) : null}
+      {/* 24px key 4px inside the 32px pill on every side: concentric with its end cap */}
+      <InputGroupAddon aria-hidden="true" className="-mr-[7px]">
+        <span
+          className={cn(
+            "flex h-6 items-center rounded-full px-2 font-medium text-[11px] text-e-fg-3 transition-opacity duration-(--e-dur-1) ease-(--e-ease-out)",
+            query !== "" && "opacity-0"
+          )}
+        >
+          {FIND_SHORTCUT}
+        </span>
+      </InputGroupAddon>
     </InputGroup>
   );
 }

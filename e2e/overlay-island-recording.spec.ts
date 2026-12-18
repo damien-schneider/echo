@@ -140,7 +140,7 @@ test("the edge light follows the voice while listening and keeps drifting into t
 
   await emitTauriEvent(page, "show-overlay", "preparing");
   await expect(
-    page.getByRole("button", { name: "Preparing local model…" })
+    page.getByRole("button", { name: "Preparing the transcription model…" })
   ).toBeVisible();
   await expect(edge).toHaveCount(0);
 
@@ -152,24 +152,6 @@ test("the edge light follows the voice while listening and keeps drifting into t
   await expect(edge).toHaveAttribute("data-edge", "drift");
   expect(await listeningLight?.evaluate((element) => element.isConnected)).toBe(
     true
-  );
-});
-
-test("the listening edge appears without its trace under reduced motion", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(overlayUrl);
-  await waitForTauriListener(page, "show-overlay");
-  await emitTauriEvent(page, "show-overlay", "recording");
-
-  await expect(page.locator(".echo-island-edge")).toHaveCSS(
-    "animation-name",
-    "none"
-  );
-  await expect(page.locator(".echo-island-edge-trace")).toHaveCSS(
-    "opacity",
-    "0"
   );
 });
 
@@ -235,7 +217,7 @@ test("releasing keeps the words in place while the finish button bows out", asyn
   await expect(words).toHaveText("Hello there");
 });
 
-test("the finish button waits out the model load, then ripples with the voice even once words arrive", async ({
+test("the finish button waits with the design's dots, follows the voice with bars, then ripples once words arrive", async ({
   page,
 }) => {
   await page.goto(overlayUrl);
@@ -243,39 +225,36 @@ test("the finish button waits out the model load, then ripples with the voice ev
   await waitForTauriListener(page, "mic-level");
   await emitTauriEvent(page, "show-overlay", "preparing");
 
-  const pending = page.getByRole("button", { name: "Preparing local model…" });
+  const pending = page.getByRole("button", {
+    name: "Preparing the transcription model…",
+  });
   await expect(pending).toBeDisabled();
+  await expect(pending).toHaveAttribute("data-face", "pending");
+  await expect(pending.locator(".echo-pending-dots")).toBeVisible();
   await expect(page.locator(".echo-island-activity")).toHaveAttribute(
     "data-has-text",
     "false"
   );
-  const mark = page.locator(".echo-island-activity-submit .echo-finish-mark");
-  const track = mark.locator(".echo-finish-mark-track");
-  const live = mark.locator(".echo-finish-mark-live");
-  await expect(mark).toHaveAttribute("data-stage", "loading");
-  await expect(track).toHaveCSS("opacity", "0.18");
-  await expect(live).toHaveCSS("opacity", "0");
-  const dashOffset = () =>
-    mark
-      .locator(".echo-finish-mark-loader")
-      .evaluate((path) => getComputedStyle(path).strokeDashoffset);
-  const orbitStart = await dashOffset();
-  await expect.poll(dashOffset).not.toBe(orbitStart);
-  await mark.evaluate((node) => node.setAttribute("data-kept", ""));
 
   await emitTauriEvent(page, "show-overlay", "recording");
-  await expect(
-    page.getByRole("button", { name: "Finish recording and transcribe" })
-  ).toBeEnabled();
-  await expect(mark).toHaveAttribute("data-stage", "wave");
-  await expect(track).toHaveCSS("opacity", "0");
-  await expect(live).toHaveCSS("opacity", "1");
-
+  const finish = page.getByRole("button", {
+    name: "Finish recording and transcribe",
+  });
+  await expect(finish).toBeEnabled();
+  await expect(finish).toHaveAttribute("data-face", "level");
+  const bars = finish.locator(".echo-voice-bars > span");
+  await expect(bars).toHaveCount(8);
+  const quietBar = await bars.nth(2).boundingBox();
   await emitTauriEvent(page, "mic-level", [0.9]);
+  await expect
+    .poll(async () => (await bars.nth(2).boundingBox())?.height ?? 0)
+    .toBeGreaterThan(quietBar?.height ?? 0);
+
   await emitTauriEvent(page, "transcription-progress", "Hello there");
+  const mark = page.locator(".echo-island-activity-submit .echo-finish-mark");
+  await expect(mark).toHaveAttribute("data-stage", "wave");
   await page.waitForTimeout(1200);
   await expect(mark).toHaveAttribute("data-stage", "wave");
-  await expect(mark).toHaveAttribute("data-kept", "");
 });
 
 test("a pause after words offers the check, and speaking again brings the wave back", async ({
@@ -285,12 +264,13 @@ test("a pause after words offers the check, and speaking again brings the wave b
   await waitForTauriListener(page, "show-overlay");
   await waitForTauriListener(page, "mic-level");
   await emitTauriEvent(page, "show-overlay", "recording");
+  const finish = page.locator(".echo-island-activity-submit");
   const mark = page.locator(".echo-finish-mark");
 
   await emitTauriEvent(page, "mic-level", [0.9]);
   await emitTauriEvent(page, "mic-level", [0]);
   await page.waitForTimeout(1200);
-  await expect(mark).toHaveAttribute("data-stage", "wave");
+  await expect(finish).toHaveAttribute("data-face", "level");
 
   await emitTauriEvent(page, "transcription-progress", "Hello there");
   await expect(mark).toHaveAttribute("data-stage", "check");
@@ -309,6 +289,8 @@ test("pointing at the island offers the check, whether hover comes from WebKit o
   await waitForTauriListener(page, "show-overlay");
   await waitForTauriListener(page, "overlay-pointer");
   await emitTauriEvent(page, "show-overlay", "recording");
+  await emitTauriEvent(page, "mic-level", [0.9]);
+  await emitTauriEvent(page, "transcription-progress", "Hello there");
   const mark = page.locator(".echo-finish-mark");
   const island = page.locator(".echo-island-hud");
   await expect(mark).toHaveAttribute("data-stage", "wave");
@@ -337,6 +319,8 @@ test("on a notched Mac, pointing at either side of the notch offers the check", 
   await waitForTauriListener(page, "show-overlay");
   await waitForTauriListener(page, "overlay-pointer");
   await emitTauriEvent(page, "show-overlay", "recording");
+  await emitTauriEvent(page, "mic-level", [0.9]);
+  await emitTauriEvent(page, "transcription-progress", "Hello there");
   const mark = page.locator(".echo-finish-mark");
   await expect(mark).toHaveAttribute("data-stage", "wave");
   await settledFrame(page.locator('[data-component="echo-island-morph"]'));
@@ -354,40 +338,4 @@ test("on a notched Mac, pointing at either side of the notch offers the check", 
     await pointNative(page, false);
     await expect(mark).toHaveAttribute("data-stage", "wave");
   }
-});
-
-test("the finish button's loader holds still under reduced motion", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(overlayUrl);
-  await waitForTauriListener(page, "show-overlay");
-  await emitTauriEvent(page, "show-overlay", "preparing");
-
-  const stroke = page.locator(".echo-finish-mark-loader");
-  const dashOffset = () =>
-    stroke.evaluate((path) => getComputedStyle(path).strokeDashoffset);
-  const before = await dashOffset();
-  await page.waitForTimeout(300);
-  expect(await dashOffset()).toBe(before);
-});
-
-test("the listening wave holds its place under reduced motion yet still swells with the voice", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(overlayUrl);
-  await waitForTauriListener(page, "show-overlay");
-  await waitForTauriListener(page, "mic-level");
-  await emitTauriEvent(page, "show-overlay", "recording");
-
-  const wave = page.locator(".echo-finish-mark-live");
-  await expect(wave).toHaveCSS("opacity", "1");
-  const shape = () => wave.evaluate((path) => path.getAttribute("d"));
-  const quiet = await shape();
-  await page.waitForTimeout(300);
-  expect(await shape()).toBe(quiet);
-
-  await emitTauriEvent(page, "mic-level", [0.9]);
-  await expect.poll(shape).not.toBe(quiet);
 });

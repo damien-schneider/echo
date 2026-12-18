@@ -2,8 +2,10 @@ use super::*;
 use crate::settings::PolishLevel;
 use async_trait::async_trait;
 
-const FRENCH: &str = "Bonjour à tous, je voulais vous remercier pour votre aide sur ce projet difficile.";
-const ENGLISH: &str = "Hello everyone, I wanted to thank you for your help on this difficult project.";
+const FRENCH: &str =
+    "Bonjour à tous, je voulais vous remercier pour votre aide sur ce projet difficile.";
+const ENGLISH: &str =
+    "Hello everyone, I wanted to thank you for your help on this difficult project.";
 
 struct Replies(&'static str);
 

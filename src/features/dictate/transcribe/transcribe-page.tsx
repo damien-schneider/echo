@@ -1,7 +1,7 @@
 import { LanguageSelector } from "@/components/settings/language-selector";
 import { TranslateToEnglish } from "@/components/settings/translate-to-english";
 import { StagePanel } from "@/features/dictate/stage-panel";
-import { TranscriptionModels } from "@/features/dictate/transcribe/transcription-models";
+import { TranscriptionModels } from "@/features/models/transcription-models";
 
 export function TranscribePage() {
   return (

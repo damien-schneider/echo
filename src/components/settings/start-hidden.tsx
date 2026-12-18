@@ -3,13 +3,13 @@ import { SettingRow } from "@/features/settings/setting-row";
 import { trayName } from "@/lib/os";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
 /** Positive wording of the stored start_hidden flag. */
 export const OpenWindowAtLaunch = () => {
-  const startHidden = useSetting("start_hidden") ?? false;
+  const startHidden = useSettingOrDefault("start_hidden");
   const updating = useIsSettingUpdating("start_hidden");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (

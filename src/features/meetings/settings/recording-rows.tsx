@@ -4,12 +4,12 @@ import { SettingRow } from "@/features/settings/setting-row";
 import { thisDevice } from "@/lib/os";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
 export const CallAudioRow = () => {
-  const enabled = useSetting("meeting_system_audio_enabled") ?? false;
+  const enabled = useSettingOrDefault("meeting_system_audio_enabled");
   const updating = useIsSettingUpdating("meeting_system_audio_enabled");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
@@ -30,7 +30,7 @@ export const CallAudioRow = () => {
 };
 
 export const WriteSummaryRow = () => {
-  const enabled = useSetting("meeting_auto_summary") ?? false;
+  const enabled = useSettingOrDefault("meeting_auto_summary");
   const updating = useIsSettingUpdating("meeting_auto_summary");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const modelName = useSummaryModelName();

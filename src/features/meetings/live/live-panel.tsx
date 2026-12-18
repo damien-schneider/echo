@@ -1,22 +1,22 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { useState } from "react";
-import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { visibleTranscript } from "@/features/meeting/transcript-order";
-import { useMeetingModels } from "@/features/meeting/use-meeting-models";
 import { meetingDate } from "@/features/meetings/lib/meeting-format";
 import { talkShare } from "@/features/meetings/lib/speakers";
 import { LiveTranscript } from "@/features/meetings/live/live-transcript";
 import { useRecordingClock } from "@/features/meetings/live/use-recording-clock";
 import { BatchProgressLine } from "@/features/meetings/past/entry-status";
+import { visibleTranscript } from "@/features/meetings/shared/transcript-order";
+import { useMeetingModels } from "@/features/models/use-meeting-models";
 import { StatFigure } from "@/features/settings/stat-figure";
-import { cn, errorMessage } from "@/lib/utils";
-import { clockTime, formatClock } from "@/lib/utils/time-format";
-import { useMeetingStore } from "@/stores/meeting-store";
+import { reportFailure } from "@/lib/async/report-failure";
+import { cn } from "@/lib/utils";
+import { clockTime, formatClockMs } from "@/lib/utils/time-format";
+import { meetingsOf, useMeetingStore } from "@/stores/meeting-store";
 
 const useCurrentMeeting = () =>
   useMeetingStore((s) =>
-    s.meetings.find((meeting) => meeting.id === s.currentMeetingId)
+    meetingsOf(s).find((meeting) => meeting.id === s.currentMeetingId)
   );
 
 const StatusPill = ({ recording }: { recording: boolean }) => (
@@ -43,7 +43,7 @@ const StopButton = () => {
     try {
       await stopMeeting();
     } catch (error) {
-      toast.error(errorMessage(error, "Couldn't stop the meeting — try again"));
+      reportFailure("stop the meeting", error);
     } finally {
       setStopping(false);
     }
@@ -79,7 +79,7 @@ const ModelsNeeded = () => {
         onClick={() => {
           models.ensure().catch(() => undefined);
         }}
-        size="sm"
+        size="md"
         variant="surface"
       >
         <DotIcon name="download" />
@@ -136,7 +136,7 @@ export const LivePanel = () => {
             className="font-bold font-dot text-[34px] text-e-fg-1 tabular-nums leading-none"
             role="timer"
           >
-            {formatClock(elapsedMs / 1000)}
+            {formatClockMs(elapsedMs)}
           </p>
           {recording ? <StopButton /> : null}
         </div>

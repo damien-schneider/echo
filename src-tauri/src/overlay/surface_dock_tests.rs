@@ -85,7 +85,7 @@ fn side_docked_resident_hugs_the_screen_edge_at_one_fixed_size() {
     let actions = overlay_surface(request(RecordingOverlayMode::Actions, placement, None));
 
     let screen_right = NOTCHED_MONITOR.x + NOTCHED_MONITOR.width;
-    assert_eq!((compact.island.width, compact.island.height), (48.0, 170.0));
+    assert_eq!((compact.island.width, compact.island.height), (48.0, 190.0));
     assert_eq!(compact.island.x + compact.island.width, screen_right);
     assert_eq!(compact.island, actions.island);
 }

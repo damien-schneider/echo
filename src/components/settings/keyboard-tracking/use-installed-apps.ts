@@ -1,6 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
 import { z } from "zod";
+import { useInvokeOnce } from "@/hooks/use-invoke-once";
+import { dataOr } from "@/lib/async/load-state";
 
 const InstalledAppsSchema = z
   .array(z.tuple([z.string(), z.string()]))
@@ -8,43 +8,16 @@ const InstalledAppsSchema = z
 
 export type InstalledApp = z.infer<typeof InstalledAppsSchema>[number];
 
-type AppList =
-  | { status: "loading" }
-  | { status: "error" }
-  | { apps: InstalledApp[]; status: "ready" };
+const NO_APPS: InstalledApp[] = [];
 
 /** Apps Echo can skip, minus those already skipped, and names for skipped bundle IDs. */
 export const useInstalledApps = (skippedBundleIds: string[]) => {
-  const [list, setList] = useState<AppList>({ status: "loading" });
-  useEffect(() => {
-    let stopped = false;
-    invoke<unknown>("get_installed_apps")
-      .then((payload) => {
-        if (!stopped) {
-          setList({
-            apps: InstalledAppsSchema.parse(payload),
-            status: "ready",
-          });
-        }
-      })
-      .catch(() => {
-        if (!stopped) {
-          setList({ status: "error" });
-        }
-      });
-    return () => {
-      stopped = true;
-    };
-  }, []);
-  const apps = list.status === "ready" ? list.apps : [];
-  const nameOf = (bundleId: string) =>
-    apps.find((app) => app.bundleId === bundleId)?.name ?? bundleId;
-  if (list.status !== "ready") {
-    return { nameOf, status: list.status };
-  }
+  const { load } = useInvokeOnce("get_installed_apps", InstalledAppsSchema);
+  const apps = dataOr(load, NO_APPS);
   return {
     choices: apps.filter((app) => !skippedBundleIds.includes(app.bundleId)),
-    nameOf,
-    status: "ready" as const,
+    nameOf: (bundleId: string) =>
+      apps.find((app) => app.bundleId === bundleId)?.name ?? bundleId,
+    status: load.status,
   };
 };

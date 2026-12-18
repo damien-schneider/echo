@@ -72,6 +72,34 @@ pub async fn select_transcription_model_size(
     Ok(())
 }
 
+/// Storage resumes a download without changing which model dictation uses.
+#[tauri::command]
+pub async fn download_transcription_profile(
+    model_manager: State<'_, Arc<ModelManager>>,
+    size: TranscriptionModelSize,
+) -> Result<(), String> {
+    let model_id = transcription_profile_id(size);
+    model_manager
+        .download_model(model_id)
+        .await
+        .map_err(|error| {
+            log::error!("Couldn't download the {model_id} model: {error:#}");
+            crate::copy::DOWNLOAD_FAILED.to_string()
+        })
+}
+
+/// Storage resumes a download without changing the model Polish uses.
+#[tauri::command]
+pub(crate) async fn download_language_model(
+    polish_manager: State<'_, Arc<PolishManager>>,
+    model_id: String,
+) -> Result<(), String> {
+    polish_manager
+        .download_only(&model_id)
+        .await
+        .map_err(|error| language_model_message(&error))
+}
+
 /// A running meeting needs every model at its end.
 #[tauri::command]
 pub(crate) async fn delete_model(
@@ -82,7 +110,7 @@ pub(crate) async fn delete_model(
     model_id: String,
 ) -> Result<(), String> {
     if meeting_manager.get_active_meeting().is_some() {
-        return Err("Stop the meeting before deleting a model".to_string());
+        return Err("Stop the meeting before removing a model.".to_string());
     }
     if model_manager
         .get_model_info(&model_id)
@@ -91,11 +119,20 @@ pub(crate) async fn delete_model(
         return polish_manager
             .delete_model(&model_id)
             .await
-            .map_err(|error| language_model_message(&error));
+            .map_err(|error| removal_message(&error));
     }
     transcription_manager
         .delete_model(&model_id)
-        .map_err(|error| error.to_string())
+        .map_err(|error| removal_message(&error))
+}
+
+/// Refusals are written for people; anything else stays in the log.
+fn removal_message(error: &anyhow::Error) -> String {
+    if let Some(refusal) = error.downcast_ref::<&str>() {
+        return (*refusal).to_string();
+    }
+    log::error!("Couldn't remove a model: {error:#}");
+    "Couldn’t remove this model. Try again.".to_string()
 }
 
 #[tauri::command]

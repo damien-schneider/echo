@@ -1,5 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { dayLabel, formatClock, groupByDay } from "@/lib/utils/time-format";
+import {
+  dateOfUnixSeconds,
+  dayLabel,
+  daysBefore,
+  formatClock,
+  formatClockMs,
+  groupByDay,
+} from "@/lib/utils/time-format";
 
 const now = new Date(2026, 11, 17, 10, 30);
 const at = (day: number, hour = 9, month = 11, year = 2026) =>
@@ -55,5 +62,20 @@ describe("clock readings", () => {
   it("reads an unknown length as zero", () => {
     expect(formatClock(Number.NaN)).toBe("0:00");
     expect(formatClock(Number.POSITIVE_INFINITY)).toBe("0:00");
+  });
+});
+
+describe("backend times", () => {
+  it("reads lengths in milliseconds like a clock", () => {
+    expect(formatClockMs(42 * 60_000 + 10_000)).toBe("42:10");
+    expect(formatClockMs(999)).toBe("0:00");
+  });
+
+  it("turns Unix seconds into a date", () => {
+    expect(dateOfUnixSeconds(1_700_000_000).getTime()).toBe(1_700_000_000_000);
+  });
+
+  it("steps back whole calendar days to midnight", () => {
+    expect(daysBefore(at(17, 10), 3)).toEqual(new Date(2026, 11, 14));
   });
 });

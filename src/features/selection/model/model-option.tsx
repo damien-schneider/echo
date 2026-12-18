@@ -1,8 +1,10 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { ModelOption } from "@/components/model-selector/model-option";
 import type { PolishCatalogModel } from "@/components/settings/models/use-polish-catalog";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { DotProgress } from "@/components/ui/dot-progress";
+import {
+  ModelAction,
+  type ModelActionKind,
+  ModelOption,
+} from "@/features/models/model-option";
 import {
   type PolishModelRowInput,
   polishModelRowState,
@@ -10,26 +12,18 @@ import {
 import { languagesShort } from "@/features/selection/model/model-facts";
 import { formatModelSize } from "@/lib/utils/format";
 
-interface ModelOptionProps extends PolishModelRowInput {
+interface PolishModelOptionProps extends PolishModelRowInput {
   onRepair: () => Promise<void>;
   onSelect: () => Promise<void>;
 }
 
 type RowState = ReturnType<typeof polishModelRowState>;
 
-const ACTION_GLYPHS = {
-  Download: "download",
-  Downloading: "download",
-  Resume: "download",
-  Use: "check",
-} as const;
-
 const specText = (model: PolishCatalogModel, row: RowState) => {
-  const size = formatModelSize(model.download_size_mb);
-  if (row.download) {
-    const done = (model.download_size_mb * row.download.percentage) / 100;
-    return `${formatModelSize(done)} / ${size}`;
+  if (row.transferSpec) {
+    return row.transferSpec;
   }
+  const size = formatModelSize(model.download_size_mb);
   const languages = languagesShort(model.languages);
   if (row.isInUse || !languages) {
     return size;
@@ -39,57 +33,58 @@ const specText = (model: PolishCatalogModel, row: RowState) => {
     : `${size} · ${languages}`;
 };
 
-const OptionAction = ({
-  isBusy,
-  onRepair,
-  onSelect,
-  row,
-}: Pick<ModelOptionProps, "isBusy" | "onRepair" | "onSelect"> & {
-  row: RowState;
-}) => {
+/** Download, Resume, Retry, or Use after a failed switch; a ready model is switched to by clicking it. */
+const actionKind = (row: RowState): ModelActionKind | null => {
   if (row.action.kind === "repair") {
-    return (
-      <Button disabled={isBusy} onClick={onRepair} variant="surface">
-        <DotIcon name="redo" />
-        Repair
-      </Button>
-    );
+    return "repair";
   }
   if (row.action.kind === "none" || row.isDownloading) {
     return null;
   }
-  const isRetry = row.status?.tone === "error" && row.action.label !== "Use";
-  const glyph = isRetry ? "redo" : ACTION_GLYPHS[row.action.label];
-  return (
-    <Button disabled={row.action.disabled} onClick={onSelect} variant="surface">
-      <DotIcon name={glyph} />
-      {isRetry ? "Retry" : row.action.label}
-    </Button>
-  );
+  if (row.status?.tone === "error") {
+    return row.action.label === "Use" ? "use" : "retry";
+  }
+  if (row.action.label === "Download") {
+    return "download";
+  }
+  return row.action.label === "Resume" ? "resume" : null;
 };
 
-/** One rewriting model: name, footprint, what it is doing, and its one action. */
-export function PolishModelOption(props: ModelOptionProps) {
-  const { model } = props;
+const canSwitchTo = (row: RowState) =>
+  row.action.kind === "model" &&
+  row.action.label === "Use" &&
+  !row.action.disabled &&
+  row.status?.tone !== "error";
+
+/** One language model: name, footprint, what it is doing, and its one action. */
+export function PolishModelOption(props: PolishModelOptionProps) {
+  const { model, onRepair, onSelect } = props;
   const row = polishModelRowState(props);
+  const kind = actionKind(row);
+  const run = () => {
+    (kind === "repair" ? onRepair() : onSelect()).catch(() => undefined);
+  };
   return (
     <ModelOption
       action={
-        <OptionAction
-          isBusy={props.isBusy}
-          onRepair={props.onRepair}
-          onSelect={props.onSelect}
-          row={row}
-        />
+        kind ? (
+          <ModelAction
+            disabled={row.action.kind === "model" && row.action.disabled}
+            kind={kind}
+            name={model.name}
+            onClick={run}
+          />
+        ) : null
       }
       inUse={row.isInUse}
       label={row.isInUse ? `${model.name} · In use` : model.name}
       name={model.name}
+      onSelect={canSwitchTo(row) ? run : undefined}
       progress={
-        row.download || row.isVerifying ? (
+        row.progress ? (
           <DotProgress
-            label={`${model.name} ${row.download ? "download" : "verification"}`}
-            value={row.download?.percentage ?? null}
+            label={`${model.name} download`}
+            value={row.progress.percentage}
           />
         ) : null
       }

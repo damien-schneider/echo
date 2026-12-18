@@ -21,7 +21,7 @@ export interface StageTrackGeometry {
   dots: number[];
 }
 
-const centreOf = (index: number) => ROW_HEIGHT / 2 + index * ROW_PITCH;
+export const centreOf = (index: number) => ROW_HEIGHT / 2 + index * ROW_PITCH;
 
 /** Port of the design's rail-track.js: y positions in px from the top of the rail list. */
 export const stageTrackGeometry = ({

@@ -16,12 +16,7 @@ export const RecordGlyph = ({
 }: RecordGlyphProps) => (
   <GlyphSwap glyph={isRecording ? "voice" : "microphone"}>
     {isRecording ? (
-      <FinishMark
-        hasText={false}
-        isHovered={isHovered}
-        isLoading={false}
-        voice={voice}
-      />
+      <FinishMark hasText={false} isHovered={isHovered} voice={voice} />
     ) : (
       <DotIcon name="microphone" />
     )}

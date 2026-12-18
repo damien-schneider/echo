@@ -2,7 +2,6 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import {
   Dialog,
   DialogBody,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -11,8 +10,9 @@ import {
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { copyText } from "@/features/history/feed/history-actions";
+import { CopyAction } from "@/features/controls/copy-action";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { DialogSurface } from "@/features/shell/dialog-surface";
 import { listenCancellable } from "@/lib/tauri-listener";
 import {
   type FileJobCompletion,
@@ -52,7 +52,7 @@ export function TranscriptionResultDialog() {
       }}
       open={result !== null}
     >
-      <DialogContent className="max-w-lg">
+      <DialogSurface>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <DotIcon name="check" size={15} />
@@ -63,23 +63,25 @@ export function TranscriptionResultDialog() {
           ) : null}
         </DialogHeader>
         <DialogBody>
-          <p className="max-h-60 overflow-y-auto whitespace-pre-wrap text-[14px] text-e-fg-1 leading-[1.5]">
+          <p className="type-body max-h-60 overflow-y-auto whitespace-pre-wrap text-e-fg-1">
             {result?.text}
           </p>
           {result?.warning ? (
-            <p className="mt-3 text-[12px] text-e-fg-3">{result.warning}</p>
+            <p className="type-row-desc mt-3 text-e-fg-3">{result.warning}</p>
           ) : null}
         </DialogBody>
         <DialogFooter>
-          <Button onClick={openFiles} variant="ghost">
+          <Button onClick={openFiles} size="md" variant="ghost">
             Show in History
           </Button>
-          <Button onClick={() => copyText(result?.text ?? "")} variant="solid">
-            <DotIcon name="copy" />
-            Copy
-          </Button>
+          <CopyAction
+            appearance="labelled"
+            subject="the transcript"
+            text={result?.text ?? ""}
+            variant="solid"
+          />
         </DialogFooter>
-      </DialogContent>
+      </DialogSurface>
     </Dialog>
   );
 }

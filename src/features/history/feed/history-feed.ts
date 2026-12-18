@@ -1,9 +1,9 @@
-import type { EntriesLoad } from "@/features/history/feed/history-actions";
 import type {
   HistoryEntry,
   InputEntry,
 } from "@/features/history/feed/history-schemas";
 import type { SubPageId } from "@/features/navigation/navigation";
+import { LOADING, type Load } from "@/lib/async/load-state";
 import type { Capture } from "@/lib/types";
 
 interface FeedFields {
@@ -94,18 +94,10 @@ export const feedFor = (
   return entries.sort((a, b) => b.timestamp - a.timestamp);
 };
 
-export const feedCounts = (sources: FeedSources) => ({
-  all:
-    sources.dictations.length + sources.typed.length + sources.captures.length,
-  captures: sources.captures.length,
-  dictations: sources.dictations.length,
-  typed: sources.typed.length,
-});
-
 export interface SourceLoads {
-  captures: EntriesLoad<Capture>;
-  dictations: EntriesLoad<HistoryEntry>;
-  typed: EntriesLoad<InputEntry>;
+  captures: Load<Capture[]>;
+  dictations: Load<HistoryEntry[]>;
+  typed: Load<InputEntry[]>;
 }
 
 export type SourceName = keyof SourceLoads;
@@ -125,33 +117,51 @@ const SOURCES_BY_KIND: Record<FeedKind, SourceName> = {
 export const sourcesFor = (filter: FeedFilter) =>
   KINDS_BY_FILTER[filter].map((kind) => SOURCES_BY_KIND[kind]);
 
+export interface SourceFailure {
+  /** The backend's reason, when it gave one. */
+  detail?: string;
+  source: SourceName;
+}
+
 export type SourcesView =
   | { status: "loading" }
-  | { message: string; status: "failed" }
-  | { sources: FeedSources; status: "loaded" };
+  | { failures: SourceFailure[]; status: "error" }
+  | { failures: SourceFailure[]; sources: FeedSources; status: "ready" };
 
-/** One state for the sources a page needs: failed if any failed, loading until all are in. */
+/** The sources a page needs, once all are in: what loaded, and which failed. */
 export const combineSources = (
   sources: SourceLoads,
   needed: readonly SourceName[]
 ): SourcesView => {
-  for (const name of needed) {
-    const load = sources[name];
-    if (load.status === "failed") {
-      return { message: load.message, status: "failed" };
-    }
-  }
   if (needed.some((name) => sources[name].status === "loading")) {
-    return { status: "loading" };
+    return LOADING;
   }
-  const entriesOf = <T>(name: SourceName, load: EntriesLoad<T>): T[] =>
-    needed.includes(name) && load.status === "loaded" ? load.entries : [];
+  const failures = needed.flatMap((source): SourceFailure[] => {
+    const load = sources[source];
+    return load.status === "error" ? [{ detail: load.detail, source }] : [];
+  });
+  if (failures.length === needed.length) {
+    return { failures, status: "error" };
+  }
+  const entriesOf = <T>(name: SourceName, load: Load<T[]>): T[] =>
+    needed.includes(name) && load.status === "ready" ? load.data : [];
   return {
+    failures,
     sources: {
       captures: entriesOf("captures", sources.captures),
       dictations: entriesOf("dictations", sources.dictations),
       typed: entriesOf("typed", sources.typed),
     },
-    status: "loaded",
+    status: "ready",
   };
+};
+
+/** Rail count of a filter: its entries that loaded; null while loading or when none did. */
+export const filterCount = (filter: FeedFilter, sources: SourceLoads) => {
+  const view = combineSources(sources, sourcesFor(filter));
+  if (view.status !== "ready") {
+    return null;
+  }
+  const { captures, dictations, typed } = view.sources;
+  return captures.length + dictations.length + typed.length;
 };

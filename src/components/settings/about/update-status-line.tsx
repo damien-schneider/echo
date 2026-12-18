@@ -48,7 +48,7 @@ export function UpdateStatusLine() {
       {view.action && view.actionLabel ? (
         <Button
           onClick={view.action === "install" ? install : check}
-          size={view.action === "install" ? "sm" : "md"}
+          size="md"
           variant={view.action === "install" ? "solid" : "ghost"}
         >
           {view.action === "check" ? <DotIcon name="redo" size={15} /> : null}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { NotificationRequest } from "@/features/overlay-controls/runtime/overlay-windows";
+import { couldnt } from "@/lib/copy";
 import type { ModelState } from "@/lib/model-state";
 import type { PolishStatus } from "@/lib/types";
 
@@ -242,7 +243,9 @@ export const polishControlIntent = (
   status: PolishStatus
 ): "run" | "open_panel" => (status.state === "ready" ? "run" : "open_panel");
 
-export const PREPARING_LABEL = "Preparing local model…";
+export const PREPARING_LABEL = "Preparing the transcription model…";
+
+const MODEL_LOAD_FAILED = couldnt("load the transcription model");
 
 interface ModelStateLabelOptions {
   modelState: ModelState;
@@ -260,21 +263,22 @@ export const modelStateLabel = ({
     return PREPARING_LABEL;
   }
   if (modelState === "Error") {
-    return "Local model error";
+    return MODEL_LOAD_FAILED;
   }
   return null;
 };
 
 export const isDisplayableProgress = (text: string) => text.trim().length > 0;
 
+/// Named by kind: every language model id starts "polish-", the speaker model "diarization-".
 export const modelDownloadTitle = (modelId: string) => {
-  if (modelId === "polish-qwen3-4b-instruct-2507") {
-    return "Downloading Polish…";
+  if (modelId.startsWith("polish-")) {
+    return "Downloading the language model…";
   }
-  if (modelId === "diarization-sortformer") {
-    return "Downloading speaker detection model…";
+  if (modelId.startsWith("diarization-")) {
+    return "Downloading the speaker detection model…";
   }
-  return "Downloading transcription model…";
+  return "Downloading the transcription model…";
 };
 
 export const modelDownloadLabel = (modelId: string, percentage: number) =>

@@ -9,6 +9,8 @@ interface SettingsSectionProps {
   children?: ReactNode;
   className?: string;
   description?: string;
+  /** "h3" for sections under a page's own heading, e.g. a meeting's Summary. */
+  headingLevel?: "h2" | "h3";
   title: string;
 }
 
@@ -18,6 +20,7 @@ export function SettingsSection({
   action,
   children,
   className,
+  headingLevel: Heading = "h2",
 }: SettingsSectionProps) {
   const headingId = useId();
   return (
@@ -27,9 +30,9 @@ export function SettingsSection({
     >
       <div className="flex items-center gap-3 px-6">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="type-section-title text-e-fg-1" id={headingId}>
+          <Heading className="type-section-title text-e-fg-1" id={headingId}>
             {title}
-          </h2>
+          </Heading>
           {description ? (
             <p className="type-section-desc text-e-fg-3">{description}</p>
           ) : null}

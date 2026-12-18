@@ -55,6 +55,16 @@ export const shortcutKeyLabels = (
     .map((key) => modifiers[key] ?? NAMED_KEYS[key] ?? capitalise(key));
 };
 
+/** A binding in a sentence: "⌥ Space" on a Mac, "Ctrl Space" elsewhere. */
+export const shortcutName = (
+  binding: string | undefined,
+  platform: OsPlatform,
+  fallback = ""
+) => shortcutKeyLabels(binding, platform).join(" ") || fallback;
+
+/** Shift pressed twice saves the selection; detected by the backend, never rebound. */
+export const SAVE_SELECTION_BINDING = "shift+shift";
+
 /** Stable React keys for caps that can repeat (⇧ ⇧). */
 export const withKeyIds = (labels: readonly string[]) =>
   labels.map((label, position) => ({
