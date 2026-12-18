@@ -1,27 +1,29 @@
+import { ButtonLink } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { Link } from "@tanstack/react-router";
 import { DownloadCta } from "@/components/site/download-cta";
 import { PageShell } from "@/components/site/page-shell";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { LumenButtonLink } from "@/components/ui/lumen-button";
+import { TextLink } from "@/components/ui/typography";
 import { ComparisonTable } from "@/features/compare/comparison-table";
-import type { ComparePageContent, WinCard } from "@/features/compare/types";
+import { defaultCtaText } from "@/features/compare/echo-facts";
+import type { Comparison, WinCard } from "@/features/compare/types";
 import { githubRepoUrl } from "@/lib/site-links";
 
 const sectionTitleClass =
-  "font-dot font-extrabold text-[26px] text-fg-1 leading-[1.2] sm:text-[30px]";
+  "font-dot font-extrabold text-[26px] text-e-fg-1 leading-[1.2] sm:text-[30px]";
 
-function Highlights({ content }: { content: ComparePageContent }) {
+function Highlights({ content }: { content: Comparison }) {
   return (
     <div className="mt-14 flex flex-wrap items-center gap-2 lg:mt-16">
-      <span className="mr-2 font-medium text-[14px] text-fg-2">
-        {content.highlightsLabel}
+      <span className="mr-2 font-medium text-[14px] text-e-fg-2">
+        {content.highlightsLabel ?? "Echo wins on:"}
       </span>
       {content.highlights.map((highlight) => (
         <span
-          className="flex h-8 items-center gap-1.5 rounded-full bg-fill-2 px-3 font-medium text-[13px] text-fg-1"
+          className="flex h-8 items-center gap-1.5 rounded-full bg-e-fill-2 px-3 font-medium text-[13px] text-e-fg-1"
           key={highlight}
         >
-          <DotIcon className="size-3 text-lit" glyph="check" />
+          <DotIcon className="text-e-lit" name="check" size={12} />
           {highlight}
         </span>
       ))}
@@ -34,16 +36,16 @@ function WinCards({ cards }: { cards: readonly WinCard[] }) {
     <ul className="grid gap-4 md:grid-cols-3">
       {cards.map((card, index) => (
         <li
-          className="flex flex-col gap-3 rounded-[32px] bg-surface p-7 shadow-card"
+          className="flex flex-col gap-3 rounded-[32px] bg-e-surface p-7 shadow-(--e-card-shadow)"
           key={card.title}
         >
-          <span className="font-medium font-mono text-[12px] text-fg-3">
+          <span className="font-medium font-mono text-[12px] text-e-fg-3">
             {String(index + 1).padStart(2, "0")}
           </span>
-          <h3 className="font-semibold text-[17px] text-fg-1 tracking-[-0.2px]">
+          <h3 className="font-semibold text-[17px] text-e-fg-1 tracking-[-0.2px]">
             {card.title}
           </h3>
-          <p className="text-[14px] text-fg-2 leading-[1.6]">
+          <p className="text-[14px] text-e-fg-2 leading-[1.6]">
             {card.description}
           </p>
         </li>
@@ -52,12 +54,12 @@ function WinCards({ cards }: { cards: readonly WinCard[] }) {
   );
 }
 
-function CompareLead({ content }: { content: ComparePageContent }) {
+function CompareLead({ content }: { content: Comparison }) {
   return (
     <div className="flex flex-col gap-4">
-      {content.intro}
+      <p>{content.intro}</p>
       {content.note && (
-        <p className="rounded-[20px] bg-fill-1 px-5 py-4 text-[15px] text-fg-2 leading-[1.6]">
+        <p className="rounded-[20px] bg-e-fill-1 px-5 py-4 text-[15px] text-e-fg-2 leading-[1.6]">
           {content.note}
         </p>
       )}
@@ -65,42 +67,35 @@ function CompareLead({ content }: { content: ComparePageContent }) {
   );
 }
 
-function CompareCta({ content }: { content: ComparePageContent }) {
+function CompareCta({ content }: { content: Comparison }) {
   return (
     <DownloadCta
       className="mt-24 lg:mt-32"
       footer={
         <>
           Free forever · MIT license ·{" "}
-          <a
-            className="underline decoration-edge-strong underline-offset-4 hover:text-fg-1"
-            href={githubRepoUrl}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Open source on GitHub
-          </a>
+          <TextLink href={githubRepoUrl}>Open source on GitHub</TextLink>
           {content.ctaCredit}
         </>
       }
-      text={content.ctaText}
+      text={content.ctaText ?? defaultCtaText}
       title={content.ctaTitle}
     />
   );
 }
 
-export function ComparePage({ content }: { content: ComparePageContent }) {
+export function ComparePage({ content }: { content: Comparison }) {
   return (
     <PageShell
       actions={
-        <LumenButtonLink
+        <ButtonLink
           render={<Link hash="download" to="/" />}
           size="lg"
-          tone="primary"
+          variant="solid"
         >
-          <DotIcon className="size-4" glyph="download" />
+          <DotIcon name="download" />
           Download Echo
-        </LumenButtonLink>
+        </ButtonLink>
       }
       compact
       lead={<CompareLead content={content} />}

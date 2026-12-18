@@ -1,46 +1,35 @@
+import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { GithubIcon } from "@/components/icons/github-icon";
 import { PageShell, Prose } from "@/components/site/page-shell";
-import { LumenButtonLink } from "@/components/ui/lumen-button";
 import { H2, InlineCode, List, P } from "@/components/ui/typography";
+import { pageHead } from "@/features/seo/page-head";
 import { githubRepoUrl } from "@/lib/site-links";
 
 export const Route = createFileRoute("/contributing")({
   component: ContributingPage,
-  head: () => ({
-    meta: [
-      { title: "Contributing — Echo Speech-to-Text" },
-      {
-        content:
-          "Help build Echo, the open-source offline speech-to-text app. Learn how to contribute code, report bugs, and improve the project.",
-        name: "description",
-      },
-      {
-        content: "Contributing — Echo Speech-to-Text",
-        property: "og:title",
-      },
-      {
-        content:
-          "Help build Echo, the open-source offline speech-to-text app. Learn how to contribute code, report bugs, and improve the project.",
-        property: "og:description",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      description:
+        "Help build Echo, the open-source dictation and meeting app. How to report bugs, suggest features and contribute code.",
+      path: "/contributing",
+      title: "Contributing · Echo",
+    }),
 });
 function ContributingPage() {
   return (
     <PageShell
       actions={
-        <LumenButtonLink
+        <ButtonLink
           href={githubRepoUrl}
           rel="noopener noreferrer"
           size="lg"
           target="_blank"
-          tone="primary"
+          variant="solid"
         >
           <GithubIcon className="size-[18px]" />
           Visit GitHub repository
-        </LumenButtonLink>
+        </ButtonLink>
       }
       lead="Thank you for your interest in contributing to Echo. Contributions from the community make Echo better for everyone."
       meta="Contributing"

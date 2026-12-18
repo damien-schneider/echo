@@ -1,3 +1,5 @@
+import { systemRequirements } from "@/data/requirements";
+
 export interface ModelChoice {
   id: string;
   isDefault: boolean;
@@ -13,6 +15,9 @@ export interface ModelJob {
   shortName: string;
   title: string;
 }
+
+/** Whisper's language count; the app's picker lists the common ones plus Auto-detect. */
+export const whisperLanguageCount = 99;
 
 export const modelJobs = [
   {
@@ -82,7 +87,8 @@ export const modelJobs = [
     title: "Polish, Chat and summaries",
   },
   {
-    description: "A live transcript and who said what. Meetings add both.",
+    description:
+      "Who said what. Live lines come from your dictation model, or faster from Voxtral on Apple Silicon.",
     id: "meetings",
     models: [
       {
@@ -90,14 +96,14 @@ export const modelJobs = [
         isDefault: true,
         megabytes: 470,
         name: "Sortformer",
-        note: "Tells up to four voices apart.",
+        note: "Tells up to four voices apart. Meetings need it.",
       },
       {
         id: "voxtral-realtime",
-        isDefault: true,
+        isDefault: false,
         megabytes: 2831,
         name: "Voxtral Realtime",
-        note: "The live transcript. Needs Apple Silicon and 16 GB of memory.",
+        note: `Faster, more accurate live transcript. Needs ${systemRequirements.voxtral}.`,
       },
     ],
     shortName: "Meetings",
@@ -105,18 +111,33 @@ export const modelJobs = [
   },
 ] as const satisfies readonly ModelJob[];
 
+export type ModelId = (typeof modelJobs)[number]["models"][number]["id"];
+
 export function defaultMegabytes(job: ModelJob) {
   return job.models
     .filter((model) => model.isDefault)
     .reduce((total, model) => total + model.megabytes, 0);
 }
 
-export function modelSize(id: string) {
+export const totalDefaultMegabytes = modelJobs.reduce(
+  (total, job) => total + defaultMegabytes(job),
+  0
+);
+
+export const dictationDefaultMegabytes = defaultMegabytes(modelJobs[0]);
+
+export function findModel(id: ModelId) {
   for (const job of modelJobs) {
     const model = job.models.find((candidate) => candidate.id === id);
     if (model) {
-      return model.megabytes;
+      return model;
     }
   }
   return null;
+}
+
+export function formatMegabytes(megabytes: number) {
+  return megabytes < 1000
+    ? `${megabytes} MB`
+    : `${(megabytes / 1000).toFixed(1)} GB`;
 }

@@ -24,9 +24,9 @@ const post1Content =
   "- Be transparent about its codebase and data handling (open-source is a strong plus)\n\n" +
   "With those criteria in mind, here are our top five picks.\n\n" +
   "## 1. Echo — Best Overall (Free, Open-Source, macOS/Windows/Linux)\n\n" +
-  "Echo is the standout choice in 2026 for anyone who wants powerful offline speech-to-text without spending a cent or compromising their privacy. Built on OpenAI's multilingual Whisper models, Echo runs completely locally, integrates as a system-wide overlay, and is available entirely free under the MIT license.\n\n" +
+  "Echo is the standout choice in 2026 for anyone who wants powerful offline speech-to-text without spending a cent or compromising their privacy. Built on OpenAI's multilingual Whisper models, Echo runs completely locally, works from any app through a small floating island, and is available entirely free under the MIT license.\n\n" +
   "What sets Echo apart:\n\n" +
-  "Echo was designed from the ground up with privacy as its core value. There is no account to create, no telemetry, no cloud backend, and no subscription. The application runs as a global overlay that you can invoke with a keyboard shortcut from any application — your code editor, email client, notes app, or browser. You press a hotkey, speak, and your transcribed text is inserted wherever your cursor is.\n\n" +
+  "Echo was designed from the ground up with privacy as its core value. There is no account to create, no telemetry, no cloud backend, and no subscription. The application runs in the background and answers a keyboard shortcut from any application — your code editor, email client, notes app, or browser. You press a hotkey, speak, and your transcribed text is inserted wherever your cursor is.\n\n" +
   "Echo offers three multilingual Whisper profiles: Small for lower memory use and faster transcription, Medium for the recommended balance, and Large for the highest accuracy. This range covers older laptops through high-end machines with dedicated GPUs.\n\n" +
   "Because it is fully open-source, you can audit exactly what Echo does with your audio. The community actively contributes improvements, and the project has no financial incentive to monetize your data — it literally cannot, because the data never leaves your machine.\n\n" +
   "Accuracy: Excellent (on par with cloud services for English; very good for 90+ other languages with Whisper Large)\n" +
@@ -95,21 +95,21 @@ const post2Content =
   "The installation itself takes under a minute. Echo's core application is small; the size is in the AI models, which are downloaded separately on first use.\n\n" +
   "## Step 2: Choose and Download Your Model\n\n" +
   "When you open Echo for the first time, you will be prompted to select a speech recognition model. Here's how to choose:\n\n" +
-  "For Apple Silicon Macs (M1/M2/M3/M4): Start with Whisper Medium for the recommended balance of speed and accuracy. Choose Large if your Mac has enough memory and you want the highest accuracy.\n\n" +
-  "For Windows or Linux with a dedicated GPU: Choose Whisper Medium or Large. GPU acceleration makes the larger models practical; Small leaves more memory available for other work.\n\n" +
+  "For Apple Silicon Macs (M1/M2/M3/M4): Start with Medium for the recommended balance of speed and accuracy. Choose Large if your Mac has enough memory and you want the highest accuracy.\n\n" +
+  "For Windows or Linux with a dedicated GPU: Choose Medium or Large. GPU acceleration makes the larger models practical; Small leaves more memory available for other work.\n\n" +
   "For older hardware or CPU-only machines: Choose Whisper Small. It has the lowest memory requirement and still supports the same languages as Medium and Large.\n\n" +
   "Echo will download the model file directly to your local machine. This is the only network request Echo ever makes — after the download, everything is offline.\n\n" +
   "## Step 3: Grant Microphone Permission\n\n" +
   "Echo needs access to your microphone to transcribe live speech. On macOS, you'll be prompted automatically the first time you try to use it. On Windows and Linux, microphone permissions are generally granted at the system level.\n\n" +
   "If you're transcribing pre-recorded audio files rather than live speech, you can skip this step entirely — Echo can process audio files directly without needing microphone access.\n\n" +
   "## Step 4: Configure Your Hotkey\n\n" +
-  "Echo works as a global overlay, meaning it runs in the background and responds to a keyboard shortcut from any application. The default hotkey is configurable in Settings. A common choice is Ctrl+Shift+Space on Windows/Linux or Cmd+Shift+Space on macOS.\n\n" +
+  "Echo runs in the background and responds to a keyboard shortcut from any application. The default is ⌥ Space on a Mac and Ctrl Space on Windows and Linux (Ctrl Shift Space on Wayland); change it in Dictate › Record.\n\n" +
   "Once set, you can be in your word processor, code editor, email client, or any text field anywhere on your system, press the hotkey, and speak. Echo transcribes your speech and inserts the text directly at your cursor position.\n\n" +
   "## Step 5: Transcribing Live Speech\n\n" +
   "With your model downloaded and hotkey configured:\n\n" +
   "- Place your cursor in any text field in any application\n" +
   "- Press your configured hotkey\n" +
-  "- A small recording indicator will appear (the Echo overlay)\n" +
+  "- A small recording indicator will appear (the Echo island)\n" +
   "- Speak clearly at a normal pace\n" +
   "- Press the hotkey again to end transcription\n" +
   "- The transcribed text appears at your cursor\n\n" +

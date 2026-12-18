@@ -61,6 +61,16 @@ export function parseStars(raw: unknown) {
   return parsed.success ? parsed.data.stargazers_count : null;
 }
 
+const compactNumber = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+  notation: "compact",
+});
+
+/** "842", "1.2K": short enough that the GitHub buttons keep their width. */
+export function formatStars(stars: number) {
+  return compactNumber.format(stars);
+}
+
 export function formatReleaseDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", {
     day: "numeric",

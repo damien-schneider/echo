@@ -1,6 +1,6 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
 import { DotHeading } from "@/components/ui/section-heading";
-import { cn } from "@/lib/cn";
 
 interface PageShellProps {
   actions?: ReactNode;
@@ -33,7 +33,7 @@ export function PageShell({
     >
       <header className="flex max-w-[760px] flex-col gap-5">
         {meta && (
-          <p className="font-medium font-mono text-[12px] text-fg-3 uppercase tracking-[0.6px]">
+          <p className="font-medium font-mono text-[12px] text-e-fg-3 uppercase tracking-[0.6px]">
             {meta}
           </p>
         )}
@@ -48,7 +48,7 @@ export function PageShell({
           title={title}
         />
         {lead && (
-          <div className="max-w-[600px] text-[17px] text-fg-2 leading-[1.55]">
+          <div className="max-w-[600px] text-[17px] text-e-fg-2 leading-[1.55]">
             {lead}
           </div>
         )}

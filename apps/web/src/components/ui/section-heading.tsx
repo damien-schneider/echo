@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
 
 interface DotHeadingProps {
   as?: "h1" | "h2";
@@ -20,13 +20,13 @@ export function DotHeading({
   return (
     <Heading
       className={cn(
-        "font-dot font-extrabold text-[28px] text-fg-1 leading-[1.2] sm:text-[36px]",
+        "font-dot font-extrabold text-[28px] text-e-fg-1 leading-[1.2] sm:text-[36px]",
         className
       )}
       id={id}
     >
       <span className="block">{title}</span>
-      {muted && <span className="block text-fg-3">{muted}</span>}
+      {muted && <span className="block text-e-fg-3">{muted}</span>}
     </Heading>
   );
 }
@@ -50,7 +50,7 @@ export function SectionHead({
     <div className="flex flex-col gap-5">
       <DotHeading id={id} muted={muted} title={title} />
       {lead && (
-        <p className="max-w-[560px] text-[16px] text-fg-2 leading-[1.55]">
+        <p className="max-w-[560px] text-[16px] text-e-fg-2 leading-[1.55]">
           {lead}
         </p>
       )}

@@ -1,10 +1,12 @@
-import { KeyCombo } from "@/components/product/key-cap";
-import { DotIcon } from "@/components/ui/dot-icon";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { KeyCombo } from "@echo/ui/key-cap";
 import { DotHeading, SiteSection } from "@/components/ui/section-heading";
-import type { DotGlyph } from "@/lib/dot-glyphs";
+import { whisperLanguageCount } from "@/data/models";
+import { defaultShortcuts } from "@/data/shortcuts";
 
 interface Feature {
-  glyph: DotGlyph;
+  glyph: DotGlyphName;
   keys?: readonly string[];
   text: string;
   title: string;
@@ -13,12 +15,12 @@ interface Feature {
 const features: readonly Feature[] = [
   {
     glyph: "letters",
-    text: "Add names and terms once. Echo uses them each time you dictate.",
-    title: "Vocabulary",
+    text: "Add names and terms once. Echo spells them right each time you dictate.",
+    title: "Fix words",
   },
   {
     glyph: "history",
-    text: "Search, copy or redo any dictation. The list stays on your computer.",
+    text: "Play back, copy or retranscribe any dictation. The list stays on your computer.",
     title: "History",
   },
   {
@@ -33,14 +35,14 @@ const features: readonly Feature[] = [
   },
   {
     glyph: "bookmark",
-    keys: ["⇧", "⇧"],
+    keys: defaultShortcuts.saveSelection.mac,
     text: "Select text in any app and tap Shift twice to save it for later.",
     title: "Captures",
   },
   {
     glyph: "globe",
     text: "Whisper detects your language and can translate what you say to English.",
-    title: "99 languages",
+    title: `${whisperLanguageCount} languages`,
   },
   {
     glyph: "window",
@@ -66,14 +68,14 @@ export function FeaturesSection() {
         {features.map((feature) => (
           <li className="flex flex-col gap-3.5" key={feature.title}>
             <div className="flex h-[26px] items-center justify-between">
-              <DotIcon className="size-5 text-fg-1" glyph={feature.glyph} />
+              <DotIcon className="text-e-fg-1" name={feature.glyph} size={20} />
               {feature.keys && <KeyCombo keys={feature.keys} />}
             </div>
             <div className="flex flex-col gap-1.5">
-              <h3 className="font-semibold text-[16px] text-fg-1 tracking-[-0.2px]">
+              <h3 className="font-semibold text-[16px] text-e-fg-1 tracking-[-0.2px]">
                 {feature.title}
               </h3>
-              <p className="text-[14px] text-fg-2 leading-[1.55]">
+              <p className="text-[14px] text-e-fg-2 leading-[1.55]">
                 {feature.text}
               </p>
             </div>

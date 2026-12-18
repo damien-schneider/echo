@@ -1,4 +1,5 @@
-import { cn } from "@/lib/cn";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { formatMegabytes } from "@/data/models";
 
 export type DotTone = "lit" | "muted";
 
@@ -12,19 +13,15 @@ const megabytesPerDot = 100;
 const pitch = 13;
 const segmentPitch = 17;
 
-export function formatMegabytes(megabytes: number) {
-  return megabytes < 1000
-    ? `${megabytes} MB`
-    : `${(megabytes / 1000).toFixed(1)} GB`;
-}
-
 function dotCount(megabytes: number) {
   return Math.max(1, Math.round(megabytes / megabytesPerDot));
 }
 
 const toneClasses: Record<DotTone, string> = {
-  lit: "fill-lit drop-shadow-[0_0_3px_var(--e-glow-3)]",
-  muted: "fill-fg-3",
+  lit: "fill-e-lit drop-shadow-[0_0_3px_var(--e-glow-3)]",
+  // A muted gauge lights while its row is hovered, so sizes compare against the default.
+  muted:
+    "fill-e-fg-3 transition-[fill] duration-(--e-dur-2) group-hover/model:fill-e-lit",
 };
 
 interface SizeGaugeProps {
@@ -54,7 +51,7 @@ export function SizeGauge({ className, segment, slots }: SizeGaugeProps) {
           />
         ) : (
           <circle
-            className="fill-fill-3"
+            className="fill-e-fill-3"
             cx={cx}
             cy={pitch / 2}
             key={cx}
@@ -118,11 +115,11 @@ export function SegmentedDots({
           x={(starts[position] ?? 0) * segmentPitch + 2}
           y={38}
         >
-          <tspan className="fill-fg-2 font-grotesk text-[13px]">
+          <tspan className="fill-e-fg-2 font-sans text-[13px]">
             {segment.label}
           </tspan>
           <tspan
-            className="fill-fg-1 font-medium font-mono text-[12px]"
+            className="fill-e-fg-1 font-medium font-mono text-[12px]"
             dy={20}
             x={(starts[position] ?? 0) * segmentPitch + 2}
           >

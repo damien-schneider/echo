@@ -1,0 +1,28 @@
+/* Echo motion tokens, shared by the app and the website. */
+:root {
+  --e-dur-1: 120ms;
+  --e-dur-2: 200ms;
+  --e-dur-3: 320ms;
+  --e-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --e-ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Reduced motion: nothing moves; transitions and animations finish at once. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --e-dur-1: 0ms;
+    --e-dur-2: 0ms;
+    --e-dur-3: 0ms;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0ms !important;
+    animation-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,8 +1,8 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { ButtonLink } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { AppleIcon } from "@/components/icons/apple-icon";
-import { LumenButtonLink } from "@/components/ui/lumen-button";
-import { cn } from "@/lib/cn";
 
 interface DownloadCtaProps {
   className?: string;
@@ -20,26 +20,26 @@ export function DownloadCta({
   return (
     <aside
       className={cn(
-        "flex flex-col items-center gap-4 rounded-[32px] bg-surface px-6 py-12 text-center shadow-card sm:px-10",
+        "flex flex-col items-center gap-4 rounded-[32px] bg-e-surface px-6 py-12 text-center shadow-(--e-card-shadow) sm:px-10",
         className
       )}
     >
-      <h2 className="font-dot font-extrabold text-[28px] text-fg-1 leading-[1.2] sm:text-[32px]">
+      <h2 className="font-dot font-extrabold text-[28px] text-e-fg-1 leading-[1.2] sm:text-[32px]">
         {title}
       </h2>
-      <p className="max-w-[440px] text-[15px] text-fg-2 leading-[1.6]">
+      <p className="max-w-[440px] text-[15px] text-e-fg-2 leading-[1.6]">
         {text}
       </p>
-      <LumenButtonLink
+      <ButtonLink
         className="mt-2"
         render={<Link hash="download" to="/" />}
         size="lg"
-        tone="primary"
+        variant="solid"
       >
-        <AppleIcon className="size-[18px]" />
-        Download Echo — it’s free
-      </LumenButtonLink>
-      {footer && <p className="text-[13px] text-fg-3">{footer}</p>}
+        <DotIcon name="download" />
+        Download Echo, free
+      </ButtonLink>
+      {footer && <p className="text-[13px] text-e-fg-3">{footer}</p>}
     </aside>
   );
 }

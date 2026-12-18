@@ -1,4 +1,4 @@
-/* Echo palette: every `--e-*` token comes from the design file, dark and light. */
+/* Echo palette from the design file; fg-3 and light rec-text retuned to 4.5:1 on bg, bg-deep and surfaces. fg-4 is decorative only. */
 :root,
 [data-skin="echo"] {
   --e-bg: #f4f4f5;
@@ -18,7 +18,7 @@
   --e-rim: #0000002e;
   --e-fg-1: #111113;
   --e-fg-2: #56565e;
-  --e-fg-3: #86868e;
+  --e-fg-3: #696971;
   --e-fg-4: #acacb3;
   --e-on-lit: #ffffff;
   --e-lit: #111113;
@@ -39,7 +39,7 @@
   --e-inset-2: #00000024;
   --e-inset-3: #00000055;
   --e-rec: #ee4237;
-  --e-rec-text: #d2382d;
+  --e-rec-text: #c4342a;
   --e-rec-glow: #ee423766;
   --e-knob-hi: #ffffff;
   --e-knob: #ececef;
@@ -53,6 +53,9 @@
   --e-chart-5: #58585c;
   --e-island-shadow-1: #00000040;
   --e-island-shadow-2: #00000012;
+  --e-traffic-close: #ff5f57d9;
+  --e-traffic-min: #febc2ed9;
+  --e-traffic-max: #28c840d9;
 }
 
 .dark,
@@ -75,7 +78,7 @@
   --e-rim: #ffffff59;
   --e-fg-1: #f4f4f5;
   --e-fg-2: #a1a1a9;
-  --e-fg-3: #6e6e76;
+  --e-fg-3: #84848c;
   --e-fg-4: #47474d;
   --e-on-lit: #0a0a0b;
   --e-lit: #ffffff;

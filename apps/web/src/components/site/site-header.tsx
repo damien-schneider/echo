@@ -1,3 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Link } from "@tanstack/react-router";
 import { EchoLogo } from "@/components/icons/echo-logo";
 import { GithubIcon } from "@/components/icons/github-icon";
@@ -6,32 +8,26 @@ import {
   primaryNavLinks,
   secondaryNavLinks,
 } from "@/components/site/site-nav-links";
-import { LumenButtonLink } from "@/components/ui/lumen-button";
+import { StarCount } from "@/components/site/star-count";
+import { textLinkRecipe } from "@/components/ui/interactive";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { useGithubData } from "@/hooks/use-github-data";
 import { githubRepoUrl } from "@/lib/site-links";
 
-const navLinkClass =
-  "rounded-full font-medium text-[14px] text-fg-2 transition-colors hover:text-fg-1";
+const navLinkClass = cn(textLinkRecipe, "font-medium text-[14px] text-e-fg-2");
 
 function GithubButton() {
-  const { stars } = useGithubData();
   return (
-    <LumenButtonLink
-      aria-label={stars ? `GitHub, ${stars} stars` : "GitHub"}
+    <ButtonLink
       href={githubRepoUrl}
       rel="noopener noreferrer"
+      size="md"
       target="_blank"
-      tone="ghost"
+      variant="ghost"
     >
       <GithubIcon className="size-4" />
       GitHub
-      {stars !== null && (
-        <span className="font-medium font-mono text-[11px] text-fg-3">
-          {stars}
-        </span>
-      )}
-    </LumenButtonLink>
+      <StarCount className="text-[11px]" />
+    </ButtonLink>
   );
 }
 
@@ -39,7 +35,11 @@ export function SiteHeader() {
   return (
     <header className="absolute inset-x-0 top-0 z-40 flex h-[52px] items-center justify-between px-5 sm:px-10">
       <nav aria-label="Main" className="flex items-center gap-11">
-        <Link aria-label="Echo home" className="rounded-sm text-fg-1" to="/">
+        <Link
+          aria-label="Echo home"
+          className="pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center rounded-sm text-e-fg-1"
+          to="/"
+        >
           <EchoLogo />
         </Link>
         <ul className="hidden items-center gap-[26px] lg:flex">
@@ -65,12 +65,13 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <GithubButton />
-          <LumenButtonLink
+          <ButtonLink
             render={<Link hash="download" to="/" />}
-            tone="primary"
+            size="md"
+            variant="solid"
           >
             Download
-          </LumenButtonLink>
+          </ButtonLink>
         </div>
       </div>
       <MobileNav />

@@ -4,8 +4,10 @@ import {
   parseStars,
   type ReleaseInfo,
 } from "@/lib/github-release";
+import { githubRepoApiUrl } from "@/lib/site-links";
 
-const repoApiUrl = "https://api.github.com/repos/damien-schneider/Echo";
+// A hung request would leave the badge on "Checking…" forever.
+const requestTimeoutMs = 8000;
 
 interface GithubData {
   release: ReleaseInfo | null;
@@ -24,7 +26,9 @@ let requested = false;
 const listeners = new Set<() => void>();
 
 async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(requestTimeoutMs),
+  });
   if (!response.ok) {
     throw new Error(`GitHub responded ${response.status}`);
   }
@@ -33,8 +37,8 @@ async function fetchJson(url: string): Promise<unknown> {
 
 async function loadGithubData() {
   const [repo, release] = await Promise.allSettled([
-    fetchJson(repoApiUrl),
-    fetchJson(`${repoApiUrl}/releases/latest`),
+    fetchJson(githubRepoApiUrl),
+    fetchJson(`${githubRepoApiUrl}/releases/latest`),
   ]);
   const parsedRelease =
     release.status === "fulfilled" ? parseRelease(release.value) : null;

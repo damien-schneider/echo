@@ -55,7 +55,7 @@
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 240ms;
-  /* Raised surfaces: the design's raised pill, lit pill and recessed well. */
+  /* Composites: the design's raised pill, lit pill, recessed well, cards and mock windows. */
   --e-raised-fill: linear-gradient(180deg, var(--e-raised-hi), var(--e-raised));
   --e-raised-shadow: 0 2px 6px var(--e-shadow-1), inset 0 1px 0 #ffffff24;
   --e-lit-fill: linear-gradient(180deg, var(--e-lit), var(--e-lit-low));
@@ -67,6 +67,13 @@
   --e-key-shadow:
     inset 0 1px 0 #ffffff14, inset 0 -2px 0 var(--e-inset-2),
     0 2px 0 var(--e-shadow-3), 0 4px 8px var(--e-shadow-1);
+  --e-card-shadow:
+    inset 0 1px 0 #ffffff14, 0 1px 1px var(--e-shadow-3),
+    0 6px 16px var(--e-shadow-1);
+  --e-window-shadow:
+    inset 0 1px 0 #ffffff14, 0 1px 1px var(--e-shadow-3),
+    0 24px 48px var(--e-shadow-2);
+  --e-stage-shadow: inset 0 1px 0 #ffffff14, 0 24px 60px var(--e-shadow-2);
   --e-thumb-fill: linear-gradient(180deg, var(--e-thumb-hi), var(--e-thumb));
   --e-thumb-shadow:
     inset 0 1px 1px #ffffff33, inset 0 -2px 4px var(--e-inset-2),
@@ -241,6 +248,27 @@
     --cui-field-font-weight: 500;
   }
 
+  [data-skin="echo"]
+    :where(
+      [data-control-family="field"][data-control="true"]:not(
+        [data-field-kind="autocomplete"],
+        [data-field-kind="combobox"]
+      )
+    ) {
+    transition-timing-function: var(--e-ease-out);
+    transition-duration: var(--e-dur-1);
+    transition-property:
+      color, background-color, border-color, box-shadow, opacity;
+  }
+
+  /* lg matches the md segmented list, so a search pill and tabs share a row. */
+  [data-skin="echo"] :where([data-control-family="field"][data-size="lg"]) {
+    --cui-field-height: 44px;
+    --cui-field-radius: 22px;
+    --cui-field-padding-inline: 16px;
+    --cui-field-font-size: 14px;
+  }
+
   [data-skin="echo"] :where([data-control-family="field"][data-size="sm"]) {
     --cui-field-height: 28px;
     --cui-field-padding-inline: 11px;
@@ -344,6 +372,25 @@
 
   [data-skin="echo"] :where([data-control-family="scroll-area"]) {
     --cui-scroll-area-thumb-background: var(--e-fill-3);
+  }
+
+  /* Touch: md and lg controls reach a 44 px target; sm stays for dense rows. */
+  @media (pointer: coarse) {
+    [data-skin="echo"]
+      :where(
+        [data-control-family="button"][data-control="true"]:not(
+          [data-size="xs"],
+          [data-size="sm"],
+          [data-size="lg"]
+        )
+      ) {
+      --cui-button-height: 44px;
+    }
+
+    [data-skin="echo"]
+      :where([data-control-family="tabs"][data-slot="list"][data-size="md"]) {
+      --cui-tabs-trigger-height: 44px;
+    }
   }
 }
 

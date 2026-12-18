@@ -5,6 +5,11 @@ import {
   featuredFaqEntries,
   filterFaqEntries,
 } from "@/data/faq";
+import { formatMegabytes, totalDefaultMegabytes } from "@/data/models";
+import { systemRequirements } from "@/data/requirements";
+
+const answerOf = (id: string) =>
+  faqEntries.find((entry) => entry.id === id)?.answer ?? "";
 
 describe("faq data", () => {
   test("landing shows the six featured questions", () => {
@@ -39,5 +44,21 @@ describe("faq data", () => {
     const schema = JSON.parse(faqPageSchema(featuredFaqEntries));
     expect(schema["@type"]).toBe("FAQPage");
     expect(schema.mainEntity).toHaveLength(6);
+  });
+
+  test("facts come from the shared data, not literals", () => {
+    expect(answerOf("disk-space")).toContain(
+      formatMegabytes(totalDefaultMegabytes)
+    );
+    expect(answerOf("computers")).toContain(systemRequirements.macos);
+    expect(answerOf("computers")).toContain(systemRequirements.linux);
+    expect(answerOf("shortcuts")).toContain("Ctrl Space on Windows and Linux");
+  });
+
+  test("answers name real pages, never a generic Settings", () => {
+    for (const entry of faqEntries) {
+      expect(entry.answer).not.toContain("in Settings");
+      expect(entry.answer).not.toContain("from Settings");
+    }
   });
 });

@@ -1,12 +1,16 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { EchoLogo } from "@/components/icons/echo-logo";
 import { GithubIcon } from "@/components/icons/github-icon";
+import { textLinkRecipe } from "@/components/ui/interactive";
 import { useGithubData } from "@/hooks/use-github-data";
 import { githubRepoUrl } from "@/lib/site-links";
 
-const footerLinkClass =
-  "rounded-sm text-[14px] text-fg-3 transition-colors hover:text-fg-1";
+const footerLinkClass = cn(
+  textLinkRecipe,
+  "pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-[14px] text-e-fg-3"
+);
 
 function FooterColumn({
   children,
@@ -17,7 +21,7 @@ function FooterColumn({
 }) {
   return (
     <nav aria-label={title} className="flex w-40 flex-col gap-3">
-      <h2 className="font-medium text-[13px] text-fg-1">{title}</h2>
+      <h2 className="font-medium text-[13px] text-e-fg-1">{title}</h2>
       {children}
     </nav>
   );
@@ -102,17 +106,24 @@ function FooterBottom() {
   const { release } = useGithubData();
   return (
     <div className="flex items-center gap-3">
-      <p className="flex-1 text-[13px] text-fg-4">
+      <p className="flex-1 text-[13px] text-e-fg-3">
         © {new Date().getFullYear()} Echo · MIT license
       </p>
-      {release && (
-        <span className="font-mono text-[12px] text-fg-4">
-          v{release.version}
-        </span>
-      )}
+      <span
+        aria-hidden={release === null}
+        className={cn(
+          "font-mono text-[12px] text-e-fg-3 tabular-nums transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)",
+          release === null && "opacity-0"
+        )}
+      >
+        {release ? `v${release.version}` : ""}
+      </span>
       <a
         aria-label="Echo on GitHub"
-        className="rounded-sm text-fg-3 transition-colors hover:text-fg-1"
+        className={cn(
+          textLinkRecipe,
+          "pointer-coarse:flex pointer-coarse:size-11 pointer-coarse:items-center pointer-coarse:justify-center text-e-fg-3"
+        )}
         href={githubRepoUrl}
         rel="noopener noreferrer"
         target="_blank"
@@ -128,8 +139,8 @@ export function SiteFooter() {
     <footer className="mx-auto w-full max-w-[1440px] px-5 pt-24 pb-12 sm:px-10 lg:px-40 lg:pt-40">
       <div className="flex flex-col gap-12 pt-12 pb-16 lg:flex-row lg:gap-16">
         <div className="flex flex-1 flex-col gap-4">
-          <EchoLogo className="h-[22px] self-start text-fg-1" />
-          <p className="max-w-[300px] text-[14px] text-fg-3 leading-[1.55]">
+          <EchoLogo className="h-[22px] self-start text-e-fg-1" />
+          <p className="max-w-[300px] text-[14px] text-e-fg-3 leading-[1.55]">
             Private dictation and meeting transcription for macOS, Windows and
             Linux.
           </p>

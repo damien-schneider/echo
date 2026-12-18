@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   formatReleaseDate,
+  formatStars,
   parseRelease,
   parseStars,
 } from "@/lib/github-release";
@@ -62,4 +63,12 @@ describe("parseStars", () => {
 
 test("formatReleaseDate uses the short UTC date", () => {
   expect(formatReleaseDate("2026-11-25T22:25:46Z")).toBe("Nov 25, 2026");
+});
+
+describe("formatStars", () => {
+  test("keeps star counts to a few characters", () => {
+    expect(formatStars(842)).toBe("842");
+    expect(formatStars(1234)).toBe("1.2K");
+    expect(formatStars(12_345)).toBe("12.3K");
+  });
 });
