@@ -1,4 +1,4 @@
-import { splitWords } from "@/components/motion/stagger";
+import { splitWords } from "@/lib/stagger";
 
 export const heroSteps = [
   { id: "heard", ms: 1400 },

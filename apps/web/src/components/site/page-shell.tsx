@@ -1,6 +1,10 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { DotHeading } from "@/components/ui/section-heading";
+import {
+  DotHeading,
+  pageTopClass,
+  siteColumnClass,
+} from "@/components/ui/section-heading";
 
 interface PageShellProps {
   actions?: ReactNode;
@@ -13,7 +17,6 @@ interface PageShellProps {
   title: string;
 }
 
-// Subpages share the hero's top offset so the absolute header never overlaps.
 export function PageShell({
   actions,
   children,
@@ -25,12 +28,7 @@ export function PageShell({
   title,
 }: PageShellProps) {
   return (
-    <div
-      className={cn(
-        "mx-auto w-full max-w-[1440px] px-5 pt-36 sm:px-10 lg:px-40 lg:pt-[196px]",
-        className
-      )}
-    >
+    <div className={cn(siteColumnClass, pageTopClass, className)}>
       <header className="flex max-w-[760px] flex-col gap-5">
         {meta && <p className="type-eyebrow text-e-fg-3">{meta}</p>}
         <DotHeading

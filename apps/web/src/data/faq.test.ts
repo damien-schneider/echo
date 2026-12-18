@@ -4,6 +4,7 @@ import {
   faqPageSchema,
   featuredFaqEntries,
   filterFaqEntries,
+  matchesFaqFilter,
 } from "@/data/faq";
 import { formatMegabytes, totalDefaultMegabytes } from "@/data/models";
 import { systemRequirements } from "@/data/requirements";
@@ -38,6 +39,26 @@ describe("faq data", () => {
     expect(
       filterFaqEntries(faqEntries, { category: "all", query: "zzzz" })
     ).toHaveLength(0);
+  });
+
+  test("one entry matches the same filter the list uses", () => {
+    const [first] = faqEntries;
+    if (!first) {
+      throw new Error("FAQ has no entries");
+    }
+    expect(matchesFaqFilter(first, { category: "all", query: "" })).toBe(true);
+    expect(
+      matchesFaqFilter(first, { category: first.category, query: "" })
+    ).toBe(true);
+    expect(matchesFaqFilter(first, { category: "all", query: "zzzz" })).toBe(
+      false
+    );
+    const shown = faqEntries.filter((entry) =>
+      matchesFaqFilter(entry, { category: "privacy", query: "" })
+    );
+    expect(shown).toEqual(
+      filterFaqEntries(faqEntries, { category: "privacy", query: "" })
+    );
   });
 
   test("schema lists every question", () => {

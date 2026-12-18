@@ -1,6 +1,10 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { DotIcon } from "@echo/ui/dot-icon";
-import { DemoToggle, demoAttributes } from "@/components/motion/demo-toggle";
+import {
+  DemoToggle,
+  demoAttributes,
+  stageFrameClass,
+} from "@/components/motion/demo-toggle";
 import { useProgressiveCount } from "@/components/motion/use-progressive-count";
 import { useStage } from "@/components/motion/use-stage";
 import { Caret } from "@/components/product/caret";
@@ -11,18 +15,14 @@ import {
   SpeakerLanes,
 } from "@/features/home/meetings/speaker-lanes";
 
-export const stageClass =
-  "rounded-[24px] bg-e-surface shadow-(--e-stage-shadow)";
-
-// A 36 px control 6 px into a 24 px corner shares its centre.
-export const stageToggleClass = "absolute right-1.5 bottom-1.5";
-
 const startSteps = [
   { id: "recorded", ms: 2400 },
   { id: "recording", ms: 4600 },
 ] as const;
 
-const minuteTickMs = 320;
+// The clock runs about 170 times real speed: a 12:48 meeting plays in 4.4 s.
+const clockTickMs = 40;
+const clockTicks = 110;
 
 function formatElapsed(minutes: number) {
   const whole = Math.floor(minutes);
@@ -33,18 +33,20 @@ function formatElapsed(minutes: number) {
 export function StartStage() {
   const stage = useStage(startSteps);
   const ticks = useProgressiveCount({
-    intervalMs: minuteTickMs,
+    intervalMs: clockTickMs,
     isActive: stage.id === "recording",
     isPlaying: stage.isPlaying,
-    total: Math.ceil(meetingMinutes),
+    total: clockTicks,
   });
   const elapsed =
-    stage.id === "recording" ? Math.min(ticks, meetingMinutes) : meetingMinutes;
+    stage.id === "recording"
+      ? (meetingMinutes * ticks) / clockTicks
+      : meetingMinutes;
   return (
     <div className="relative" ref={stage.ref} {...demoAttributes(stage)}>
       <div
         aria-label="The island counting a running meeting, above two recording lanes for your mic and the call"
-        className={cn(stageClass, "relative h-[280px] overflow-hidden")}
+        className={cn(stageFrameClass, "relative h-[280px] overflow-hidden")}
         role="img"
       >
         <Island className="mx-auto flex h-11 w-[calc(100%-112px)] max-w-[310px] items-center gap-2.5 px-2.5">
@@ -62,7 +64,7 @@ export function StartStage() {
           <SpeakerLanes elapsed={elapsed} />
         </div>
       </div>
-      <DemoToggle className={stageToggleClass} stage={stage} />
+      <DemoToggle stage={stage} />
     </div>
   );
 }
@@ -172,7 +174,7 @@ export function LiveStage() {
     <div className="relative" ref={stage.ref} {...demoAttributes(stage)}>
       <div
         className={cn(
-          stageClass,
+          stageFrameClass,
           "flex flex-col gap-7 px-5 pt-7 pb-12 sm:px-10"
         )}
       >
@@ -199,7 +201,7 @@ export function LiveStage() {
           ))}
         </ul>
       </div>
-      <DemoToggle className={stageToggleClass} stage={stage} />
+      <DemoToggle stage={stage} />
     </div>
   );
 }

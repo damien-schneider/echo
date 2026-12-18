@@ -1,5 +1,12 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@echo/ui/dot-icon";
+import { standaloneLinkRecipe } from "@/components/ui/interactive";
+import {
+  sectionTargetClass,
+  siteColumnClass,
+} from "@/components/ui/section-heading";
+import { Swap } from "@/components/ui/swap";
 import { systemRequirements } from "@/data/requirements";
 import { useGithubData } from "@/hooks/use-github-data";
 import {
@@ -50,11 +57,17 @@ const platforms: readonly {
 
 function ReleaseBadge() {
   const { release, status } = useGithubData();
-  const statusText = {
-    error: "Latest version on GitHub",
-    loading: "Checking the latest version…",
-    ready: release ? `Released ${formatReleaseDate(release.publishedAt)}` : "",
-  }[status];
+  const version = release ? `Echo ${release.version}` : "Echo";
+  const statusLines = [
+    { content: "Checking the latest version…", id: "loading" },
+    {
+      content: release
+        ? `Released ${formatReleaseDate(release.publishedAt)}`
+        : "",
+      id: "ready",
+    },
+    { content: "Latest version on GitHub", id: "error" },
+  ] as const;
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="relative size-[200px]">
@@ -71,9 +84,22 @@ function ReleaseBadge() {
       </div>
       <div aria-live="polite" className="flex flex-col items-center gap-1">
         <p className="type-copy-sm font-medium text-e-fg-1">
-          {release ? `Echo ${release.version}` : "Echo"}
+          <Swap
+            className="justify-items-center"
+            current={status === "ready" ? "version" : "name"}
+            items={[
+              { content: "Echo", id: "name" },
+              { content: version, id: "version" },
+            ]}
+          />
         </p>
-        <p className="type-mono text-e-fg-3">{statusText}</p>
+        <p className="type-mono text-e-fg-3">
+          <Swap
+            className="justify-items-center"
+            current={status}
+            items={statusLines}
+          />
+        </p>
       </div>
     </div>
   );
@@ -111,13 +137,37 @@ function PlatformRow({
   );
 }
 
+function ReleasesLink() {
+  return (
+    <p className="type-label flex flex-wrap items-center gap-2">
+      <span className="flex-1 text-e-fg-3">
+        Release notes and older versions are on GitHub.
+      </span>
+      <a
+        className={standaloneLinkRecipe}
+        href={githubReleasesUrl}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        All releases on GitHub
+        <DotIcon className="text-e-fg-2" name="external" size={13} />
+      </a>
+    </p>
+  );
+}
+
 export function DownloadSection() {
   const { release } = useGithubData();
   return (
     <section
       aria-labelledby="download-title"
-      className="mx-auto flex w-full max-w-[1440px] justify-center px-5 pt-24 sm:px-10 lg:px-40 lg:pt-40"
+      className={cn(
+        siteColumnClass,
+        sectionTargetClass,
+        "flex justify-center pt-24 lg:pt-40"
+      )}
       id="download"
+      tabIndex={-1}
     >
       <div className="flex w-full max-w-[760px] flex-col items-center gap-10">
         <ReleaseBadge />
@@ -139,20 +189,7 @@ export function DownloadSection() {
               />
             ))}
           </ul>
-          <p className="type-label flex flex-wrap items-center gap-2">
-            <span className="flex-1 text-e-fg-3">
-              Release notes and older versions are on GitHub.
-            </span>
-            <a
-              className="flex items-center gap-2 rounded-sm font-medium text-e-fg-1 hover:underline"
-              href={githubReleasesUrl}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              All releases on GitHub
-              <DotIcon className="text-e-fg-2" name="external" size={13} />
-            </a>
-          </p>
+          <ReleasesLink />
         </div>
       </div>
     </section>

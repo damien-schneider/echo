@@ -1,6 +1,6 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { useSyncExternalStore } from "react";
-import { GlyphSwap } from "@/components/ui/glyph-swap";
+import { GlyphSwap } from "@/components/ui/swap";
 import { isDarkTheme, subscribeToTheme, switchTheme } from "@/lib/theme";
 
 const darkOnServer = () => true;

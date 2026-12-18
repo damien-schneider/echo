@@ -1,6 +1,7 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { DotIcon } from "@echo/ui/dot-icon";
+import { useState } from "react";
 import { useInView } from "@/components/motion/use-in-view";
 import { SectionHead, SiteSection } from "@/components/ui/section-heading";
 import { findModel, formatMegabytes } from "@/data/models";
@@ -48,45 +49,45 @@ function RegionLabel({ glyph, label }: { glyph: DotGlyphName; label: string }) {
   );
 }
 
-const flowTimings = [
-  ["[animation-delay:0s]", "[animation-delay:-1.4s]"],
-  ["[animation-delay:-0.5s]", "[animation-delay:-1.9s]"],
-  ["[animation-delay:-1s]", "[animation-delay:-2.4s]"],
+// Input to model first, then model to output, one row after another.
+const flowDelays = [
+  ["[animation-delay:0ms]", "[animation-delay:600ms]"],
+  ["[animation-delay:150ms]", "[animation-delay:750ms]"],
+  ["[animation-delay:300ms]", "[animation-delay:900ms]"],
 ] as const;
 
-function FlowLink({ timing }: { timing: string }) {
+// One pass when the list first scrolls into view, then the bead rests at the end: no loop to pause.
+function FlowLink({ delay, hasRun }: { delay: string; hasRun: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="flex items-center self-start pl-1.5 sm:flex-1 sm:self-auto sm:pl-0"
+      className="relative flex items-center self-start pl-1.5 sm:flex-1 sm:self-auto sm:pl-0"
     >
-      <span className="relative h-5 w-px bg-linear-to-b from-e-raised to-e-lit-track sm:h-px sm:flex-1 sm:bg-linear-to-r">
-        <span
-          className={cn(
-            "absolute inset-0 hidden animate-flow justify-end sm:flex",
-            timing
-          )}
-        >
-          <span className="-my-0.5 size-[5px] rounded-full bg-e-lit shadow-[0_0_6px_var(--e-glow-3)] motion-reduce:invisible" />
-        </span>
+      <span className="h-5 w-px bg-linear-to-b from-e-raised to-e-lit-track sm:h-px sm:flex-1 sm:bg-linear-to-r" />
+      <span className="hidden w-[5px] sm:block" />
+      <span
+        className={cn(
+          "absolute inset-0 hidden items-center justify-end sm:flex",
+          hasRun ? cn("animate-flow-in", delay) : "opacity-0"
+        )}
+      >
+        <span className="size-[5px] rounded-full bg-e-lit shadow-[0_0_6px_var(--e-glow-3)]" />
       </span>
-      <span className="hidden size-[5px] rounded-full bg-e-lit opacity-70 shadow-[0_0_6px_var(--e-glow-3)] sm:block" />
     </span>
   );
 }
 
 function LocalFlows() {
   const { isInView, ref } = useInView<HTMLUListElement>();
+  const [hasRun, setHasRun] = useState(false);
+  if (isInView && !hasRun) {
+    setHasRun(true);
+  }
   return (
-    <ul
-      className="flex flex-col gap-9"
-      data-demo=""
-      data-playing={isInView}
-      ref={ref}
-    >
+    <ul className="flex flex-col gap-9" ref={ref}>
       {localFlows.map((flow, position) => {
         const model = findModel(flow.modelId);
-        const [toModel, toOutput] = flowTimings[position] ?? flowTimings[0];
+        const [toModel, toOutput] = flowDelays[position] ?? flowDelays[0];
         return (
           <li
             className="type-body-sm flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3.5"
@@ -96,7 +97,7 @@ function LocalFlows() {
               <DotIcon className="text-e-fg-2" name={flow.glyph} size={15} />
               {flow.input}
             </span>
-            <FlowLink timing={toModel} />
+            <FlowLink delay={toModel} hasRun={hasRun} />
             <span className="flex items-center gap-2 font-medium text-e-fg-1 sm:w-[196px]">
               {model?.name}
               {model && (
@@ -105,7 +106,7 @@ function LocalFlows() {
                 </span>
               )}
             </span>
-            <FlowLink timing={toOutput} />
+            <FlowLink delay={toOutput} hasRun={hasRun} />
             <span className="font-medium text-e-fg-1 sm:w-[170px]">
               {flow.output}
             </span>

@@ -1,23 +1,27 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { useId } from "react";
+import { useElementWidth } from "@/hooks/use-element-width";
 
 const laneStart = 104;
 const elapsedMinutes = 12.8;
 const axisY = 106;
-
-// Phones get a narrower drawing so the lane labels stay readable instead of shrinking with the SVG.
-const desktopWidth = 992;
-const phoneWidth = 320;
+const drawingHeight = 144;
+// Narrower than this, the lanes have no room right of their labels.
+const minimumWidth = 240;
+// A tick label this close to "now" would touch it, so it fades out.
+const tickClearance = 56;
 
 interface Geometry {
+  endX: number;
   nowX: number;
   scale: number;
   width: number;
 }
 
-function geometryFor(width: number): Geometry {
-  const nowX = width - 52;
-  return { nowX, scale: (nowX - laneStart) / elapsedMinutes, width };
+function geometryFor(width: number, elapsed: number): Geometry {
+  const endX = width - 52;
+  const scale = (endX - laneStart) / elapsedMinutes;
+  return { endX, nowX: laneStart + elapsed * scale, scale, width };
 }
 
 const lanes = [
@@ -41,6 +45,9 @@ const turns = [
 ] as const;
 
 const ticks = [0, 5, 10] as const;
+
+// Each clock tick moves the head a few pixels; gliding between ticks keeps it from stepping.
+const followsClock = "duration-[40ms] ease-linear";
 
 const laneY = (lane: number) => 16 + lane * 26;
 
@@ -67,7 +74,7 @@ function Lanes({ geometry }: { geometry: Geometry }) {
       >
         {lane.name}
       </text>
-      {range(laneStart - 1, geometry.nowX, 6).map((x) => (
+      {range(laneStart - 1, geometry.endX, 6).map((x) => (
         <circle
           className="fill-e-fill-3"
           cx={x}
@@ -82,23 +89,47 @@ function Lanes({ geometry }: { geometry: Geometry }) {
 
 function Turns({ elapsed, geometry }: { elapsed: number; geometry: Geometry }) {
   const { scale } = geometry;
-  return turns.map(([lane, start, duration]) => (
-    <rect
-      className={cn(
-        "origin-left transition-[opacity,scale] duration-(--e-dur-3) [transform-box:fill-box]",
-        lane === 0
-          ? "fill-e-lit drop-shadow-[0_0_4px_var(--e-glow-3)]"
-          : "fill-e-fg-2",
-        start < elapsed ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
-      )}
-      height={7}
-      key={`${lane}-${start}`}
-      rx={3.5}
-      width={duration * scale}
-      x={laneStart + start * scale}
-      y={laneY(lane) - 3.5}
-    />
-  ));
+  return turns.map(([lane, start, duration]) => {
+    const heard = Math.min(Math.max(elapsed - start, 0), duration);
+    return (
+      <rect
+        className={cn(
+          "transition-[width,opacity]",
+          followsClock,
+          lane === 0
+            ? "fill-e-lit drop-shadow-[0_0_4px_var(--e-glow-3)]"
+            : "fill-e-fg-2",
+          heard > 0 ? "opacity-100" : "opacity-0"
+        )}
+        height={7}
+        key={`${lane}-${start}`}
+        rx={3.5}
+        width={heard * scale}
+        x={laneStart + start * scale}
+        y={laneY(lane) - 3.5}
+      />
+    );
+  });
+}
+
+function Ticks({ geometry }: { geometry: Geometry }) {
+  return ticks.map((minute) => {
+    const x = laneStart + minute * geometry.scale;
+    return (
+      <text
+        className={cn(
+          "type-key fill-e-fg-3 transition-opacity",
+          Math.abs(x - geometry.nowX) < tickClearance && "opacity-0"
+        )}
+        key={minute}
+        textAnchor="middle"
+        x={x}
+        y={132}
+      >
+        {minute === 0 ? "0" : `${minute} min`}
+      </text>
+    );
+  });
 }
 
 interface AxisProps {
@@ -108,20 +139,24 @@ interface AxisProps {
 }
 
 function Axis({ elapsedGradient, geometry, nowGradient }: AxisProps) {
-  const { nowX, scale, width } = geometry;
+  const { nowX, width } = geometry;
   return (
     <>
       <rect
+        className={cn("transition-[x]", followsClock)}
         fill={`url(#${nowGradient})`}
         height={94}
         width={1.5}
         x={nowX - 0.75}
       />
       <rect
-        className="drop-shadow-[0_0_4px_var(--e-glow-3)]"
+        className={cn(
+          "drop-shadow-[0_0_4px_var(--e-glow-3)] transition-[width]",
+          followsClock
+        )}
         fill={`url(#${elapsedGradient})`}
         height={1.5}
-        width={nowX - 16 - laneStart}
+        width={Math.max(0, nowX - 16 - laneStart)}
         x={laneStart}
         y={axisY - 0.75}
       />
@@ -129,24 +164,17 @@ function Axis({ elapsedGradient, geometry, nowGradient }: AxisProps) {
         <circle className="fill-e-fill-3" cx={x} cy={axisY} key={x} r={0.9} />
       ))}
       <circle
-        className="fill-e-lit drop-shadow-[0_0_6px_var(--e-glow-3)]"
+        className={cn(
+          "fill-e-lit drop-shadow-[0_0_6px_var(--e-glow-3)] transition-[cx]",
+          followsClock
+        )}
         cx={nowX}
         cy={axisY}
         r={4.5}
       />
-      {ticks.map((minute) => (
-        <text
-          className="type-key fill-e-fg-3"
-          key={minute}
-          textAnchor="middle"
-          x={laneStart + minute * scale}
-          y={132}
-        >
-          {minute === 0 ? "0" : `${minute} min`}
-        </text>
-      ))}
+      <Ticks geometry={geometry} />
       <text
-        className="type-key fill-e-fg-1"
+        className={cn("type-key fill-e-fg-1 transition-[x]", followsClock)}
         textAnchor="middle"
         x={nowX}
         y={132}
@@ -157,20 +185,12 @@ function Axis({ elapsedGradient, geometry, nowGradient }: AxisProps) {
   );
 }
 
-function LanesDrawing({
-  className,
-  elapsed,
-  width,
-}: {
-  className: string;
-  elapsed: number;
-  width: number;
-}) {
+function LanesDrawing({ elapsed, width }: { elapsed: number; width: number }) {
   const nowGradient = useId();
   const elapsedGradient = useId();
-  const geometry = geometryFor(width);
+  const geometry = geometryFor(width, elapsed);
   return (
-    <svg aria-hidden="true" className={className} viewBox={`0 0 ${width} 144`}>
+    <>
       <defs>
         <linearGradient id={nowGradient} x1="0" x2="0" y1="0" y2="1">
           <stop className="[stop-color:var(--e-haze-0)]" offset="0" />
@@ -188,25 +208,28 @@ function LanesDrawing({
         geometry={geometry}
         nowGradient={nowGradient}
       />
-    </svg>
+    </>
   );
 }
 
 export const meetingMinutes = elapsedMinutes;
 
+// Drawn at the measured width, so labels keep their type size on every screen.
 export function SpeakerLanes({ elapsed }: { elapsed: number }) {
+  const { ref, width } = useElementWidth<SVGSVGElement>();
+  const drawnWidth = width !== null && width >= minimumWidth ? width : null;
   return (
-    <>
-      <LanesDrawing
-        className="h-auto w-full sm:hidden"
-        elapsed={elapsed}
-        width={phoneWidth}
-      />
-      <LanesDrawing
-        className="hidden h-auto w-full sm:block"
-        elapsed={elapsed}
-        width={desktopWidth}
-      />
-    </>
+    <svg
+      aria-hidden="true"
+      className="block h-[144px] w-full overflow-visible"
+      ref={ref}
+      viewBox={
+        drawnWidth === null ? undefined : `0 0 ${drawnWidth} ${drawingHeight}`
+      }
+    >
+      {drawnWidth === null ? null : (
+        <LanesDrawing elapsed={elapsed} width={drawnWidth} />
+      )}
+    </svg>
   );
 }

@@ -24,7 +24,7 @@ function GithubButton() {
       target="_blank"
       variant="ghost"
     >
-      <GithubIcon className="size-4" />
+      <GithubIcon className="size-(--cui-button-icon)" />
       GitHub
       <StarCount className="type-time" />
     </ButtonLink>
@@ -37,7 +37,10 @@ export function SiteHeader() {
       <nav aria-label="Main" className="flex items-center gap-11">
         <Link
           aria-label="Echo home"
-          className="pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center rounded-sm text-e-fg-1"
+          className={cn(
+            textLinkRecipe,
+            "pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center text-e-fg-1"
+          )}
           to="/"
         >
           <EchoLogo />

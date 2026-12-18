@@ -59,6 +59,16 @@ export function SectionHead({
   );
 }
 
+// One column for every page: the same gutters at every breakpoint, so all blocks share one left edge.
+export const siteColumnClass =
+  "mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-20 xl:px-40";
+
+// Every page's first heading starts at the same height under the absolute header.
+export const pageTopClass = "pt-32 sm:pt-40 lg:pt-[196px]";
+
+// In-page navigation moves focus to the section it scrolls to (tabIndex -1); the section itself shows no ring.
+export const sectionTargetClass = "outline-none";
+
 export function SiteSection({
   children,
   className,
@@ -74,10 +84,13 @@ export function SiteSection({
     <section
       aria-labelledby={labelledBy}
       className={cn(
-        "mx-auto w-full max-w-[1440px] px-5 pt-24 sm:px-10 lg:px-40 lg:pt-40",
+        siteColumnClass,
+        sectionTargetClass,
+        "pt-24 lg:pt-40",
         className
       )}
       id={id}
+      tabIndex={-1}
     >
       {children}
     </section>

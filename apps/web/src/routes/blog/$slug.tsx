@@ -42,7 +42,12 @@ export const Route = createFileRoute("/blog/$slug")({
 
 function BackToBlog() {
   return (
-    <ButtonLink render={<Link to="/blog" />} size="sm" variant="ghost">
+    <ButtonLink
+      className="-ms-3"
+      render={<Link to="/blog" />}
+      size="md"
+      variant="ghost"
+    >
       <DotIcon className="rotate-180" name="chevron-right" size={13} />
       All posts
     </ButtonLink>

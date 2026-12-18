@@ -1,6 +1,11 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { KeyCombo } from "@echo/ui/key-cap";
 import type { ReactNode } from "react";
-import { DemoToggle, demoAttributes } from "@/components/motion/demo-toggle";
+import {
+  DemoToggle,
+  demoAttributes,
+  stageFrameClass,
+} from "@/components/motion/demo-toggle";
 import type { StageStep } from "@/components/motion/stage-state";
 import { useStage } from "@/components/motion/use-stage";
 import { SectionHead, SiteSection } from "@/components/ui/section-heading";
@@ -18,7 +23,7 @@ interface ShortcutCardProps<TId extends string> {
   description: string;
   keys: ShortcutKeys;
   pressedSteps: readonly TId[];
-  renderStage: (step: TId) => ReactNode;
+  renderStage: (step: TId, isPlaying: boolean) => ReactNode;
   stageLabel: string;
   steps: readonly [StageStep<TId>, ...StageStep<TId>[]];
   title: string;
@@ -41,12 +46,12 @@ function ShortcutCard<TId extends string>({
       <div className="relative">
         <div
           aria-label={stageLabel}
-          className="relative h-[320px] overflow-hidden rounded-[24px] bg-e-surface shadow-(--e-stage-shadow)"
+          className={cn(stageFrameClass, "relative h-[320px] overflow-hidden")}
           role="img"
         >
-          {renderStage(stage.id)}
+          {renderStage(stage.id, stage.isPlaying)}
         </div>
-        <DemoToggle className="absolute top-1.5 right-1.5" stage={stage} />
+        <DemoToggle stage={stage} />
       </div>
       <div className="flex flex-col gap-2 pt-5">
         <div className="flex items-center justify-between gap-3">
@@ -75,7 +80,7 @@ function ShortcutCard<TId extends string>({
 export function ShortcutsSection() {
   return (
     <SiteSection
-      className="flex flex-col gap-14 pt-20 lg:gap-[72px] lg:px-20 lg:pt-[120px] xl:px-40"
+      className="flex flex-col gap-14 pt-20 lg:gap-[72px] lg:pt-[120px]"
       id="dictation"
       labelledBy="shortcuts-title"
     >
@@ -90,7 +95,9 @@ export function ShortcutsSection() {
           description="Tap to start and stop, or hold while you talk. The island shows your words as you say them, then types them at the cursor."
           keys={defaultShortcuts.dictate}
           pressedSteps={["pressed", "listening"]}
-          renderStage={(step) => <DictateStage step={step} />}
+          renderStage={(step, isPlaying) => (
+            <DictateStage isPlaying={isPlaying} step={step} />
+          )}
           stageLabel="The island listening while Echo types your sentence into Slack"
           steps={dictateSteps}
           title="Dictate"

@@ -24,7 +24,7 @@ export function DownloadCta({
         className
       )}
     >
-      <h2 className="type-headline text-e-fg-1">{title}</h2>
+      <h2 className="type-headline-sm text-e-fg-1">{title}</h2>
       <p className="type-copy-sm max-w-[440px] text-e-fg-2 leading-[1.6]">
         {text}
       </p>

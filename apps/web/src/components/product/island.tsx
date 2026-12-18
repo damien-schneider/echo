@@ -32,6 +32,42 @@ export function Island({ children, className, size = "sm" }: IslandProps) {
   );
 }
 
+interface FoldingIslandProps extends IslandProps {
+  isOpen: boolean;
+}
+
+// Folding ends transparent, so no sliver stays behind; the content leaves first and comes back last.
+export function FoldingIsland({
+  children,
+  className,
+  isOpen,
+  size,
+}: FoldingIslandProps) {
+  return (
+    <Island
+      className={cn(
+        "origin-top transition-[scale,opacity] duration-(--e-dur-3)",
+        isOpen
+          ? "scale-100 opacity-100 ease-(--e-ease-out)"
+          : "scale-x-[0.2] scale-y-[0.06] opacity-0 ease-(--e-ease-in)",
+        className
+      )}
+      size={size}
+    >
+      <span
+        className={cn(
+          "absolute inset-0 transition-opacity",
+          isOpen
+            ? "opacity-100 delay-(--e-dur-1) duration-(--e-dur-2)"
+            : "opacity-0 duration-(--e-dur-1)"
+        )}
+      >
+        {children}
+      </span>
+    </Island>
+  );
+}
+
 export function IslandLevelLine({ className }: { className?: string }) {
   return (
     <span

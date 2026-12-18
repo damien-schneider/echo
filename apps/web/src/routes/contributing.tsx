@@ -27,7 +27,7 @@ function ContributingPage() {
           target="_blank"
           variant="solid"
         >
-          <GithubIcon className="size-[18px]" />
+          <GithubIcon className="size-(--cui-button-icon)" />
           Visit GitHub repository
         </ButtonLink>
       }

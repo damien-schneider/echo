@@ -162,15 +162,18 @@ export interface FaqFilter {
   query: string;
 }
 
+export function matchesFaqFilter(entry: FaqEntry, filter: FaqFilter) {
+  const query = filter.query.trim().toLowerCase();
+  return (
+    (filter.category === "all" || entry.category === filter.category) &&
+    (entry.question.toLowerCase().includes(query) ||
+      entry.answer.toLowerCase().includes(query))
+  );
+}
+
 export function filterFaqEntries(
   entries: readonly FaqEntry[],
   filter: FaqFilter
 ) {
-  const query = filter.query.trim().toLowerCase();
-  return entries.filter(
-    (entry) =>
-      (filter.category === "all" || entry.category === filter.category) &&
-      (entry.question.toLowerCase().includes(query) ||
-        entry.answer.toLowerCase().includes(query))
-  );
+  return entries.filter((entry) => matchesFaqFilter(entry, filter));
 }

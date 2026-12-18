@@ -43,7 +43,7 @@ export function DotWaveform({ bars = 9, className, isLive }: DotWaveformProps) {
             className={cn(
               "w-[3px] animate-voice rounded-full bg-e-fg-1 transition-opacity duration-(--e-dur-2)",
               bar,
-              isLive ? "opacity-100" : "opacity-0 [animation-play-state:paused]"
+              isLive ? "opacity-100" : "opacity-0 [--demo-play:paused]"
             )}
           />
         </span>

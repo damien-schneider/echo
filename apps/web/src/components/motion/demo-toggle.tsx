@@ -1,9 +1,9 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import type { Stage } from "@/components/motion/use-stage";
-import { GlyphSwap } from "@/components/ui/glyph-swap";
+import { GlyphSwap } from "@/components/ui/swap";
 
-// Spread on a demo's root: data-stage drives its CSS, data-playing pauses its loops.
+// Spread on a demo's root: data-stage drives its CSS, data-playing pauses every loop inside it.
 export function demoAttributes(stage: Pick<Stage<string>, "id" | "isPlaying">) {
   return {
     "data-demo": "",
@@ -12,19 +12,21 @@ export function demoAttributes(stage: Pick<Stage<string>, "id" | "isPlaying">) {
   } as const;
 }
 
+// Every demo is framed alike, so its pause control sits in the same corner everywhere.
+export const stageFrameClass =
+  "rounded-[24px] bg-e-surface shadow-(--e-stage-shadow)";
+
 interface DemoToggleProps {
-  className?: string;
   stage: Pick<Stage<string>, "canPause" | "isPaused" | "togglePause">;
 }
 
-// Looping demos can be paused (WCAG 2.2.2); reduced motion has nothing to pause.
-export function DemoToggle({ className, stage }: DemoToggleProps) {
+// WCAG 2.2.2 pause, bottom right of the frame: 36 px (44 px on touch) shares the 24 px corner's centre.
+export function DemoToggle({ stage }: DemoToggleProps) {
   return (
     <span
       className={cn(
-        "transition-opacity duration-(--e-dur-2)",
-        stage.canPause ? "opacity-100" : "invisible opacity-0",
-        className
+        "absolute pointer-coarse:right-0.5 right-1.5 bottom-1.5 pointer-coarse:bottom-0.5 transition-[opacity,visibility] duration-(--e-dur-2)",
+        stage.canPause ? "opacity-100" : "invisible opacity-0"
       )}
     >
       <Button

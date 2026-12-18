@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { EchoLogo } from "@/components/icons/echo-logo";
 import { GithubIcon } from "@/components/icons/github-icon";
 import { textLinkRecipe } from "@/components/ui/interactive";
+import { siteColumnClass } from "@/components/ui/section-heading";
 import { useGithubData } from "@/hooks/use-github-data";
 import { githubRepoUrl } from "@/lib/site-links";
 
@@ -136,7 +137,7 @@ function FooterBottom() {
 
 export function SiteFooter() {
   return (
-    <footer className="mx-auto w-full max-w-[1440px] px-5 pt-24 pb-12 sm:px-10 lg:px-40 lg:pt-40">
+    <footer className={cn(siteColumnClass, "pt-24 pb-12 lg:pt-40")}>
       <div className="flex flex-col gap-12 pt-12 pb-16 lg:flex-row lg:gap-16">
         <div className="flex flex-1 flex-col gap-4">
           <EchoLogo className="h-[22px] self-start text-e-fg-1" />

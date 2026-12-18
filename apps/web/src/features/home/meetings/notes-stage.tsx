@@ -1,13 +1,14 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { DemoToggle, demoAttributes } from "@/components/motion/demo-toggle";
-import { staggerDelay } from "@/components/motion/stagger";
+import {
+  DemoToggle,
+  demoAttributes,
+  stageFrameClass,
+} from "@/components/motion/demo-toggle";
 import { useStage } from "@/components/motion/use-stage";
 import { MockButton } from "@/components/product/mock-button";
-import {
-  stageClass,
-  stageToggleClass,
-} from "@/features/home/meetings/meeting-stages";
+import { Swap } from "@/components/ui/swap";
+import { staggerDelay } from "@/lib/stagger";
 
 const notesSteps = [
   { id: "written", ms: 3800 },
@@ -107,7 +108,7 @@ export function NotesStage() {
       <article
         aria-label="Example meeting notes"
         className={cn(
-          stageClass,
+          stageFrameClass,
           "flex flex-col gap-7 px-5 pt-7 pb-8 sm:px-10"
         )}
       >
@@ -115,14 +116,14 @@ export function NotesStage() {
           <p className="type-copy-sm flex-1 font-semibold text-e-fg-1">
             Launch review
           </p>
-          <span className="type-mono grid text-e-fg-3 *:col-start-1 *:row-start-1 *:text-right *:transition-opacity *:duration-(--e-dur-2)">
-            <span className={isWritten ? "opacity-100" : "opacity-0"}>
-              32 min · 3 speakers
-            </span>
-            <span className={isWritten ? "opacity-0" : "opacity-100"}>
-              Writing notes…
-            </span>
-          </span>
+          <Swap
+            className="type-mono justify-items-end text-e-fg-3"
+            current={stage.id}
+            items={[
+              { content: "32 min · 3 speakers", id: "written" },
+              { content: "Writing notes…", id: "summarizing" },
+            ]}
+          />
         </header>
         <NotesBody isWritten={isWritten} />
         <footer className="flex items-center gap-3.5 pr-10">
@@ -132,7 +133,7 @@ export function NotesStage() {
           </span>
         </footer>
       </article>
-      <DemoToggle className={stageToggleClass} stage={stage} />
+      <DemoToggle stage={stage} />
     </div>
   );
 }

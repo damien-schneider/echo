@@ -1,12 +1,13 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { Fragment, type ReactNode } from "react";
-import { staggerDelay } from "@/components/motion/stagger";
 import { Caret } from "@/components/product/caret";
+import { islandPlacement } from "@/features/home/hero/hero-island";
 import {
   dictatedWords,
   type HeroStep,
   isSentencePasted,
 } from "@/features/home/hero/hero-script";
+import { staggerDelay } from "@/lib/stagger";
 
 const inboxMessages = [
   {
@@ -43,7 +44,7 @@ const trafficLights = [
 
 function MessageList() {
   return (
-    <ul className="hidden w-80 shrink-0 flex-col gap-0.5 p-2 md:flex">
+    <ul className="hidden w-80 shrink-0 flex-col gap-0.5 p-3 md:flex">
       {inboxMessages.map((message, position) => {
         const isOpen = position === 0;
         return (
@@ -112,7 +113,10 @@ function PastedSentence({ step }: { step: HeroStep }) {
             className={cn(
               "transition-opacity",
               isPasted
-                ? cn("opacity-100 duration-(--e-dur-2)", staggerDelay(position))
+                ? cn(
+                    "opacity-100 duration-(--e-dur-2)",
+                    staggerDelay(position, dictatedWords.length)
+                  )
                 : "opacity-0 duration-(--e-dur-1) ease-(--e-ease-in)"
             )}
           >
@@ -123,7 +127,7 @@ function PastedSentence({ step }: { step: HeroStep }) {
       <Caret
         className={cn(
           "ml-0.5 h-[22px] align-[-5px]",
-          isPasted && staggerDelay(dictatedWords.length)
+          isPasted && staggerDelay(dictatedWords.length, dictatedWords.length)
         )}
         isVisible={isPasted}
       />
@@ -133,7 +137,8 @@ function PastedSentence({ step }: { step: HeroStep }) {
 
 export function HeroMailWindow({ island, step }: HeroMailWindowProps) {
   return (
-    <div className="relative flex h-[480px] w-full flex-col overflow-hidden rounded-[20px] bg-e-surface shadow-(--e-window-shadow)">
+    // 24 px corners, like every demo frame, so the pause control sits concentric in the bottom one.
+    <div className="relative flex w-full flex-col overflow-hidden rounded-[24px] bg-e-surface shadow-(--e-window-shadow)">
       {island}
       <div
         aria-label="A mail reply where Echo types your dictated sentence at the cursor"
@@ -144,10 +149,14 @@ export function HeroMailWindow({ island, step }: HeroMailWindowProps) {
           {trafficLights.map((color) => (
             <span className={cn("size-3 rounded-full", color)} key={color} />
           ))}
-          <span className="type-label hidden flex-1 text-center font-medium text-e-fg-2 min-[1180px]:block">
+          <span
+            className={cn(
+              "type-label flex-1 text-center font-medium text-e-fg-2",
+              islandPlacement.screen
+            )}
+          >
             Re: Launch plan
           </span>
-          {/* Balances the traffic lights; the demo's pause control sits over it. */}
           <span className="ml-auto w-[52px]" />
         </div>
         <div className="flex min-h-0 flex-1">
@@ -155,7 +164,7 @@ export function HeroMailWindow({ island, step }: HeroMailWindowProps) {
           <div className="flex flex-1 flex-col">
             <ComposeField label="To" value="Léa Martin" />
             <ComposeField label="Subject" value="Re: Launch plan" />
-            <div className="type-copy flex flex-col gap-3.5 px-6 py-7 text-e-fg-1 leading-[1.5] md:px-8">
+            <div className="type-copy flex flex-col gap-3.5 px-6 pt-7 pb-14 text-e-fg-1 leading-[1.5] md:px-8">
               <p>Hi Léa,</p>
               <PastedSentence step={step} />
             </div>

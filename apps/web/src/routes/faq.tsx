@@ -33,12 +33,7 @@ function FaqPage() {
     category: "all",
     query: "",
   });
-  const [hasFiltered, setHasFiltered] = useState(false);
-  const results = filterFaqEntries(faqEntries, filter);
-  const changeFilter = (next: FaqFilter) => {
-    setHasFiltered(true);
-    setFilter(next);
-  };
+  const shownCount = filterFaqEntries(faqEntries, filter).length;
   return (
     <PageShell
       lead={
@@ -51,16 +46,14 @@ function FaqPage() {
       muted="Answers about Echo"
       title="Questions"
     >
-      <div className="mt-14 flex max-w-[960px] flex-col gap-8 lg:mt-20">
-        <FaqToolbar filter={filter} onChange={changeFilter} />
+      <div className="mt-14 flex flex-col gap-8 lg:mt-20">
+        <FaqToolbar filter={filter} onChange={setFilter} />
         <p aria-live="polite" className="sr-only">
-          {results.length} questions shown
+          {shownCount} questions shown
         </p>
         <FaqResults
-          hasFiltered={hasFiltered}
-          listKey={filter.category}
-          onClear={() => changeFilter({ ...filter, query: "" })}
-          results={results}
+          filter={filter}
+          onClear={() => setFilter({ ...filter, query: "" })}
         />
         <p className="type-copy-sm text-e-fg-2">
           Still have a question?{" "}

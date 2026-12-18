@@ -1,26 +1,12 @@
-import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@echo/ui/dot-icon";
 import { DisclosureItem, DisclosureList } from "@/components/ui/disclosure";
-import type { FaqEntry } from "@/data/faq";
+import { Reveal } from "@/components/ui/reveal";
+import { type FaqFilter, faqEntries, matchesFaqFilter } from "@/data/faq";
 
-// Only after the visitor filters: on first load nothing fades in.
-const enterClass = "transition-opacity duration-(--e-dur-2) starting:opacity-0";
-
-function EmptyState({
-  className,
-  onClear,
-}: {
-  className?: string;
-  onClear: () => void;
-}) {
+function EmptyState({ onClear }: { onClear: () => void }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-start gap-4 rounded-[32px] bg-e-surface px-7 py-10 shadow-(--e-card-shadow)",
-        className
-      )}
-    >
+    <div className="flex flex-col items-start gap-4 rounded-[32px] bg-e-surface px-7 py-10 shadow-(--e-card-shadow)">
       <p className="type-copy font-medium text-e-fg-1 leading-normal">
         No questions match your search.
       </p>
@@ -33,35 +19,36 @@ function EmptyState({
 }
 
 interface FaqResultsProps {
-  // A category change remounts the list, so its items cross-fade in.
-  hasFiltered: boolean;
-  listKey: string;
+  filter: FaqFilter;
   onClear: () => void;
-  results: readonly FaqEntry[];
 }
 
-export function FaqResults({
-  hasFiltered,
-  listKey,
-  onClear,
-  results,
-}: FaqResultsProps) {
-  const entering = hasFiltered ? enterClass : undefined;
-  if (results.length === 0) {
-    return <EmptyState className={entering} onClear={onClear} />;
-  }
+// Every question stays mounted; a filter folds rows away, so the page below glides instead of jumping.
+export function FaqResults({ filter, onClear }: FaqResultsProps) {
+  const hasResults = faqEntries.some((entry) =>
+    matchesFaqFilter(entry, filter)
+  );
   return (
-    <DisclosureList defaultOpen={["what-is-echo"]} key={listKey}>
-      {results.map((entry) => (
-        <DisclosureItem
-          answer={entry.answer}
-          className={entering}
-          headingLevel={2}
-          key={entry.id}
-          question={entry.question}
-          value={entry.id}
-        />
-      ))}
-    </DisclosureList>
+    <div className="-mb-2">
+      <Reveal isShown={!hasResults}>
+        <div className="pb-2">
+          <EmptyState onClear={onClear} />
+        </div>
+      </Reveal>
+      <DisclosureList className="gap-0" defaultOpen={["what-is-echo"]}>
+        {faqEntries.map((entry) => (
+          <Reveal isShown={matchesFaqFilter(entry, filter)} key={entry.id}>
+            <div className="pb-2">
+              <DisclosureItem
+                answer={entry.answer}
+                headingLevel={2}
+                question={entry.question}
+                value={entry.id}
+              />
+            </div>
+          </Reveal>
+        ))}
+      </DisclosureList>
+    </div>
   );
 }

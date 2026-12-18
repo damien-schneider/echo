@@ -1,18 +1,15 @@
 import { cn } from "@ctrl-ui/react/lib/cn";
 import { DotIcon } from "@echo/ui/dot-icon";
 import { Fragment } from "react";
-import {
-  type StaggerWord,
-  splitWords,
-  staggerDelay,
-} from "@/components/motion/stagger";
 import { DotWaveform } from "@/components/product/dot-waveform";
 import {
-  Island,
+  FoldingIsland,
   IslandButton,
   IslandLevelLine,
 } from "@/components/product/island";
+import { LiveLine, useStreamedWords } from "@/components/product/live-line";
 import { MockButton } from "@/components/product/mock-button";
+import { type StaggerWord, splitWords, staggerDelay } from "@/lib/stagger";
 
 // Step 0 is each demo's resting frame; the keys light while the shortcut is held.
 export const dictateSteps = [
@@ -38,9 +35,9 @@ export const chatSteps = [
 ] as const;
 type ChatStep = (typeof chatSteps)[number]["id"];
 
-const shown = (isShown: boolean, position = 0) =>
+const shown = (isShown: boolean, position = 0, count?: number) =>
   isShown
-    ? cn("opacity-100 duration-(--e-dur-2)", staggerDelay(position))
+    ? cn("opacity-100 duration-(--e-dur-2)", staggerDelay(position, count))
     : "opacity-0 duration-(--e-dur-1) ease-(--e-ease-in)";
 
 const typedMessage = splitWords(
@@ -61,40 +58,57 @@ function Words({
   return words.map((word, position) => (
     <Fragment key={word.id}>
       {position > 0 && " "}
-      <span className={cn("transition-opacity", shown(isShown, position))}>
+      <span
+        className={cn(
+          "transition-opacity",
+          shown(isShown, position, words.length)
+        )}
+      >
         {word.text}
       </span>
     </Fragment>
   ));
 }
 
-export function DictateStage({ step }: { step: DictateStep }) {
-  const isOpen = step !== "idle";
+const dictatedWordMs = 170;
+
+interface DictateStageProps {
+  isPlaying: boolean;
+  step: DictateStep;
+}
+
+// The island streams the sentence while you talk, then Echo types it into Slack.
+export function DictateStage({ isPlaying, step }: DictateStageProps) {
+  const heard = useStreamedWords({
+    intervalMs: dictatedWordMs,
+    isPlaying,
+    isStreaming: step === "listening",
+    words: typedMessage,
+  });
   return (
     <>
-      <Island
-        className={cn(
-          "mx-auto h-[50px] w-[221px] origin-top transition-[scale] duration-(--e-dur-3)",
-          isOpen
-            ? "scale-100 ease-(--e-ease-out)"
-            : "scale-x-[0.3] scale-y-[0.1] ease-(--e-ease-in)"
-        )}
+      {/* Narrower than the card by the ears and the 24 px corners, so nothing is clipped at any width. */}
+      <FoldingIsland
+        className="mx-auto h-[50px] w-[min(221px,calc(100%-72px))]"
+        isOpen={step !== "idle"}
       >
-        <span
-          className={cn("absolute inset-0 transition-opacity", shown(isOpen))}
-        >
-          <DotWaveform
-            className="absolute top-[13px] left-5"
-            isLive={step === "listening"}
-          />
-          <IslandButton
-            className="absolute top-2.5 right-[16px]"
-            glyph="close"
-            variant="surface"
-          />
-          <IslandLevelLine className="w-[121px]" />
-        </span>
-      </Island>
+        <DotWaveform
+          bars={6}
+          className="absolute top-[13px] left-4"
+          isLive={step === "listening"}
+        />
+        <LiveLine
+          className="type-label absolute top-[13px] right-[52px] left-[60px] h-6"
+          isStreaming={step === "listening"}
+          words={step === "pressed" ? [] : heard}
+        />
+        <IslandButton
+          className="absolute top-2.5 right-4"
+          glyph="close"
+          variant="surface"
+        />
+        <IslandLevelLine className="w-[121px]" />
+      </FoldingIsland>
       <div className="mx-5 mt-[82px] flex flex-col gap-2.5">
         <p className="type-row-desc flex items-center gap-1.5">
           <span className="font-semibold text-e-fg-2">Slack</span>
@@ -188,9 +202,10 @@ function ChatAnswer({ step }: { step: ChatStep }) {
   );
 }
 
+// A 10 px inset keeps the 28 px pills concentric with the 24 px frame (24 - 10 = 14).
 export function ChatStage({ step }: { step: ChatStep }) {
   return (
-    <div className="flex h-full flex-col gap-2.5 p-4">
+    <div className="flex h-full flex-col gap-2.5 p-2.5">
       <div className="flex h-7 items-center gap-2.5">
         <MockButton>
           Free chat
@@ -198,26 +213,35 @@ export function ChatStage({ step }: { step: ChatStep }) {
         </MockButton>
         <span className="type-time font-medium text-e-fg-3">Qwen3 4B</span>
       </div>
-      <div className="flex flex-col gap-[3px]">
-        <span className="type-hint font-medium text-e-fg-3">Selected text</span>
-        <p
-          className={cn(
-            "type-row-desc rounded-[3px] transition-colors duration-(--e-dur-2)",
-            step === "selected" || step === "pressed"
-              ? "bg-e-fill-3 text-e-fg-1"
-              : "text-e-fg-2"
-          )}
-        >
-          Q3 roadmap: ship meeting summaries, then offline speaker labels for
-          Windows.
-        </p>
+      <div className="flex flex-1 flex-col gap-2.5 px-1.5">
+        <ChatSelection step={step} />
+        <ChatAnswer step={step} />
       </div>
-      <ChatAnswer step={step} />
-      <p className="type-row-desc mt-auto flex h-9 items-center rounded-full bg-e-surface-hi pr-1 pl-3.5 text-e-fg-3 shadow-(--e-card-shadow)">
+      {/* Stops short of the pause control, centred on the same line. */}
+      <p className="type-row-desc mr-9 pointer-coarse:mr-10 flex h-7 items-center rounded-full bg-e-surface-hi pr-1 pl-3 text-e-fg-3 shadow-(--e-raised-shadow)">
         <span className="flex-1">Ask about this text</span>
-        <span className="flex size-7 items-center justify-center rounded-full bg-linear-to-b from-e-lit to-e-lit-low text-e-on-lit shadow-[inset_0_-1px_0_var(--e-inset-1),0_0_10px_var(--e-glow-2),0_0_32px_var(--e-glow-1)]">
-          <DotIcon name="send" size={12} />
+        <span className="flex size-5 items-center justify-center rounded-full bg-linear-to-b from-e-lit to-e-lit-low text-e-on-lit shadow-[inset_0_-1px_0_var(--e-inset-1),0_0_8px_var(--e-glow-2)]">
+          <DotIcon name="send" size={10} />
         </span>
+      </p>
+    </div>
+  );
+}
+
+function ChatSelection({ step }: { step: ChatStep }) {
+  return (
+    <div className="flex flex-col gap-[3px]">
+      <span className="type-hint font-medium text-e-fg-3">Selected text</span>
+      <p
+        className={cn(
+          "type-row-desc rounded-[3px] transition-colors duration-(--e-dur-2)",
+          step === "selected" || step === "pressed"
+            ? "bg-e-fill-3 text-e-fg-1"
+            : "text-e-fg-2"
+        )}
+      >
+        Q3 roadmap: ship meeting summaries, then offline speaker labels for
+        Windows.
       </p>
     </div>
   );

@@ -16,11 +16,12 @@
 @source "../../../node_modules/@ctrl-ui/react/dist/ui/{button,input,input-group,popover,tabs}.js";
 @source "../../../node_modules/@ctrl-ui/react/dist/{skin,skin-provider}.js";
 
+/* Loops read their play state from --demo-play, so a paused demo stops every loop inside it. */
 @theme inline {
-  --animate-caret: caret 1.1s steps(1) infinite;
-  --animate-level: level 2.4s ease-in-out infinite;
-  --animate-voice: voice 1s ease-in-out infinite;
-  --animate-flow: flow 2.8s var(--e-ease-out) infinite;
+  --animate-caret: caret 1.1s steps(1) infinite var(--demo-play, running);
+  --animate-level: level 2.4s ease-in-out infinite var(--demo-play, running);
+  --animate-voice: voice 1s ease-in-out infinite var(--demo-play, running);
+  --animate-flow-in: flow-in 1.2s var(--e-ease-out) both;
 }
 
 @keyframes caret {
@@ -40,20 +41,19 @@
   }
 }
 
-/* Travels the full width of its track: the track's own width is the 100%. */
-@keyframes flow {
+/* Travels the full width of its track (the track's own width is the 100%), then rests at its end. */
+@keyframes flow-in {
   0% {
     opacity: 0;
     translate: -100% 0;
   }
 
-  20%,
-  80% {
+  25% {
     opacity: 1;
   }
 
   100% {
-    opacity: 0;
+    opacity: 0.7;
     translate: 0 0;
   }
 }
@@ -65,7 +65,69 @@
   }
 }
 
+@keyframes focus-ring-in {
+  from {
+    outline-color: transparent;
+    outline-offset: 6px;
+  }
+}
+
+@property --scroll-hint-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --scroll-hint-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The fades follow the scroll position; a row that fits has no scroll timeline, so no fade. */
+@keyframes scroll-hint-x {
+  0% {
+    --scroll-hint-start: 0px;
+    --scroll-hint-end: 32px;
+  }
+
+  12% {
+    --scroll-hint-start: 32px;
+  }
+
+  88% {
+    --scroll-hint-end: 32px;
+  }
+
+  100% {
+    --scroll-hint-start: 32px;
+    --scroll-hint-end: 0px;
+  }
+}
+
+/* One scroll hint for every horizontal scroller: the edge with more content fades out. */
+@utility scroll-hint-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--scroll-hint-start),
+    #000 calc(100% - var(--scroll-hint-end)),
+    transparent
+  );
+  animation: scroll-hint-x linear both;
+  animation-timeline: scroll(self inline);
+
+  /* Tied to scrolling, not time, so it stays on when motion is reduced. */
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: auto !important;
+  }
+}
+
 /* Site type roles on top of the shared scale in theme.css; sizes step up at sm (40rem) and xl (80rem). */
+/* Display lines hold 28 Doto characters (17.5em) inside the column, so headlines keep their two-line rhythm. */
 @utility type-hero {
   font-family: var(--font-dot);
   font-size: 34px;
@@ -73,11 +135,15 @@
   line-height: var(--tw-leading, 1.15);
 
   @media (width >= 40rem) {
-    font-size: 48px;
+    font-size: clamp(34px, calc((100vw - 80px) / 17.5), 48px);
+  }
+
+  @media (width >= 64rem) {
+    font-size: clamp(34px, calc((100vw - 160px) / 17.5), 48px);
   }
 
   @media (width >= 80rem) {
-    font-size: 62px;
+    font-size: clamp(48px, calc((100vw - 320px) / 17.5), 62px);
   }
 }
 
@@ -155,6 +221,19 @@
   letter-spacing: var(--tw-tracking, 0.6px);
 }
 
+/* ctrl-ui tabs recolour instantly and have no press state; they ease and press like the site's buttons. */
+@layer components {
+  [data-control-family="tabs"][data-slot="tab"] {
+    transition-timing-function: var(--e-ease-out);
+    transition-duration: var(--e-dur-1);
+    transition-property: color, scale;
+  }
+
+  [data-control-family="tabs"][data-slot="tab"]:active {
+    scale: 0.97;
+  }
+}
+
 @layer base {
   html {
     scrollbar-gutter: stable;
@@ -178,13 +257,15 @@
     background-color: var(--e-lit);
   }
 
+  /* An animation, not a transition, so it never replaces a control's own transition list. */
   :focus-visible {
     outline: 2px solid var(--e-fg-1);
     outline-offset: 3px;
+    animation: focus-ring-in var(--e-dur-1) var(--e-ease-out);
   }
 
-  [data-demo][data-playing="false"] * {
-    animation-play-state: paused;
+  [data-demo][data-playing="false"] {
+    --demo-play: paused;
   }
 
   ::view-transition-old(root),
