@@ -81,16 +81,16 @@ describe("Polish model state", () => {
 
   test("uses stable English recovery copy without leaking transport errors", () => {
     expect(polishModelFailure("setup").message).toBe(
-      "Echo could not connect to its language model service. Reopen Echo and try again."
+      "Couldn’t start the language model. Choose Repair."
     );
     expect(polishModelFailure("download").message).toBe(
-      "The language model download failed. Check your connection and storage, then retry."
+      "Download failed. Check your connection, then retry."
     );
   });
 
   test("starts in a preparing state until authoritative status arrives", () => {
     expect(initialPolishModelStatus).toEqual({
-      message: "Checking the local Polish model",
+      message: "Checking the language model…",
       state: "preparing",
     });
   });
@@ -153,7 +153,7 @@ describe("Polish model state", () => {
     });
 
     expect(received).toEqual([
-      { message: "Downloading Polish model", state: "downloading" },
+      { message: "Downloading the language model…", state: "downloading" },
     ]);
     expect(progress).toEqual([{ percentage: 37, phase: "download" }]);
   });
@@ -178,7 +178,7 @@ describe("Polish model state", () => {
     });
 
     expect(received).toEqual([
-      { message: "Verifying Polish model", state: "verifying" },
+      { message: "Verifying the language model…", state: "verifying" },
     ]);
     expect(progress).toEqual([{ percentage: 47, phase: "verification" }]);
   });
@@ -246,7 +246,7 @@ describe("Polish model state", () => {
 
     expect(progress).toEqual([undefined]);
     expect(received).toEqual([
-      { message: "Downloading Polish model", state: "downloading" },
+      { message: "Downloading the language model…", state: "downloading" },
       { message: "Polish ready", state: "ready" },
     ]);
   });
@@ -280,7 +280,7 @@ describe("Polish model state", () => {
     });
     await staleRefresh;
     expect(received).toEqual([
-      { message: "Downloading Polish model", state: "downloading" },
+      { message: "Downloading the language model…", state: "downloading" },
     ]);
 
     command.resolve(undefined);
@@ -315,7 +315,7 @@ describe("Polish model state", () => {
     ).rejects.toBe("Wait for the current language model operation to finish.");
 
     expect(received).toEqual([
-      { message: "Downloading Polish model", state: "downloading" },
+      { message: "Downloading the language model…", state: "downloading" },
       { message: "Polish runtime failed to start", state: "repair" },
     ]);
   });
@@ -345,7 +345,7 @@ describe("Polish model state", () => {
 
     acceptPolishModelStatus({
       setProgress: (nextProgress) => progress.push(nextProgress),
-      status: { message: "Verifying Polish model", state: "verifying" },
+      status: { message: "Verifying the language model…", state: "verifying" },
       statusSynchronizer: {
         accept: (status) => received.push(status),
       },
@@ -353,7 +353,7 @@ describe("Polish model state", () => {
 
     expect(progress).toEqual([undefined]);
     expect(received).toEqual([
-      { message: "Verifying Polish model", state: "verifying" },
+      { message: "Verifying the language model…", state: "verifying" },
     ]);
   });
 

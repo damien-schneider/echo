@@ -1,17 +1,19 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Tabs, TabsList, TabsTab } from "@ctrl-ui/react/ui/tabs";
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { AnimatePresence, m } from "motion/react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { NOTCH_TABS, TABS, type TabId } from "@/features/navigation/navigation";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { NotchMotion } from "@/features/shell/notch-motion";
 import { NotchShape } from "@/features/shell/notch-shape";
-import { cn } from "@/lib/utils";
+
+export const TAB_PANEL_ID = "tab-panel";
+export const notchTabId = (tab: TabId) => `notch-tab-${tab}`;
 
 const IDLE_GLOW = "drop-shadow-[0_0_3px_var(--e-glow-1)]";
 
@@ -49,9 +51,11 @@ const NotchTab = ({ activeTab, tab }: { activeTab: TabId; tab: TabId }) => {
       <TooltipTrigger
         render={
           <TabsTab
+            aria-controls={isActive ? TAB_PANEL_ID : undefined}
             aria-label={label}
             className={cn(isGear && GEAR_CIRCLE)}
             data-named={writesName || undefined}
+            id={notchTabId(tab)}
             render={<m.button layout="position" layoutDependency={activeTab} />}
             value={tab}
           />
@@ -82,31 +86,25 @@ export function NotchTabs() {
     <div className="dark relative flex h-10 shrink-0 items-center pr-[15px] pl-[25px]">
       <NotchMotion>
         <NotchShape activeTab={activeTab} />
-        <TooltipProvider>
-          <Tabs
-            className="notch-tabs"
-            onValueChange={openTab}
-            value={activeTab}
-          >
-            <TabsList aria-label="Sections" className="gap-0.5">
-              <NotchTab activeTab={activeTab} tab={dictate} />
-              <NotchTab activeTab={activeTab} tab={selection} />
-              <m.span
-                aria-hidden="true"
-                className="flex h-[30px] w-2.5 items-center justify-center"
-                layout="position"
-                layoutDependency={activeTab}
-              >
-                <span className="size-[3px] rounded-full bg-e-fg-3" />
-              </m.span>
-              {rest.map((tab) => (
-                <NotchTab activeTab={activeTab} key={tab} tab={tab} />
-              ))}
-              <span aria-hidden="true" className="w-7" />
-              <NotchTab activeTab={activeTab} tab="general" />
-            </TabsList>
-          </Tabs>
-        </TooltipProvider>
+        <Tabs className="notch-tabs" onValueChange={openTab} value={activeTab}>
+          <TabsList aria-label="Sections" className="gap-0.5">
+            <NotchTab activeTab={activeTab} tab={dictate} />
+            <NotchTab activeTab={activeTab} tab={selection} />
+            <m.span
+              aria-hidden="true"
+              className="flex h-[30px] w-2.5 items-center justify-center"
+              layout="position"
+              layoutDependency={activeTab}
+            >
+              <span className="size-[3px] rounded-full bg-e-fg-3" />
+            </m.span>
+            {rest.map((tab) => (
+              <NotchTab activeTab={activeTab} key={tab} tab={tab} />
+            ))}
+            <span aria-hidden="true" className="w-7" />
+            <NotchTab activeTab={activeTab} tab="general" />
+          </TabsList>
+        </Tabs>
       </NotchMotion>
     </div>
   );

@@ -61,7 +61,7 @@ interface SurfaceChangesOptions {
   refs: SurfacePromptRefs;
 }
 
-export interface SurfaceChange {
+interface SurfaceChange {
   prompt: string | null;
   surface: PromptSurface;
 }

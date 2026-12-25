@@ -1,9 +1,12 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { type MotionValue, m, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { RecordGlyph } from "@/features/overlay-controls/glyph/record-glyph";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
+import { ISLAND_ACTIONS_EXIT_SECONDS } from "@/features/overlay-controls/runtime/island-control-state";
+import { useShortcutKeys } from "@/features/shortcuts/use-shortcut-names";
+import { useFollowSettings } from "@/stores/settings-store";
 
 interface IslandActionsProps {
   actionState: IslandActionState;
@@ -17,10 +20,22 @@ interface IslandActionsProps {
   voice: MotionValue<number>;
 }
 const actionClassName = "echo-island-action p-0";
+
+// "Polish selected text (⌥ 1)" once settings name the keys; the bare action until then.
+const withKeys = (title: string, keys: string[]) =>
+  keys.length > 0 ? `${title} (${keys.join(" ")})` : title;
+
+const useActionTitles = (recordLabel: string) => {
+  useFollowSettings();
+  return {
+    chat: withKeys("Open Echo chat", useShortcutKeys("chat")),
+    polish: withKeys("Polish selected text", useShortcutKeys("polish")),
+    record: withKeys(recordLabel, useShortcutKeys("transcribe")),
+  };
+};
+// they leave together, inside the time the shell waits before folding over them
 const ACTION_TOOLBAR_VARIANTS = {
-  hidden: {
-    transition: { staggerChildren: 0.02, staggerDirection: -1 },
-  },
+  hidden: {},
   visible: {
     transition: { staggerChildren: 0.02 },
   },
@@ -29,7 +44,7 @@ const ACTION_ITEM_VARIANTS = {
   hidden: {
     filter: "blur(2px)",
     opacity: 0,
-    transition: { duration: 0.12, ease: [0.4, 0, 1, 1] },
+    transition: { duration: ISLAND_ACTIONS_EXIT_SECONDS, ease: [0.4, 0, 1, 1] },
   },
   visible: {
     filter: "blur(0px)",
@@ -70,20 +85,19 @@ const IslandActionButton = ({
     </Button>
   </m.div>
 );
-export const IslandActions = ({
-  actionState,
-  isHovered,
+interface ActionToolbarProps {
+  children: ReactNode;
+  isVisible: boolean;
+  orientation: IslandActionsProps["orientation"];
+}
+
+// Buttons stagger in on show and back out on hide.
+const ActionToolbar = ({
+  children,
   isVisible,
-  onChat,
-  onOpenSettings,
-  onPolish,
-  onRecord,
   orientation,
-  voice,
-}: IslandActionsProps) => {
+}: ActionToolbarProps) => {
   const reduceMotion = useReducedMotion();
-  const isRecording = actionState === "recording";
-  const recordLabel = isRecording ? "Stop recording" : "Start recording";
   return (
     <m.div
       animate={isVisible ? "visible" : "hidden"}
@@ -96,33 +110,76 @@ export const IslandActions = ({
       role="toolbar"
       variants={ACTION_TOOLBAR_VARIANTS}
     >
-      <IslandActionButton
-        disabled={actionState === "busy"}
-        icon={
-          <RecordGlyph
-            isHovered={isHovered}
-            isRecording={isRecording}
-            voice={voice}
-          />
-        }
-        isActive={isRecording}
-        label={recordLabel}
-        onAction={onRecord}
-        title={recordLabel}
+      {children}
+    </m.div>
+  );
+};
+
+const recordLabelFor = (actionState: IslandActionState) =>
+  actionState === "recording" ? "Stop recording" : "Start recording";
+
+type RecordActionProps = Pick<
+  IslandActionsProps,
+  "actionState" | "isHovered" | "onRecord" | "voice"
+> & { title: string };
+
+const RecordAction = ({
+  actionState,
+  isHovered,
+  onRecord,
+  title,
+  voice,
+}: RecordActionProps) => (
+  <IslandActionButton
+    disabled={actionState === "busy"}
+    icon={
+      <RecordGlyph
+        isHovered={isHovered}
+        isRecording={actionState === "recording"}
+        voice={voice}
+      />
+    }
+    isActive={actionState === "recording"}
+    label={recordLabelFor(actionState)}
+    onAction={onRecord}
+    title={title}
+  />
+);
+
+export const IslandActions = ({
+  actionState,
+  isHovered,
+  isVisible,
+  onChat,
+  onOpenSettings,
+  onPolish,
+  onRecord,
+  orientation,
+  voice,
+}: IslandActionsProps) => {
+  const titles = useActionTitles(recordLabelFor(actionState));
+  return (
+    <ActionToolbar isVisible={isVisible} orientation={orientation}>
+      <RecordAction
+        actionState={actionState}
+        isHovered={isHovered}
+        onRecord={onRecord}
+        title={titles.record}
+        voice={voice}
       />
       <IslandActionButton
         disabled={actionState !== "idle"}
         icon={<DotIcon name="chat" />}
         label="Open Echo chat"
         onAction={onChat}
-        title="Open Echo chat (Option/Alt+2)"
+        title={titles.chat}
       />
       <IslandActionButton
         disabled={actionState !== "idle"}
         icon={<DotIcon name="wand" />}
         label="Polish selected text"
         onAction={onPolish}
-        title="Polish selected text (Option/Alt+1)"
+        title={titles.polish}
       />
       <IslandActionButton
         disabled={false}
@@ -131,6 +188,6 @@ export const IslandActions = ({
         onAction={onOpenSettings}
         title="Open Echo settings"
       />
-    </m.div>
+    </ActionToolbar>
   );
 };

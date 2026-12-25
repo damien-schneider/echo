@@ -4,52 +4,23 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@ctrl-ui/react/ui/tooltip";
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { useEffect, useId, useState } from "react";
-import { z } from "zod";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { KeyCombo } from "@/features/settings/key-cap";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { KeyCombo } from "@echo/ui/key-cap";
+import { useId } from "react";
+import { IconAction } from "@/features/controls/icon-action";
 import { SettingRow } from "@/features/settings/setting-row";
+import { useTypesOnWayland } from "@/features/shortcuts/recording/shortcut-wayland";
+import { useShortcutEditor } from "@/features/shortcuts/recording/use-shortcut-editor";
 import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
-import { useShortcutEditor } from "@/features/shortcuts/use-shortcut-editor";
 import { getNormalizedOsPlatform } from "@/lib/os";
-import { listenCancellable } from "@/lib/tauri-listener";
 import type { ShortcutBinding } from "@/lib/types";
-import { useSetting, useSettingsStore } from "@/stores/settings-store";
+import {
+  useIsBindingUpdating,
+  useSetting,
+  useSettingsStore,
+} from "@/stores/settings-store";
 
-const WaylandShortcutsSchema = z.array(
-  z.object({ has_printable_key: z.boolean(), id: z.string() })
-);
-
-const typesOnWayland = (payload: unknown, bindingId: string) =>
-  WaylandShortcutsSchema.safeParse(payload).data?.some(
-    (shortcut) => shortcut.id === bindingId && shortcut.has_printable_key
-  ) ?? false;
-
-/** Wayland shortcuts don't swallow their keys: a printable key gets typed too. */
-const useTypesOnWayland = (bindingId: string) => {
-  const [types, setTypes] = useState(false);
-  useEffect(() => {
-    const update = (payload: unknown) =>
-      setTypes(typesOnWayland(payload, bindingId));
-    invoke<boolean>("is_wayland_session")
-      .then((wayland) => (wayland ? invoke("get_wayland_shortcuts") : []))
-      .then(update)
-      .catch(() => setTypes(false));
-    const stopReady = listenCancellable(() =>
-      listen("wayland-shortcuts-ready", (event) => update(event.payload))
-    );
-    const stopChanged = listenCancellable(() =>
-      listen("wayland-shortcuts-changed", (event) => update(event.payload))
-    );
-    return () => {
-      stopReady();
-      stopChanged();
-    };
-  }, [bindingId]);
-  return types;
-};
+type ShortcutEditor = ReturnType<typeof useShortcutEditor>;
 
 const WaylandWarning = () => (
   <Tooltip>
@@ -71,25 +42,33 @@ const WaylandWarning = () => (
 interface ShortcutButtonProps {
   binding: ShortcutBinding;
   disabled: boolean;
-  editor: ReturnType<typeof useShortcutEditor>;
+  editor: ShortcutEditor;
+  /** What the button changes, for screen readers: "Polish shortcut". */
+  subject: string;
 }
 
+const noKeysLabel = (isRecording: boolean) =>
+  isRecording ? "Press the new keys" : "No shortcut set";
+
 /** The keys are the button: press it, then press the new keys. */
-const ShortcutButton = ({ binding, disabled, editor }: ShortcutButtonProps) => {
+const ShortcutButton = ({
+  binding,
+  disabled,
+  editor,
+  subject,
+}: ShortcutButtonProps) => {
   const keysId = useId();
   const { isRecording } = editor;
-  const platform = getNormalizedOsPlatform();
-  const keys = isRecording
-    ? editor.recordedKeys.flatMap((key) => shortcutKeyLabels(key, platform))
-    : shortcutKeyLabels(binding.current_binding, platform);
+  const keys = shortcutKeyLabels(
+    isRecording ? editor.recordedKeys.join("+") : binding.current_binding,
+    getNormalizedOsPlatform()
+  );
   // One button for both states: the recorder treats clicks on detached nodes as outside.
   return (
     <Button
       aria-describedby={keysId}
       aria-label={
-        isRecording
-          ? `Cancel ${binding.name} shortcut change`
-          : `Change ${binding.name} shortcut`
+        isRecording ? `Cancel ${subject} change` : `Change ${subject}`
       }
       className="[--cui-button-gap:10px]"
       disabled={disabled}
@@ -99,7 +78,7 @@ const ShortcutButton = ({ binding, disabled, editor }: ShortcutButtonProps) => {
     >
       <span id={keysId}>
         {keys.length === 0 ? (
-          "Press keys"
+          noKeysLabel(isRecording)
         ) : (
           <KeyCombo keys={keys} state={isRecording ? "lit" : "ghost"} />
         )}
@@ -116,20 +95,20 @@ const ShortcutButton = ({ binding, disabled, editor }: ShortcutButtonProps) => {
 interface EchoShortcutProps {
   bindingId: string;
   description?: string;
+  /** What the buttons change, for screen readers: "Polish shortcut". */
+  subject: string;
   title: string;
 }
 
-/** One global shortcut, changed by pressing its own keys. */
 export function EchoShortcut({
   bindingId,
-  title,
   description,
+  subject,
+  title,
 }: EchoShortcutProps) {
   const binding = useSetting("bindings")?.[bindingId];
   const isLoading = useSettingsStore((state) => state.isLoading);
-  const isUpdating = useSettingsStore((state) =>
-    Boolean(state.isUpdating[`binding_${bindingId}`])
-  );
+  const isUpdating = useIsBindingUpdating(bindingId);
   const editor = useShortcutEditor(bindingId);
   const typesOnWaylandKeys = useTypesOnWayland(bindingId);
   if (!binding) {
@@ -147,22 +126,19 @@ export function EchoShortcut({
       <div className="flex items-center gap-2" ref={editor.containerRef}>
         {typesOnWaylandKeys ? <WaylandWarning /> : null}
         {isCustom && !editor.isRecording ? (
-          <Button
-            aria-label={`Reset ${binding.name} shortcut`}
+          <IconAction
             disabled={isUpdating}
-            iconOnly
+            glyph="redo"
+            label={`Reset ${subject}`}
             onClick={editor.reset}
-            size="md"
-            title="Back to the default keys"
-            variant="ghost"
-          >
-            <DotIcon name="redo" />
-          </Button>
+            tooltip="Back to the default keys"
+          />
         ) : null}
         <ShortcutButton
           binding={binding}
           disabled={isUpdating}
           editor={editor}
+          subject={subject}
         />
       </div>
     </SettingRow>

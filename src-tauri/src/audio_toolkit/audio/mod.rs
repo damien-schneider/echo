@@ -7,7 +7,7 @@ pub mod system_capture;
 mod utils;
 mod visualizer;
 
-pub use decoder::decode_audio_file;
+pub use decoder::{decode_audio_file, AudioFormat, SUPPORTED_FORMATS};
 pub(crate) use device::{input_device_named, SelectedDeviceCache};
 pub use device::{list_input_devices, list_output_devices, CpalDeviceInfo};
 pub use recorder::{AudioRecorder, CapturedAudioFrame};

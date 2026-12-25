@@ -1,42 +1,75 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { useState } from "react";
 import { useSetupShowsPermission } from "@/features/dictate/setup/use-setup-state";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
-import { microphonePermission } from "@/features/permissions/microphone-permission";
-import type { MacosPermission } from "@/features/permissions/permission-lifecycle";
+import type {
+  MacosPermission,
+  PermissionId,
+  PermissionState,
+} from "@/features/permissions/lifecycle/permission-lifecycle";
 import {
   usePermission,
   usePermissionWatch,
-} from "@/features/permissions/permissions-store";
+} from "@/features/permissions/lifecycle/permissions-store";
+import { microphonePermission } from "@/features/permissions/microphone-permission";
+import { useHasChanged } from "@/hooks/use-has-changed";
 
-const PermissionBanner = ({ permission }: { permission: MacosPermission }) => {
-  usePermissionWatch(permission);
-  const { act, state } = usePermission(permission);
-  const isSetupStep = useSetupShowsPermission(permission.id);
-  if (state === "granted" || isSetupStep) {
-    return null;
-  }
+const PERMISSION_GLYPHS: Record<PermissionId, DotGlyphName> = {
+  accessibility: "keyboard",
+  microphone: "microphone",
+};
+
+type ShownState = Exclude<PermissionState, "granted">;
+
+interface BannerCardProps {
+  act: () => Promise<void>;
+  permission: MacosPermission;
+  state: ShownState;
+}
+
+const BannerCard = ({ act, permission, state }: BannerCardProps) => {
   const copy = permission.copy[state];
-  const isBusy = state === "checking" || state === "requesting";
   const isError = state === "check_error" || state === "request_error";
+  const wordsFade = useHasChanged(state);
+  const titleId = `${permission.id}-permission-title`;
   return (
     <section
+      aria-labelledby={titleId}
       aria-live="polite"
-      className="mb-4 flex items-center justify-between gap-4 rounded-(--radius-panel) bg-e-fill-1 px-6 py-4"
+      className="flex items-center gap-4 rounded-(--radius-panel) bg-e-fill-1 px-6 py-4"
       role={isError ? "alert" : "status"}
     >
-      <div className="min-w-0">
-        <p className="font-medium text-sm">{copy.title}</p>
-        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-          {copy.description}
+      <DotIcon
+        className={cn(
+          "shrink-0 transition-colors duration-(--e-dur-2) ease-(--e-ease-out)",
+          isError ? "text-e-rec-text" : "text-e-fg-2"
+        )}
+        name={isError ? "warning" : PERMISSION_GLYPHS[permission.id]}
+        size={16}
+      />
+      {/* keyed on the state: each step's words fade in instead of popping */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col gap-1",
+          wordsFade && "e-fade-in"
+        )}
+        key={state}
+      >
+        <p className="type-row-label text-e-fg-1" id={titleId}>
+          {copy.title}
         </p>
+        <p className="type-row-desc text-e-fg-3">{copy.description}</p>
       </div>
+      {/* one width for every label, so the button never jumps between steps */}
       <Button
-        disabled={isBusy}
+        className="min-w-[128px] shrink-0"
+        disabled={state === "checking" || state === "requesting"}
         onClick={act}
-        size="sm"
-        tone="primary"
-        type="button"
-        variant="solid"
+        size="md"
+        variant={state === "denied" ? "solid" : "surface"}
       >
         {copy.button}
       </Button>
@@ -44,10 +77,44 @@ const PermissionBanner = ({ permission }: { permission: MacosPermission }) => {
   );
 };
 
-/** System access Echo still lacks, above every page; also keeps the shared permission state fresh. */
+const PermissionBanner = ({ permission }: { permission: MacosPermission }) => {
+  usePermissionWatch(permission);
+  const { act, state } = usePermission(permission);
+  const isSetupStep = useSetupShowsPermission(permission.id);
+  // "checking" is only the launch check: a granted Mac never sees the banner flash
+  const isVisible = state !== "granted" && state !== "checking" && !isSetupStep;
+  // the last words stay while the banner collapses
+  const [shown, setShown] = useState<ShownState | null>(null);
+  if (isVisible && shown !== state) {
+    setShown(state);
+  }
+  return (
+    <div
+      className={cn(
+        // visibility flips at the end of the collapse, so nothing hides early
+        "grid transition-[grid-template-rows,opacity,visibility] duration-(--e-dur-3)",
+        isVisible
+          ? "visible grid-rows-[1fr] opacity-100 ease-(--e-ease-out)"
+          : "invisible grid-rows-[0fr] opacity-0 ease-(--e-ease-in)"
+      )}
+      inert={!isVisible}
+    >
+      <div className="min-h-0 overflow-hidden">
+        {shown ? (
+          <div className="pb-4">
+            <BannerCard act={act} permission={permission} state={shown} />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+/** Also keeps the shared permission state fresh. */
 export const PermissionBanners = () => (
-  <>
+  // -mb-4 cancels the page gap; each open banner brings its own
+  <div className="-mb-4 flex flex-col">
     <PermissionBanner permission={accessibilityPermission} />
     <PermissionBanner permission={microphonePermission} />
-  </>
+  </div>
 );

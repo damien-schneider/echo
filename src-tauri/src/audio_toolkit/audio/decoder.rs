@@ -17,6 +17,10 @@ use symphonia::core::{
 
 use crate::audio_toolkit::constants::SAMPLE_RATE;
 
+/// Every extension `AudioFormat::from_path` reads, in words.
+pub const SUPPORTED_FORMATS: &str =
+    "Echo reads audio (WAV, MP3, M4A, AAC, OGG) and video (MP4, MOV, MKV, WEBM, AVI, FLV).";
+
 pub enum AudioFormat {
     Wav,
     Mp3,
@@ -53,16 +57,12 @@ pub fn decode_audio_file<P: AsRef<Path>>(file_path: P) -> Result<Vec<f32>> {
 
     match format {
         AudioFormat::Wav => decode_wav_file(&file_path),
-        AudioFormat::Mp3 | AudioFormat::M4a | AudioFormat::Ogg => {
-            decode_with_symphonia(&file_path)
-        }
+        AudioFormat::Mp3 | AudioFormat::M4a | AudioFormat::Ogg => decode_with_symphonia(&file_path),
         AudioFormat::Video => {
             // FFmpeg for codec compat.
             decode_video_with_ffmpeg(&file_path)
         }
-        AudioFormat::Unsupported => Err(anyhow::anyhow!(
-            "Unsupported file format. Please provide an audio file (wav, mp3, m4a, ogg) or a video file with an audio track (mp4, mov, mkv, webm)."
-        )),
+        AudioFormat::Unsupported => Err(anyhow::anyhow!(SUPPORTED_FORMATS)),
     }
 }
 

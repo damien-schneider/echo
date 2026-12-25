@@ -13,13 +13,11 @@ import type {
 } from "@/features/overlay-controls/runtime/overlay-surface";
 
 export interface ResidentOutline {
-  /// Body rounding away from the edge.
   corner: number;
-  /// Concave flare into the edge.
   shoulder: number;
 }
 
-/// Mirror the resident sizes in surface.rs, whose frames include both shoulders.
+// Sizes from outline/resident-geometry.json, shoulders included.
 const RESTING_OUTLINE: ResidentOutline = { corner: 4, shoulder: 4 };
 export const DOCK_OUTLINE: ResidentOutline = { corner: 20, shoulder: 10 };
 const UNDOCKED_OUTLINE: ResidentOutline = { corner: 0, shoulder: 0 };
@@ -129,14 +127,14 @@ const panelEnd = (edge: PanelEdge): SilhouetteSegment[] => {
 };
 
 interface DockSilhouetteOptions extends SilhouetteBox {
-  /// Body rounding off the edge — a lifted panel needs it, border-radius cannot reach a panel ending mid-frame.
+  // A lifted panel needs it: border-radius cannot reach a panel ending mid-frame.
   corner?: number;
   /// Gathers the dock into a disc round its grip: the one shape that looks the same at every edge.
   isLifted?: boolean;
   shoulder: number;
 }
 
-/// Path data: concave shoulders melt the island into the edge it hangs from; with none it traces its own box.
+// With no shoulders it traces its own box.
 export const dockSilhouette = ({
   corner = 0,
   isLifted = false,
@@ -172,13 +170,13 @@ export const dockSilhouette = ({
   return `${outline} Z`;
 };
 
-/// The same outline as a clip; an unlaid-out surface stays unclipped.
+// The same outline as a clip; an unlaid-out surface stays unclipped.
 export const dockSilhouettePath = (options: DockSilhouetteOptions) =>
   options.width > 0 && options.height > 0
     ? `path("${dockSilhouette(options)}")`
     : "none";
 
-/// A message hangs by the outline it measures; only a resident takes one from its dock.
+// A message hangs by the outline it measures; only a resident takes one from its dock.
 export const residentOutline = (
   surface: Pick<OverlaySurface, "anchor" | "presentation">,
   mode: OverlayMode

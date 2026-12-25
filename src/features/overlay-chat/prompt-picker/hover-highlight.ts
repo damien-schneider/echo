@@ -1,10 +1,10 @@
-import { listen } from "@tauri-apps/api/event";
 import { NATIVE_HOVER_ATTRIBUTE } from "@/features/overlay-controls/runtime/native-hover";
 import {
   OVERLAY_POINTER_EVENT,
   type OverlayPointer,
+  OverlayPointerSchema,
 } from "@/features/overlay-controls/runtime/native-pointer";
-import { listenCancellable } from "@/lib/tauri-listener";
+import { listenCancellable, listenParsed } from "@/lib/tauri-listener";
 
 const OPTION = '[role="option"]';
 
@@ -25,7 +25,7 @@ export const hoverHighlightRef =
     };
     let resting: OverlayPointer | null = null;
     const stopListening = listenCancellable(() =>
-      listen<OverlayPointer>(OVERLAY_POINTER_EVENT, ({ payload }) => {
+      listenParsed(OVERLAY_POINTER_EVENT, OverlayPointerSchema, (payload) => {
         const moved =
           resting !== null &&
           (resting.x !== payload.x || resting.y !== payload.y);

@@ -25,7 +25,6 @@ describe("TranscriptionProfileStatusSchema", () => {
       is_recommended: true,
       label: "Medium",
       memory_mb: 857,
-      model_name: "Whisper Large v3 Turbo",
       partial_download_mb: null,
       size: "medium",
     });
@@ -45,7 +44,6 @@ describe("TranscriptionProfileStatusSchema", () => {
       is_recommended: false,
       label: "Small",
       memory_mb: 469,
-      model_name: "Whisper Small",
       partial_download_mb: null,
       size: "small",
     });

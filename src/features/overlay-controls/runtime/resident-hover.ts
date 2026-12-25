@@ -1,4 +1,4 @@
-export interface ResidentHoverSources {
+interface ResidentHoverSources {
   domPointer: boolean;
   focus: boolean;
   nativePointer: boolean | null;
@@ -14,7 +14,7 @@ export type ResidentHoverEvent =
 
 type ResidentHoverIntent = "collapse" | "reveal" | null;
 
-export interface ResidentHoverTransition {
+interface ResidentHoverTransition {
   intent: ResidentHoverIntent;
   sources: ResidentHoverSources;
 }

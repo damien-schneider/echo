@@ -1,8 +1,8 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { type ReactNode, useId } from "react";
 import { SettingsSection } from "@/features/settings/settings-section";
-import { cn } from "@/lib/utils";
 
 interface ChoiceListProps<Value extends string> {
   children: ReactNode;

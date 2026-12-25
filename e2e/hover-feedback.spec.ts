@@ -1,5 +1,5 @@
 import { test } from "@e2e/fixtures";
-import { openSettingsPage } from "@e2e/settings-navigation";
+import { openSettingsPage } from "@e2e/settings/settings-navigation";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 const CLEAR_PENCIL = /^(Open|Edit) Clear$/;
@@ -41,7 +41,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     page,
   }) => {
     await page.emulateMedia({ colorScheme });
-    await page.goto("/?accessibility=granted");
+    await page.goto("/");
     const sections = page.getByRole("tablist", { name: "Sections" });
     await expectHoverFeedback(
       page,
@@ -78,7 +78,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("the gear tab is a circle centered in its bump of the notch", async ({
   page,
 }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   const gear = page
     .getByRole("tablist", { name: "Sections" })
     .getByRole("tab", { name: "General", exact: true });
@@ -103,7 +103,7 @@ test("the gear tab is a circle centered in its bump of the notch", async ({
 });
 
 test("clicking anywhere on a prompt's row opens it", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await openSettingsPage(page, "Selection", "Prompts");
   const prompts = page.getByRole("list", { name: "Prompts" });
   const pencil = page.getByRole("button", { name: CLEAR_PENCIL });
@@ -111,7 +111,8 @@ test("clicking anywhere on a prompt's row opens it", async ({ page }) => {
   await prompts
     .getByRole("listitem")
     .filter({ has: pencil })
-    .click({ position: { x: 300, y: 50 } });
-  await expect(pencil).toBeHidden();
-  await expect(prompts.getByRole("textbox").first()).toBeVisible();
+    .click({ position: { x: 300, y: 40 } });
+  await expect(
+    prompts.getByRole("group", { name: "Edit Clear", exact: true })
+  ).toBeVisible();
 });

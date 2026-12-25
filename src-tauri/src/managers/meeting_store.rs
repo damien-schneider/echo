@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter};
 use super::meeting::MeetingManager;
 use super::meeting_mixdown::mix_file_name;
 use super::meeting_types::{format_ms_to_hms, Meeting, MeetingSegment, MeetingStatus};
+use super::speaker_names::SpeakerNames;
 
 impl MeetingManager {
     pub fn get_meeting(&self, id: i64) -> Result<Meeting> {
@@ -122,14 +123,15 @@ impl MeetingManager {
     pub fn get_transcript_for_summary(&self, meeting_id: i64) -> Result<String> {
         let segments = self.get_meeting_segments(meeting_id)?;
         if segments.is_empty() {
-            anyhow::bail!("No segments to summarize");
+            anyhow::bail!("This meeting has no transcript to summarize yet.");
         }
 
+        let names = SpeakerNames::of(&segments);
         let transcript = segments
             .iter()
             .map(|s| {
                 let time = format_ms_to_hms(s.start_ms);
-                format!("[{}] {}: {}", time, s.speaker_label, s.text)
+                format!("[{}] {}: {}", time, names.name(s), s.text)
             })
             .collect::<Vec<_>>()
             .join("\n");

@@ -1,38 +1,26 @@
+import { H2, List, P } from "@/components/ui/typography";
 import { type ContentNode, parseContent } from "@/features/blog/parse-content";
 
+// Posts use the same prose components as the legal pages, so every long read on the site looks alike.
 function ContentBlock({ node }: { node: ContentNode }) {
   if (node.type === "heading") {
-    return (
-      <h2 className="mt-14 font-semibold text-[24px] text-fg-1 leading-[1.3] tracking-[-0.3px] first:mt-0">
-        {node.text}
-      </h2>
-    );
+    return <H2>{node.text}</H2>;
   }
   if (node.type === "list") {
     return (
-      <ul className="flex flex-col gap-2.5 text-[17px] text-fg-2 leading-[1.65]">
+      <List>
         {node.items.map((item) => (
-          <li className="relative pl-5" key={item}>
-            <span
-              aria-hidden="true"
-              className="absolute top-[0.7em] left-1 size-[5px] rounded-full bg-fg-3"
-            />
-            {item}
-          </li>
+          <li key={item}>{item}</li>
         ))}
-      </ul>
+      </List>
     );
   }
-  return (
-    <p className="whitespace-pre-line text-[17px] text-fg-2 leading-[1.75]">
-      {node.text}
-    </p>
-  );
+  return <P className="whitespace-pre-line">{node.text}</P>;
 }
 
 export function PostContent({ content }: { content: string }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div>
       {parseContent(content).map((node) => (
         <ContentBlock key={node.key} node={node} />
       ))}

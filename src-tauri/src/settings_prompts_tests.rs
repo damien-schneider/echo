@@ -4,7 +4,12 @@ use serde_json::json;
 fn a_store_from_before_the_prompt_library(legacy: serde_json::Value) -> serde_json::Value {
     let mut raw = serde_json::to_value(get_default_settings()).unwrap();
     let fields = raw.as_object_mut().unwrap();
-    for key in ["prompts", "dictation_prompt", "polish_prompt", "chat_prompt"] {
+    for key in [
+        "prompts",
+        "dictation_prompt",
+        "polish_prompt",
+        "chat_prompt",
+    ] {
         fields.remove(key);
     }
     for (key, value) in legacy.as_object().unwrap() {

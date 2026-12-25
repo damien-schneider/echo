@@ -6,12 +6,30 @@
     "./palette.css": "./src/palette.css",
     "./skin": "./src/skin.tsx",
     "./shell.css": "./src/shell.css",
-    "./skin.css": "./src/skin.css"
+    "./skin.css": "./src/skin.css",
+    "./motion.css": "./src/motion.css",
+    "./theme.css": "./src/theme.css",
+    "./dot-glyphs": "./src/components/dot-glyphs.ts",
+    "./dot-icon": "./src/components/dot-icon.tsx",
+    "./key-cap": "./src/components/key-cap.tsx",
+    "./fonts": "./src/fonts/preload.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "bun test ./src"
   },
   "dependencies": {
-    "@ctrl-ui/react": "catalog:"
+    "@ctrl-ui/react": "catalog:",
+    "@fontsource-variable/doto": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/host-grotesk": "^5.3.1"
   },
   "peerDependencies": {
     "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "@types/react": "^19.3.0",
+    "typescript": "^6.0.3"
   }
 }

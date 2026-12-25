@@ -1,7 +1,6 @@
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
 import { surfaceChoices } from "@/features/prompts/prompt-surfaces";
 
-/** Illustrative output of each built-in style for one spoken sentence. */
 const STYLE_EXAMPLES: Record<string, string> = {
   none: "can you send the Voxtral build to Léa before standup tomorrow because she need it for test the island",
   correct:

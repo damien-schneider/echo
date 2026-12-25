@@ -1,16 +1,18 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { MotionValue } from "motion/react";
 import {
   type CSSProperties,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
   useEffect,
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { IslandActions } from "@/features/overlay-controls/island-actions";
+import { DOCK_SIZE } from "@/features/overlay-controls/outline/dock-size";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
 import type { IslandControlMotionPhase } from "@/features/overlay-controls/runtime/island-control-state";
 import type {
@@ -22,6 +24,17 @@ import type { ResidentHover } from "@/features/overlay-controls/runtime/use-resi
 import "@/features/overlay-controls/resident-island.css";
 
 type ResidentOrientation = "horizontal" | "vertical";
+
+interface ResidentSizeStyle extends CSSProperties {
+  "--echo-resident-height": string;
+  "--echo-resident-width": string;
+}
+
+// From the size table Rust reads too.
+const residentSize = (orientation: ResidentOrientation): ResidentSizeStyle => ({
+  "--echo-resident-height": `${DOCK_SIZE[orientation].height}px`,
+  "--echo-resident-width": `${DOCK_SIZE[orientation].width}px`,
+});
 
 interface ActionPorts {
   actionState: IslandActionState;
@@ -113,13 +126,13 @@ interface DockGripProps {
 
 const DockGrip = ({ drag, isLive }: DockGripProps) => (
   <button
-    aria-label="Move Echo control"
+    aria-label="Move the island"
     className="echo-island-dock-grip"
     data-live={isLive}
     inert={isLive ? undefined : true}
     onKeyDown={drag.onGripKeyDown}
     onPointerDown={drag.onGripPointerDown}
-    title="Move Echo control"
+    title="Move the island"
     type="button"
   >
     <DotIcon className="echo-island-dock-grip-icon" name="grip" size={14} />
@@ -165,6 +178,7 @@ const ResidentPanel = ({
 interface ResidentFrameProps {
   children: ReactNode;
   hover: ResidentHover;
+  onBodyPointerDown?: (event: PointerEvent<HTMLDivElement>) => void;
   orientation: ResidentOrientation;
   presentation: OverlayPresentation;
   residentRef: RefObject<HTMLDivElement | null>;
@@ -174,6 +188,7 @@ interface ResidentFrameProps {
 const ResidentFrame = ({
   children,
   hover,
+  onBodyPointerDown,
   orientation,
   presentation,
   residentRef,
@@ -182,15 +197,18 @@ const ResidentFrame = ({
   <div
     className="echo-island-resident"
     data-active={hover.isActive}
+    data-draggable={onBodyPointerDown !== undefined}
     data-expanded={showsActions}
     data-orientation={orientation}
     data-presentation={presentation}
     onBlurCapture={hover.onBlurCapture}
     onFocusCapture={hover.onFocusCapture}
+    onPointerDown={onBodyPointerDown}
     onPointerDownCapture={hover.onPointerDownCapture}
     onPointerEnter={hover.onPointerEnter}
     onPointerLeave={hover.onPointerLeave}
     ref={residentRef}
+    style={residentSize(orientation)}
   >
     <span aria-hidden="true" className="echo-island-resident-shell" />
     {children}
@@ -221,9 +239,11 @@ const ResidentDock = ({
 }: ResidentDockProps) => {
   // lifted, the dock gathers round its grip: the actions fold away with it
   const showsFace = isVisible && !drag.isDragging;
+  const isDraggable = presentation === "docked";
   return (
     <ResidentFrame
       hover={hover}
+      onBodyPointerDown={isDraggable ? drag.onBodyPointerDown : undefined}
       orientation={orientation}
       presentation={presentation}
       residentRef={residentRef}
@@ -233,7 +253,7 @@ const ResidentDock = ({
         {...actions}
         actionsRef={actionsRef}
         drag={drag}
-        hasGrip={presentation === "docked"}
+        hasGrip={isDraggable}
         isGripLive={drag.isDragging || isVisible}
         isHovered={hover.isActive}
         isVisible={showsFace}

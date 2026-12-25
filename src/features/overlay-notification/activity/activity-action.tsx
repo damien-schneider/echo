@@ -1,7 +1,10 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { AnimatePresence, type MotionValue, m } from "motion/react";
+import { GlyphSwap } from "@/features/overlay-controls/glyph/glyph-swap";
 import type { ActivityAction } from "@/features/overlay-controls/recording-overlay-state";
 import { IslandLabeledButton } from "@/features/overlay-notification/activity/island-buttons";
+import { PendingDots } from "@/features/overlay-notification/activity/pending-dots";
+import { VoiceBars } from "@/features/overlay-notification/activity/voice-bars";
 import { FinishMark } from "@/features/overlay-notification/finish-mark/finish-mark";
 
 export interface ActivityIslandAction extends ActivityAction {
@@ -15,32 +18,56 @@ interface FinishButtonProps {
   voice: MotionValue<number>;
 }
 
-// one node from listening to live: the mark keeps its wave while the button lights up
-const FinishButton = ({
-  action,
-  hasText,
-  isHovered,
-  voice,
-}: FinishButtonProps) => (
-  <Button
-    aria-label={action.title}
-    className="echo-island-activity-submit"
-    data-lit={hasText}
-    disabled={action.isPending}
-    iconOnly
-    onClick={action.onAction}
-    size="sm"
-    title={action.title}
-    variant={hasText ? "solid" : "ghost"}
-  >
+type FinishFace = "level" | "mark" | "pending";
+
+// waiting dots, then bars for the voice; once words arrive the mark offers the check
+const finishFaceOf = ({ action, hasText }: FinishButtonProps): FinishFace => {
+  if (action.isPending) {
+    return "pending";
+  }
+  return hasText ? "mark" : "level";
+};
+
+const FinishGlyph = ({
+  face,
+  ...props
+}: FinishButtonProps & { face: FinishFace }) => {
+  if (face === "pending") {
+    return <PendingDots />;
+  }
+  if (face === "level") {
+    return <VoiceBars voice={props.voice} />;
+  }
+  return (
     <FinishMark
-      hasText={hasText}
-      isHovered={isHovered}
-      isLoading={action.isPending}
-      voice={voice}
+      hasText={props.hasText}
+      isHovered={props.isHovered}
+      voice={props.voice}
     />
-  </Button>
-);
+  );
+};
+
+const FinishButton = (props: FinishButtonProps) => {
+  const { action, hasText } = props;
+  const face = finishFaceOf(props);
+  return (
+    <Button
+      aria-label={action.title}
+      className="echo-island-activity-submit"
+      data-face={face}
+      data-lit={hasText}
+      disabled={action.isPending}
+      onClick={action.onAction}
+      size="sm"
+      title={action.title}
+      variant={hasText ? "solid" : "ghost"}
+    >
+      <GlyphSwap glyph={face}>
+        <FinishGlyph face={face} {...props} />
+      </GlyphSwap>
+    </Button>
+  );
+};
 
 const ActivityActionButton = (props: FinishButtonProps) => {
   const { action } = props;

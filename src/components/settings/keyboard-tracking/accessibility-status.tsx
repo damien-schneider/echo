@@ -1,8 +1,8 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
-import type { PermissionState } from "@/features/permissions/permission-lifecycle";
-import { usePermission } from "@/features/permissions/permissions-store";
+import type { PermissionState } from "@/features/permissions/lifecycle/permission-lifecycle";
+import { usePermission } from "@/features/permissions/lifecycle/permissions-store";
 import { SettingRow } from "@/features/settings/setting-row";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
@@ -25,15 +25,13 @@ const AccessControl = ({
     return <span className="type-row-desc text-e-fg-3">Checking…</span>;
   }
   return (
+    // The banner's words for the same state, so both offer one action
     <Button onClick={onAllow} size="md" variant="surface">
-      {state === "check_error" || state === "verifying"
-        ? "Check again"
-        : "Allow"}
+      {accessibilityPermission.copy[state].button}
     </Button>
   );
 };
 
-/** macOS Accessibility status for typed-text tracking, with a way to grant it. */
 export const AccessibilityStatus = () => {
   const { act, state } = usePermission(accessibilityPermission);
   if (getNormalizedOsPlatform() !== "mac") {

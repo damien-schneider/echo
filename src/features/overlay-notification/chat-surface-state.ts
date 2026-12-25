@@ -1,6 +1,6 @@
 import type { ChatContextEvent } from "@/features/overlay-controls/runtime/overlay-windows";
 
-export interface ChatSurfaceState {
+interface ChatSurfaceState {
   /// A closed chat still fills the island until the next surface is staged, and needs its conversation to draw.
   closedGeneration: number | null;
   context: ChatContextEvent | null;

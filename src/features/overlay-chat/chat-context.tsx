@@ -1,5 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type {
   ChatContextEvent,
   ChatTextContext,
@@ -22,7 +22,7 @@ interface ChatReferenceProps {
   state: ChatContextEvent["state"];
 }
 const STATUS_ROW_CLASS =
-  "m-0 flex min-h-7 min-w-0 items-center gap-2.5 border-0 p-0 px-1 text-[12.5px] text-e-fg-2 leading-4";
+  "m-0 flex min-h-7 min-w-0 items-center gap-2.5 border-0 p-0 px-1 type-section-desc text-e-fg-2 leading-4";
 const LoadingChatReference = () => (
   <output aria-label="Selected text context" className={STATUS_ROW_CLASS}>
     <PendingDots />
@@ -37,7 +37,7 @@ const AccessibilityChatReference = ({
   <fieldset aria-label="Selected text context" className={STATUS_ROW_CLASS}>
     <DotIcon className="text-e-fg-1" name="warning" size={14} />
     <span className="min-w-0 flex-1 truncate text-e-fg-1">
-      Accessibility access needed to read selected text
+      Echo needs Accessibility access to read selected text
     </span>
     <Button
       className="echo-chat-cta shrink-0"
@@ -46,7 +46,7 @@ const AccessibilityChatReference = ({
       type="button"
       variant="solid"
     >
-      Allow
+      Allow access
     </Button>
   </fieldset>
 );
@@ -69,7 +69,7 @@ const SelectedChatReference = ({ context }: { context: ChatTextContext }) => {
         <div className="echo-chat-tag">
           {context.truncated ? `${referenceLabel}, shortened` : referenceLabel}
         </div>
-        <blockquote className="line-clamp-3 break-words text-[13px] text-e-fg-2 leading-[1.45] [overflow-wrap:anywhere]">
+        <blockquote className="type-label line-clamp-3 break-words text-e-fg-2 leading-[1.45] [overflow-wrap:anywhere]">
           {context.text}
         </blockquote>
       </div>
@@ -130,7 +130,10 @@ const DownloadBundledModel = ({
   return (
     <div className="echo-chat-callout flex min-w-0 items-center justify-between gap-3">
       {error ? (
-        <span className="min-w-0 text-[12.5px] text-e-rec-text" role="alert">
+        <span
+          className="type-section-desc min-w-0 text-e-rec-text"
+          role="alert"
+        >
           {error}
         </span>
       ) : (
@@ -163,7 +166,7 @@ const RepairBundledModel = ({
     role="alert"
   >
     <DotIcon className="text-e-fg-1" name="warning" size={14} />
-    <span className="min-w-0 flex-1 truncate text-[12.5px] text-e-fg-1">
+    <span className="type-section-desc min-w-0 flex-1 truncate text-e-fg-1">
       {error ?? status.message}
     </span>
     <Button

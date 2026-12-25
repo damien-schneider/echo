@@ -1,25 +1,32 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { invoke } from "@tauri-apps/api/core";
-import { type ReactNode, useEffect } from "react";
-import { toast } from "sonner";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { useLastDictation } from "@/features/dictate/last-dictation/use-last-dictation";
-import { DotPlayButton } from "@/features/playback/dot-play-button";
-import { DotWaveform } from "@/features/playback/dot-waveform";
-import { usePlaybackStore } from "@/features/playback/playback-store";
-import { useRecording } from "@/features/playback/use-recording";
-import { WaveformScrubber } from "@/features/playback/waveform-scrubber";
+import type { ReactNode } from "react";
+import { playbackNote } from "@/features/dictate/last-dictation/playback-note";
+import {
+  type LastRecording,
+  retryLastDictation,
+  useLastRecording,
+} from "@/features/dictate/last-dictation/use-last-dictation";
+import { DotPlayButton } from "@/features/playback/dots/dot-play-button";
+import { DotWaveform } from "@/features/playback/dots/dot-waveform";
+import {
+  entrySourceId,
+  usePlaybackStore,
+  useSourcePlayback,
+  useStopPlaybackOnUnmount,
+} from "@/features/playback/playback-store";
+import { useWaveformPeaks } from "@/features/playback/waveform/use-waveform-peaks";
+import { WaveScrubber } from "@/features/playback/waveform/wave-scrubber";
 import { SettingsSection } from "@/features/settings/settings-section";
-import { errorMessage } from "@/lib/utils";
-import { formatClock } from "@/lib/utils/time-format";
+import { tellOnFailure } from "@/lib/async/report-failure";
+import { couldntLoad, TRY_AGAIN } from "@/lib/copy";
 
-const startRecording = async () => {
-  try {
-    await invoke("start_transcription_from_overlay");
-  } catch (error) {
-    toast.error(errorMessage(error, "Couldn't start recording"));
-  }
-};
+const startRecording = () =>
+  tellOnFailure(
+    () => invoke("start_transcription_from_overlay"),
+    "start recording"
+  );
 
 const RecordNewButton = () => (
   <Button onClick={startRecording} size="md" variant="surface">
@@ -46,19 +53,20 @@ const StripFrame = ({
 );
 
 const NOTHING_TO_PLAY = {
-  error: "Couldn’t load your last dictation.",
-  loading: "Loading…",
+  error: couldntLoad("your last dictation"),
   missing: "Its recording is no longer kept. The text is in History.",
   none: "Your dictations play back here.",
+  pending: "Loading…",
 } as const;
 
-interface EmptyStripProps {
+/** Same shape as the player, so nothing moves when a recording arrives. */
+const EmptyStrip = ({
+  children,
+  reason,
+}: {
   children?: ReactNode;
   reason: keyof typeof NOTHING_TO_PLAY;
-}
-
-/** Same shape as the player, so nothing moves when a recording arrives. */
-const EmptyStrip = ({ children, reason }: EmptyStripProps) => (
+}) => (
   <StripFrame note={NOTHING_TO_PLAY[reason]}>
     <DotPlayButton disabled label="Play your last dictation" />
     <div className="min-w-0 flex-1">
@@ -68,78 +76,60 @@ const EmptyStrip = ({ children, reason }: EmptyStripProps) => (
   </StripFrame>
 );
 
-interface PlayerStripProps {
-  duration: number;
-  entryId: number;
-  src: string;
-}
+const FailedStrip = ({ detail }: { detail?: string }) => (
+  <div role="alert">
+    <EmptyStrip reason="error">
+      <Button onClick={retryLastDictation} size="md" variant="surface">
+        <DotIcon name="redo" />
+        {TRY_AGAIN}
+      </Button>
+    </EmptyStrip>
+    {detail ? (
+      <p className="type-key break-words px-6 text-e-fg-3">{detail}</p>
+    ) : null}
+  </div>
+);
 
-const PlayerStrip = ({ duration, entryId, src }: PlayerStripProps) => {
-  const load = usePlaybackStore((state) => state.load);
+type Playable = Extract<LastRecording, { status: "ready" }>;
+
+const PlayerStrip = ({ duration, entryId, src }: Playable) => {
+  const source = { id: entrySourceId(entryId), src };
+  const playback = useSourcePlayback(source.id);
   const toggle = usePlaybackStore((state) => state.toggle);
-  const playing = usePlaybackStore((state) => state.playing);
-  const playedClock = usePlaybackStore((state) =>
-    state.position > 0 ? formatClock(state.position) : null
-  );
-  useEffect(() => {
-    load(entryId, src);
-  }, [load, entryId, src]);
-  const length = formatClock(duration);
+  const seek = usePlaybackStore((state) => state.seek);
+  const levels = useWaveformPeaks(src);
+  useStopPlaybackOnUnmount();
+  const { playing, position } = playback;
+  const length = playback.duration || duration;
   return (
-    <StripFrame note={playedClock ? `${playedClock} of ${length}` : length}>
+    <StripFrame note={playbackNote({ duration: length, position })}>
       <DotPlayButton
         label={
           playing ? "Pause your last dictation" : "Play your last dictation"
         }
-        onClick={() => toggle(entryId, src)}
+        onClick={() => toggle(source)}
         playing={playing}
       />
-      <WaveformScrubber />
+      <WaveScrubber
+        duration={length}
+        levels={levels}
+        onSeek={(seconds) => seek(source, seconds)}
+        playing={playing}
+        position={position}
+      />
     </StripFrame>
   );
 };
 
-const DictationStrip = ({
-  entryId,
-  fileName,
-}: {
-  entryId: number;
-  fileName: string;
-}) => {
-  const recording = useRecording(fileName);
-  if (recording.status !== "ready") {
-    return <EmptyStrip reason={recording.status} />;
-  }
-  return (
-    <PlayerStrip
-      duration={recording.duration}
-      entryId={entryId}
-      src={recording.src}
-    />
-  );
-};
-
-/** Replay the last dictation or start a new one. */
 export function LastDictationStrip() {
-  const { lastDictation, retry } = useLastDictation();
-  if (lastDictation.status === "error") {
-    return (
-      <EmptyStrip reason="error">
-        <Button onClick={retry} size="md" variant="surface">
-          <DotIcon name="redo" />
-          Try again
-        </Button>
-      </EmptyStrip>
-    );
+  const recording = useLastRecording();
+  switch (recording.status) {
+    case "ready":
+      // Keyed: a newer dictation takes the strip, and the replaced one stops playing.
+      return <PlayerStrip key={recording.entryId} {...recording} />;
+    case "error":
+      return <FailedStrip detail={recording.detail} />;
+    default:
+      return <EmptyStrip reason={recording.status} />;
   }
-  if (lastDictation.status !== "ready") {
-    return <EmptyStrip reason={lastDictation.status} />;
-  }
-  return (
-    <DictationStrip
-      entryId={lastDictation.id}
-      fileName={lastDictation.fileName}
-      key={lastDictation.id}
-    />
-  );
 }

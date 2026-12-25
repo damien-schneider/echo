@@ -1,35 +1,36 @@
-/** Enough detail for the widest window; narrower waveforms keep the loudest of several slices. */
-const WAVEFORM_SLICES = 256;
-
-/** Loudest sample in each of `slices` equal parts, scaled so the loudest is 1. */
+/** Loudness of each of `slices` equal slices: RMS, so a sustained vowel outweighs a click of the same peak. */
 export const waveformPeaks = (
-  samples: ArrayLike<number>,
+  samples: Float32Array,
   slices: number
-): number[] => {
-  const sliceLength = samples.length / slices;
-  const peaks = Array.from({ length: slices }, (_, slice) => {
-    const start = Math.floor(slice * sliceLength);
-    const end = Math.max(start + 1, Math.floor((slice + 1) * sliceLength));
-    let peak = 0;
-    for (let index = start; index < end && index < samples.length; index++) {
-      peak = Math.max(peak, Math.abs(samples[index] ?? 0));
+): number[] =>
+  Array.from({ length: slices }, (_, slice) => {
+    const start = Math.floor((slice * samples.length) / slices);
+    const end = Math.min(
+      samples.length,
+      Math.max(start + 1, Math.floor(((slice + 1) * samples.length) / slices))
+    );
+    let energy = 0;
+    for (let index = start; index < end; index++) {
+      const sample = samples[index] ?? 0;
+      energy += sample * sample;
     }
-    return peak;
+    return end > start ? Math.sqrt(energy / (end - start)) : 0;
   });
-  const loudest = Math.max(...peaks);
-  return loudest > 0 ? peaks.map((peak) => peak / loudest) : peaks;
-};
 
-/** Decodes a recording into loudness levels; null when the file can't be read. */
+/** Decodes a recording into slice loudness; null when the file can't be read. */
 export const loadWaveformPeaks = async (
-  src: string
+  src: string,
+  slices: number
 ): Promise<number[] | null> => {
   let context: AudioContext | null = null;
   try {
     context = new AudioContext();
     const response = await fetch(src);
+    if (!response.ok) {
+      return null;
+    }
     const audio = await context.decodeAudioData(await response.arrayBuffer());
-    return waveformPeaks(audio.getChannelData(0), WAVEFORM_SLICES);
+    return waveformPeaks(audio.getChannelData(0), slices);
   } catch {
     return null;
   } finally {

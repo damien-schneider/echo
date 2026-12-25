@@ -1,5 +1,5 @@
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { z } from "zod";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
 
 interface SubPageConfig {
   id: string;
@@ -12,7 +12,6 @@ interface TabConfig {
   glyph: DotGlyphName;
   label: string;
   pages: readonly SubPageConfig[];
-  showsStageTrack: boolean;
   /** {shortcut} and {device} become the Dictate keys and "this Mac". */
   subtitle: string;
 }
@@ -50,11 +49,13 @@ export const TABS = {
       {
         id: "fix-words",
         keywords: [
+          "your words",
           "custom words",
+          "spelling fixes",
+          "misheard words",
           "dictionary",
           "spelling",
           "vocabulary",
-          "misheard spellings",
           "on-device cleanup",
         ],
         label: "Fix words",
@@ -76,7 +77,6 @@ export const TABS = {
         label: "Paste",
       },
     ],
-    showsStageTrack: true,
     subtitle: "What happens between {shortcut} and your text.",
   },
   selection: {
@@ -111,6 +111,7 @@ export const TABS = {
         id: "model",
         keywords: [
           "language model",
+          "choose model",
           "rewriting model",
           "qwen",
           "gemma",
@@ -120,7 +121,6 @@ export const TABS = {
         label: "Model",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Select text in any app, then press a key.",
   },
   history: {
@@ -164,7 +164,6 @@ export const TABS = {
         label: "Files",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Everything you dictated, typed or captured, kept on {device}.",
   },
   meetings: {
@@ -194,7 +193,6 @@ export const TABS = {
         label: "Settings",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Records your mic and the call, then tells speakers apart.",
   },
   general: {
@@ -264,7 +262,6 @@ export const TABS = {
         label: "Advanced",
       },
     ],
-    showsStageTrack: false,
     subtitle: "Settings shared by every feature.",
   },
 } as const satisfies Record<string, TabConfig>;
@@ -286,10 +283,9 @@ export const TAB_IDS = [
   "general",
 ] as const satisfies readonly TabId[];
 
-export const isTabId = (value: string): value is TabId =>
-  Object.hasOwn(TABS, value);
+const isTabId = (value: string): value is TabId => Object.hasOwn(TABS, value);
 
-export const isSubPageOf = <T extends TabId>(
+const isSubPageOf = <T extends TabId>(
   tab: T,
   value: string
 ): value is SubPageId<T> =>
@@ -300,7 +296,7 @@ export const firstPageOf = <T extends TabId>(tab: T): SubPageId<T> => {
   return first.id;
 };
 
-export interface Destination {
+interface Destination {
   page?: string;
   tab: TabId;
 }

@@ -1,32 +1,36 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
+
+const HEADING_SIZES = {
+  page: "type-hero",
+  "page-compact": "type-headline-lg",
+  section: "type-headline",
+} as const;
 
 interface DotHeadingProps {
   as?: "h1" | "h2";
   className?: string;
   id?: string;
   muted?: string;
+  size?: keyof typeof HEADING_SIZES;
   title: string;
 }
 
-// Two-tone Doto title: the second line is the quieter half of one sentence.
 export function DotHeading({
   as: Heading = "h2",
   className,
   id,
   muted,
+  size = "section",
   title,
 }: DotHeadingProps) {
   return (
     <Heading
-      className={cn(
-        "font-dot font-extrabold text-[28px] text-fg-1 leading-[1.2] sm:text-[36px]",
-        className
-      )}
+      className={cn(HEADING_SIZES[size], "text-e-fg-1", className)}
       id={id}
     >
       <span className="block">{title}</span>
-      {muted && <span className="block text-fg-3">{muted}</span>}
+      {muted && <span className="block text-e-fg-3">{muted}</span>}
     </Heading>
   );
 }
@@ -49,15 +53,21 @@ export function SectionHead({
   return (
     <div className="flex flex-col gap-5">
       <DotHeading id={id} muted={muted} title={title} />
-      {lead && (
-        <p className="max-w-[560px] text-[16px] text-fg-2 leading-[1.55]">
-          {lead}
-        </p>
-      )}
+      {lead && <p className="type-copy max-w-[560px] text-e-fg-2">{lead}</p>}
       {children}
     </div>
   );
 }
+
+// One column for every page: the same gutters at every breakpoint, so all blocks share one left edge.
+export const siteColumnClass =
+  "mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-20 xl:px-40";
+
+// Every page's first heading starts at the same height under the absolute header.
+export const pageTopClass = "pt-32 sm:pt-40 lg:pt-[196px]";
+
+// In-page navigation moves focus to the section it scrolls to (tabIndex -1); the section itself shows no ring.
+export const sectionTargetClass = "outline-none";
 
 export function SiteSection({
   children,
@@ -74,10 +84,13 @@ export function SiteSection({
     <section
       aria-labelledby={labelledBy}
       className={cn(
-        "mx-auto w-full max-w-[1440px] px-5 pt-24 sm:px-10 lg:px-40 lg:pt-40",
+        siteColumnClass,
+        sectionTargetClass,
+        "pt-24 lg:pt-40",
         className
       )}
       id={id}
+      tabIndex={-1}
     >
       {children}
     </section>

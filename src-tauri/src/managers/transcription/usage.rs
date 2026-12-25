@@ -48,10 +48,10 @@ impl ModelUsage {
                 .any(|held| held.model_id == model_id && held.model_use == model_use)
         };
         if is_held(ModelUse::Loading) {
-            return Some("Wait for the model to finish loading before deleting it");
+            return Some("Wait for the model to finish loading, then remove it.");
         }
         if is_held(ModelUse::Transcribing) {
-            return Some("Wait for the transcription to finish before deleting this model");
+            return Some("Wait for the transcription to finish, then remove this model.");
         }
         None
     }
@@ -131,7 +131,7 @@ mod tests {
 
         assert_eq!(
             refusal(&tracker, "medium"),
-            Some("Wait for the model to finish loading before deleting it")
+            Some("Wait for the model to finish loading, then remove it.")
         );
     }
 
@@ -142,7 +142,7 @@ mod tests {
 
         assert_eq!(
             refusal(&tracker, "medium"),
-            Some("Wait for the transcription to finish before deleting this model")
+            Some("Wait for the transcription to finish, then remove this model.")
         );
     }
 

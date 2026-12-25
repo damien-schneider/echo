@@ -20,26 +20,41 @@ import {
   morphFrame,
 } from "@/features/overlay-controls/outline/island-morph-target";
 import type { OverlayMode } from "@/features/overlay-controls/recording-overlay-state";
+import {
+  useExitHold,
+  useShellReveal,
+} from "@/features/overlay-controls/reveal/use-shell-reveal";
 import type {
+  IslandSize,
   OverlayAnchor,
   OverlaySurface,
 } from "@/features/overlay-controls/runtime/overlay-surface";
 import "@/features/overlay-controls/motion/island-morph.css";
 
-// opacity and blur ride a curve, not a spring: an overshoot there flickers
-const ISLAND_CONTENT_FADE = {
-  duration: 0.2,
-  ease: [0.22, 1, 0.36, 1],
+// mirrors motion.css: shown at --e-dur-2 ease-out, gone at --e-dur-1 ease-in
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const EASE_IN = [0.4, 0, 1, 1] as const;
+const ISLAND_CONTENT_FADE = { duration: 0.2, ease: EASE_OUT } as const;
+const CONTENT_HIDDEN = {
+  filter: "blur(4px)",
+  opacity: 0,
 } as const;
 
+// opacity and blur ride a curve, not a spring: an overshoot there flickers
 const ISLAND_CONTENT_MOTION = {
-  animate: { filter: "blur(0px)", opacity: 1 },
   exit: {
     filter: "blur(3px)",
     opacity: 0,
-    transition: { duration: 0.13, ease: [0.4, 0, 1, 1] },
+    transition: { duration: 0.12, ease: EASE_IN },
   },
-  initial: { filter: "blur(4px)", opacity: 0 },
+  hidden: CONTENT_HIDDEN,
+  shown: {
+    filter: "blur(0px)",
+    opacity: 1,
+    transition: ISLAND_CONTENT_FADE,
+  },
+  // the shell is still growing toward it: out of sight at once, so the edge never cuts through it
+  waiting: { ...CONTENT_HIDDEN, transition: { duration: 0 } },
 } as const;
 
 /// Rust pastes ~50 ms after the hide and holds the main thread that commits these frames; the shell waits it out.
@@ -62,6 +77,7 @@ const islandExit = (entry: IslandEntry, reduceMotion: boolean): IslandEntry =>
 interface IslandContentLayerProps {
   anchor: OverlayAnchor;
   children: ReactNode;
+  isRevealed: boolean;
   measurementRef: Ref<HTMLDivElement>;
 }
 
@@ -69,63 +85,62 @@ interface IslandContentLayerProps {
 const IslandContentLayer = ({
   anchor,
   children,
+  isRevealed,
   measurementRef,
 }: IslandContentLayerProps) => {
   const isPresent = useIsPresent();
   return (
     <m.div
-      animate={ISLAND_CONTENT_MOTION.animate}
+      animate={
+        isRevealed ? ISLAND_CONTENT_MOTION.shown : ISLAND_CONTENT_MOTION.waiting
+      }
       aria-hidden={isPresent ? undefined : true}
       className="echo-island-morph-content"
       data-anchor={anchor}
       data-presence={isPresent ? "active" : "exiting"}
+      data-revealed={isRevealed}
       exit={ISLAND_CONTENT_MOTION.exit}
-      initial={ISLAND_CONTENT_MOTION.initial}
+      initial={ISLAND_CONTENT_MOTION.hidden}
       ref={isPresent ? measurementRef : undefined}
-      transition={ISLAND_CONTENT_FADE}
     >
       {children}
     </m.div>
   );
 };
 
-interface IslandMorphContentProps {
-  anchor: OverlayAnchor;
-  children: ReactNode;
-  contentKey: string;
-  measurementRef: Ref<HTMLDivElement>;
-  mode: OverlayMode;
+const layerKeyOf = (mode: OverlayMode, contentKey: string) =>
+  isResidentMode(mode) ? "resident" : contentKey;
+
+interface IslandMorphContentProps extends IslandContentLayerProps {
+  layerKey: string;
+  onExitComplete: () => void;
   reduceMotion: boolean;
 }
 
 const IslandMorphContent = ({
-  anchor,
-  children,
-  contentKey,
-  measurementRef,
-  mode,
+  layerKey,
+  onExitComplete,
   reduceMotion,
+  ...layer
 }: IslandMorphContentProps) => {
   if (reduceMotion) {
     return (
       <div
         className="echo-island-morph-content"
-        data-anchor={anchor}
-        ref={measurementRef}
+        data-anchor={layer.anchor}
+        ref={layer.measurementRef}
       >
-        {children}
+        {layer.children}
       </div>
     );
   }
   return (
-    <AnimatePresence initial={false} mode="sync">
-      <IslandContentLayer
-        anchor={anchor}
-        key={isResidentMode(mode) ? "resident" : contentKey}
-        measurementRef={measurementRef}
-      >
-        {children}
-      </IslandContentLayer>
+    <AnimatePresence
+      initial={false}
+      mode="sync"
+      onExitComplete={onExitComplete}
+    >
+      <IslandContentLayer key={layerKey} {...layer} />
     </AnimatePresence>
   );
 };
@@ -158,6 +173,103 @@ interface IslandMorphProps {
   zoneRef?: Ref<HTMLDivElement>;
 }
 
+// Reduced motion snaps without an animation to finish, so completion is announced per change.
+const useInstantCompletion = (key: string | null, onComplete: () => void) => {
+  const notifyComplete = useEffectEvent(onComplete);
+  useEffect(() => {
+    if (key !== null) {
+      notifyComplete();
+    }
+  }, [key]);
+};
+
+interface NotchStripOptions {
+  bridgesNotch: boolean;
+  hang: ReturnType<typeof morphFrame>["hang"];
+  notchWidth: number;
+  strip: number;
+}
+
+// The flanks either side of the cut-out are the only part of the strip content may use.
+const notchStripStyle = ({
+  bridgesNotch,
+  hang,
+  notchWidth,
+  strip,
+}: NotchStripOptions): NotchStripStyle => ({
+  "--echo-island-corner": `${hang?.corner ?? 0}px`,
+  "--echo-island-notch-span": `${bridgesNotch ? notchWidth : 0}px`,
+  "--echo-island-notch-strip": `${strip}px`,
+  "--echo-island-shoulder": `${hang?.shoulder ?? 0}px`,
+});
+
+const entrySize = (entry: IslandEntry | undefined): IslandSize | null =>
+  typeof entry?.width === "number" && typeof entry.height === "number"
+    ? { height: entry.height, width: entry.width }
+    : null;
+
+interface RevealKeyOptions {
+  contentKey: string;
+  frame: IslandSize;
+  mode: OverlayMode;
+}
+
+// a resident keeps one layer, but the sliver and the toolbar are different faces: its box names the face
+const revealKeyOf = ({ contentKey, frame, mode }: RevealKeyOptions) =>
+  isResidentMode(mode)
+    ? `${layerKeyOf(mode, contentKey)}:${frame.width}x${frame.height}`
+    : contentKey;
+
+type IslandMorphFrameOptions = Pick<
+  IslandMorphProps,
+  "contentKey" | "entry" | "mode" | "surface"
+> & {
+  isDragging: boolean;
+  freezesLayout: boolean;
+  reduceMotion: boolean;
+};
+
+// outgoing content holds the shell until it has faded; incoming content waits for the shell to reach it
+const useIslandMorphFrame = ({
+  contentKey,
+  entry,
+  mode,
+  reduceMotion,
+  surface,
+  ...placement
+}: IslandMorphFrameOptions) => {
+  const landing = useIslandLanding({ ...placement, reduceMotion, surface });
+  const { measurement, measurementRef } = useMeasuredIsland();
+  const layerKey = layerKeyOf(mode, contentKey);
+  const hold = useExitHold({
+    isEnabled: !reduceMotion,
+    layerKey,
+    measured: measurement,
+  });
+  const corners = hold.shape?.corners ?? null;
+  const shaped = morphFrame({
+    corners,
+    mode,
+    size: hold.shape?.size ?? null,
+    surface,
+  });
+  const reveal = useShellReveal({
+    contentKey: revealKeyOf({ contentKey, frame: shaped.frame, mode }),
+    origin: entrySize(entry),
+    source: measurement?.source ?? null,
+    target: shaped.isMeasured ? shaped.frame : null,
+  });
+  return {
+    ...landing,
+    ...shaped,
+    corners,
+    hold,
+    layerKey,
+    measurementRef,
+    reveal,
+  };
+};
+
 // the canvas cancels the window origin, so growing the native window cannot drag the island along
 export const IslandMorph = ({
   children,
@@ -173,51 +285,32 @@ export const IslandMorph = ({
 }: IslandMorphProps) => {
   const reduceMotion = useReducedMotion() === true;
   const isPresent = useIsPresent();
-  const { canvasOrigin, toCanvas, transition } = useIslandLanding({
+  const island = useIslandMorphFrame({
+    contentKey,
+    entry,
     freezesLayout: freezesLayout === true,
     isDragging: isDragging === true,
+    mode,
     reduceMotion,
     surface,
   });
-  const { measurement, measurementRef } = useMeasuredIsland();
-  const { bridgesNotch, frame, hang, isMeasured, outline, strip } = morphFrame({
-    corners: measurement?.corners ?? null,
-    mode,
-    size: measurement?.size ?? null,
-    surface,
-  });
-  const notifyComplete = useEffectEvent(onMorphComplete);
-  const reducedMotionKey = reduceMotion ? `${mode}:${contentKey}` : null;
-  useEffect(() => {
-    if (reducedMotionKey !== null) {
-      notifyComplete();
-    }
-  }, [reducedMotionKey]);
+  useInstantCompletion(
+    reduceMotion ? `${mode}:${contentKey}` : null,
+    onMorphComplete
+  );
   const screenOrigin: ScreenOriginStyle = {
-    "--echo-window-x": `${-canvasOrigin.x}px`,
-    "--echo-window-y": `${-canvasOrigin.y}px`,
-  };
-  // The flanks either side of the cut-out are the only part of the strip content may use.
-  const notchStrip: NotchStripStyle = {
-    "--echo-island-corner": `${hang?.corner ?? 0}px`,
-    "--echo-island-notch-span": `${bridgesNotch ? (surface.notch?.width ?? 0) : 0}px`,
-    "--echo-island-notch-strip": `${strip}px`,
-    "--echo-island-shoulder": `${hang?.shoulder ?? 0}px`,
+    "--echo-window-x": `${-island.canvasOrigin.x}px`,
+    "--echo-window-y": `${-island.canvasOrigin.y}px`,
   };
 
   return (
     <div className="echo-island-screen" style={screenOrigin}>
       <m.div
         animate={islandMorphTarget({
-          bridgesNotch,
-          corners: measurement?.corners ?? null,
-          frame: toCanvas(frame),
-          hang,
+          ...island,
+          frame: island.toCanvas(island.frame),
           isDragging: isDragging === true,
-          isMeasured,
           mode,
-          outline,
-          strip,
           surface,
         })}
         className="dark echo-island echo-island-morph"
@@ -225,25 +318,35 @@ export const IslandMorph = ({
         data-component="echo-island-morph"
         data-content-key={contentKey}
         data-dragging={isDragging}
-        data-hanging={hang !== null}
+        data-hanging={island.hang !== null}
         data-mode={mode}
-        data-notch-bridge={bridgesNotch}
+        data-notch-bridge={island.bridgesNotch}
         data-presence={isPresent ? "active" : "exiting"}
         data-presentation={surface.presentation}
         exit={entry && islandExit(entry, reduceMotion)}
         initial={entry ?? false}
-        onAnimationComplete={onMorphComplete}
+        onAnimationComplete={() => {
+          island.reveal.onShellSettled();
+          onMorphComplete();
+        }}
+        onUpdate={island.reveal.onShellUpdate}
         ref={zoneRef}
-        style={notchStrip}
-        transition={transition}
+        style={notchStripStyle({
+          bridgesNotch: island.bridgesNotch,
+          hang: island.hang,
+          notchWidth: surface.notch?.width ?? 0,
+          strip: island.strip,
+        })}
+        transition={island.transition}
       >
         {edgeLight}
         <div className="echo-island-morph-measure">
           <IslandMorphContent
             anchor={surface.anchor}
-            contentKey={contentKey}
-            measurementRef={measurementRef}
-            mode={mode}
+            isRevealed={island.reveal.isRevealed}
+            layerKey={island.layerKey}
+            measurementRef={island.measurementRef}
+            onExitComplete={island.hold.onExitComplete}
             reduceMotion={reduceMotion}
           >
             {children}

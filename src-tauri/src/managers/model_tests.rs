@@ -90,7 +90,8 @@ mod transcription_profile_tests {
             ProfileArtifact::default()
         })
         .into_iter()
-        .map(|status| status.model_name)
+        .filter_map(|status| status.description.split_once(". "))
+        .map(|(name, _)| name)
         .collect::<Vec<_>>();
 
         assert_eq!(
@@ -143,10 +144,9 @@ mod transcription_profile_tests {
         let json = serde_json::to_value(status).unwrap();
         let object = json.as_object().unwrap();
 
-        assert_eq!(object.len(), 11);
+        assert_eq!(object.len(), 10);
         assert!(object.contains_key("size"));
         assert!(object.contains_key("label"));
-        assert!(object.contains_key("model_name"));
         assert!(object.contains_key("description"));
         assert!(object.contains_key("download_size_mb"));
         assert!(object.contains_key("is_downloaded"));

@@ -14,7 +14,7 @@ export interface NativeOverlayTransitionState<Mode extends OverlayMode> {
   staged: StagedNativeOverlayTransition<Mode>;
 }
 
-export type NativeOverlayTransitionEvent<Mode extends OverlayMode> =
+type NativeOverlayTransitionEvent<Mode extends OverlayMode> =
   | { type: "error_dismissed" }
   | { generation: number; type: "prepare_started" }
   | {
@@ -35,7 +35,7 @@ export const initialNativeOverlayTransition = <Mode extends OverlayMode>(
 });
 
 export const nativeOverlayFailureMessage =
-  "Echo could not reposition its overlay window";
+  "Couldn’t move the island. Try again.";
 
 const isStale = <Mode extends OverlayMode>(
   state: NativeOverlayTransitionState<Mode>,

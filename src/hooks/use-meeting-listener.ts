@@ -1,28 +1,29 @@
 import { invoke } from "@tauri-apps/api/core";
-import { emit, listen } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { openMeeting } from "@/features/meetings/shared/open-meeting";
 import {
-  OPEN_REWRITING_MODEL_LABEL,
-  openRewritingModelPage,
-} from "@/features/meeting/open-rewriting-model-page";
+  OPEN_LANGUAGE_MODEL_LABEL,
+  openLanguageModelPage,
+} from "@/features/models/language-model-link";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { reportFailure } from "@/lib/async/report-failure";
 import { MeetingSummaryError } from "@/lib/llm/meeting-summary";
+import { listenCancellable, listenParsed } from "@/lib/tauri-listener";
 import {
   ActiveMeetingSchema,
   type MeetingAudioWarning,
-  type MeetingBatchProgress,
-  type MeetingSegment,
+  MeetingAudioWarningSchema,
+  MeetingBatchProgressSchema,
+  MeetingIdSchema,
+  MeetingSegmentSchema,
   type MeetingStatus,
-  type StreamingFinal,
-  type StreamingInterim,
+  MeetingStatusSchema,
+  StreamingFinalSchema,
+  StreamingInterimSchema,
 } from "@/lib/types";
-import { errorMessage } from "@/lib/utils";
-import {
-  type MeetingActivity,
-  refreshMeetings,
-  useMeetingStore,
-} from "@/stores/meeting-store";
+import { refreshMeetings, useMeetingStore } from "@/stores/meeting-store";
 
 const store = useMeetingStore;
 
@@ -45,65 +46,30 @@ const followFinishedMeeting = (status: MeetingStatus) => {
   }
 };
 
-interface MeetingRailState {
-  activity: MeetingActivity;
-  pastCount: number;
-}
-
-const meetingRailState = (): MeetingRailState => {
-  const { activity, meetings } = store.getState();
-  return {
-    activity,
-    pastCount: meetings.filter((meeting) => meeting.status !== "recording")
-      .length,
-  };
-};
-
-const applyMeetingRailBadges = ({ activity, pastCount }: MeetingRailState) => {
-  const { setRailBadge } = useNavigationStore.getState();
-  setRailBadge(
-    "meetings",
-    "live",
-    activity === "recording" ? { alert: true } : null
-  );
-  setRailBadge("meetings", "past", pastCount > 0 ? { count: pastCount } : null);
-};
-
-const syncMeetingRailBadges = () => {
-  let shown = meetingRailState();
-  applyMeetingRailBadges(shown);
-  return store.subscribe(() => {
-    const next = meetingRailState();
-    if (
-      next.activity !== shown.activity ||
-      next.pastCount !== shown.pastCount
-    ) {
-      shown = next;
-      applyMeetingRailBadges(next);
-    }
-  });
+const showMeeting = (meetingId: number | null) => {
+  if (meetingId === null) {
+    useNavigationStore.getState().openPage("meetings", "past");
+    return;
+  }
+  openMeeting(meetingId);
 };
 
 const onStatusChanged = async (status: MeetingStatus) => {
+  const meetingId = store.getState().currentMeetingId;
   const applied = store.getState().applyMeetingStatus(status);
   if (status === "error") {
     toast.error(
-      "Transcription failed — the recording is kept, try Retranscribe"
+      "Couldn’t transcribe the meeting. The recording is saved; choose Retranscribe."
     );
   }
   if (status === "partial") {
     toast.warning(
-      "Part of the audio could not be transcribed — Retranscribe to retry"
+      "Part of the audio couldn’t be transcribed. Choose Retranscribe to try again."
     );
   }
   if (status === "recorded") {
-    toast.warning("Meeting saved — its transcript needs the models first", {
-      action: {
-        label: "Open meeting",
-        onClick: () => {
-          emit("open-settings-section", "meetings/past");
-        },
-      },
+    toast.warning("Meeting saved. Its transcript needs the meeting models.", {
+      action: { label: "Open meeting", onClick: () => showMeeting(meetingId) },
     });
   }
   await applied;
@@ -113,18 +79,18 @@ const onStatusChanged = async (status: MeetingStatus) => {
 const onAudioWarning = ({ source, reason }: MeetingAudioWarning) => {
   if (reason === "write") {
     toast.error(
-      "The recording can no longer be saved — free up disk space. Audio up to now is kept."
+      "The recording can’t be saved anymore. Free up disk space; the audio up to now is saved."
     );
     return;
   }
   toast.warning(
     source === "system"
-      ? "System audio stopped — the meeting keeps recording your microphone"
-      : "Microphone stopped delivering audio — check its access and connection"
+      ? "Call audio stopped. Echo keeps recording your microphone."
+      : "The microphone stopped sending audio. Check its access and connection."
   );
 };
 
-// A meeting can start anywhere — the tray, another window — and the page must show it running.
+// A meeting can start anywhere (the tray, another window) and the page must show it running.
 const onActiveMeeting = (payload: unknown) => {
   const parsed = ActiveMeetingSchema.nullable().safeParse(payload);
   // The end of a meeting arrives as its status, with the transcript that comes with it.
@@ -149,74 +115,63 @@ const onAutoSummaryRequested = (meetingId: number) => {
       if (error instanceof MeetingSummaryError) {
         toast.error(error.message, {
           action: {
-            label: OPEN_REWRITING_MODEL_LABEL,
-            onClick: openRewritingModelPage,
+            label: OPEN_LANGUAGE_MODEL_LABEL,
+            onClick: openLanguageModelPage,
           },
         });
         return;
       }
-      toast.error(errorMessage(error, "Failed to generate summary"));
+      reportFailure("write the summary", error);
     });
 };
 
 const listenToMeetingEvents = () =>
   Promise.all([
-    listen<MeetingSegment>("meeting-segment-added", (e) =>
-      store.getState().addLiveSegment(e.payload)
+    listenParsed("meeting-segment-added", MeetingSegmentSchema, (segment) =>
+      store.getState().addLiveSegment(segment)
     ),
-    listen<StreamingInterim>("meeting-streaming-interim", (e) =>
-      store.getState().applyStreamingInterim(e.payload)
+    listenParsed("meeting-streaming-interim", StreamingInterimSchema, (event) =>
+      store.getState().applyStreamingInterim(event)
     ),
-    listen<StreamingFinal>("meeting-streaming-final", (e) =>
-      store.getState().applyStreamingFinal(e.payload)
+    listenParsed("meeting-streaming-final", StreamingFinalSchema, (event) =>
+      store.getState().applyStreamingFinal(event)
     ),
-    listen<MeetingBatchProgress>("meeting-batch-progress", (e) =>
-      store.getState().applyBatchProgress(e.payload)
+    listenParsed(
+      "meeting-batch-progress",
+      MeetingBatchProgressSchema,
+      (event) => store.getState().applyBatchProgress(event)
     ),
-    listen<MeetingStatus>("meeting-status-changed", (e) => {
-      onStatusChanged(e.payload).catch(() => undefined);
+    listenParsed("meeting-status-changed", MeetingStatusSchema, (status) => {
+      onStatusChanged(status).catch(() => undefined);
     }),
     listen<unknown>("meeting-active", (e) => onActiveMeeting(e.payload)),
-    listen<MeetingAudioWarning>("meeting-audio-warning", (e) =>
-      onAudioWarning(e.payload)
+    listenParsed(
+      "meeting-audio-warning",
+      MeetingAudioWarningSchema,
+      (warning) => onAudioWarning(warning)
     ),
-    listen<number>("meeting-summary-generated", (e) => {
-      store.getState().applySummaryGenerated(e.payload);
+    listenParsed("meeting-summary-generated", MeetingIdSchema, (meetingId) => {
+      store.getState().applySummaryGenerated(meetingId);
     }),
-    listen<number>("meeting-auto-summary-requested", (e) =>
-      onAutoSummaryRequested(e.payload)
+    listenParsed(
+      "meeting-auto-summary-requested",
+      MeetingIdSchema,
+      (meetingId) => onAutoSummaryRequested(meetingId)
     ),
   ]);
 
 export function useMeetingListener() {
   useEffect(() => {
-    let cancelled = false;
-    let unlisten: (() => void)[] = [];
-    const stopRailBadges = syncMeetingRailBadges();
     refreshMeetings();
-
-    const release = () => {
-      for (const fn of unlisten) {
-        fn();
-      }
-      unlisten = [];
-    };
-
-    listenToMeetingEvents().then((fns) => {
-      unlisten = fns;
-      // Unmounted mid-registration: drop listeners that resolved after teardown.
-      if (cancelled) {
-        release();
-        return;
-      }
+    return listenCancellable(async () => {
+      const stops = await listenToMeetingEvents();
       // After the listeners: a status event that lands first must not be overwritten.
       adoptActiveMeeting().catch(() => undefined);
+      return () => {
+        for (const stop of stops) {
+          stop();
+        }
+      };
     });
-
-    return () => {
-      cancelled = true;
-      stopRailBadges();
-      release();
-    };
   }, []);
 }

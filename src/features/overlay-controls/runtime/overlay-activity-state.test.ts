@@ -5,6 +5,7 @@ import {
   type OverlayActivityEvent,
   reduceOverlayActivity,
 } from "@/features/overlay-controls/runtime/overlay-activity-state";
+import { DOWNLOAD_FAILED } from "@/lib/copy";
 
 const apply = (
   events: OverlayActivityEvent[],
@@ -110,9 +111,7 @@ describe("overlay activity", () => {
     expect(state.download).toBeNull();
     expect(state.isVisible).toBe(true);
     expect(state.state).toBe("warning");
-    expect(state.warningMessage).toBe(
-      "Model download failed — check your connection and retry"
-    );
+    expect(state.warningMessage).toBe(DOWNLOAD_FAILED);
   });
 
   test("a finished download leaves no notice behind", () => {

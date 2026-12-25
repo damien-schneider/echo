@@ -339,9 +339,9 @@ fn create_audio_recorder(app_handle: &tauri::AppHandle) -> Result<AudioRecorder,
             let app_handle = app_handle.clone();
             move || {
                 warn!("Dictation heard only digital silence — microphone blocked or muted");
-                crate::overlay::show_warning_overlay(
+                crate::overlay::show_notice_overlay(
                     &app_handle,
-                    "No sound detected — check mic access",
+                    crate::overlay::IslandNotice::NoSoundDetected,
                 );
             }
         });

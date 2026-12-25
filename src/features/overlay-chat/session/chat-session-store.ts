@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import {
   type ChatMessage,
+  type ChatNotice,
   withoutUnansweredTurn,
   withPendingTurn,
   withPromptRun,
@@ -11,8 +12,8 @@ import type { PolishStatus } from "@/lib/types";
 
 export type ChatDictationState = "idle" | "recording" | "transcribing";
 
-export interface ChatSessionState {
-  error: string;
+interface ChatSessionState {
+  error: ChatNotice | null;
   input: string;
   isPromptRunArmed: boolean;
   isQuestionPending: boolean;
@@ -21,7 +22,7 @@ export interface ChatSessionState {
 }
 
 const FRESH_CHAT_SESSION: ChatSessionState = {
-  error: "",
+  error: null,
   input: "",
   isPromptRunArmed: true,
   isQuestionPending: false,
@@ -97,7 +98,7 @@ export const restartChatSession = (generation: number) => {
   const session = chatSessionFor(useChatSessionStore.getState(), generation);
   session.request?.controller.abort();
   changeChatSession(generation, () => ({
-    error: "",
+    error: null,
     isPromptRunArmed: true,
     messages: [],
     request: null,
@@ -162,7 +163,7 @@ export const startedTurn = (
   session: ChatSessionState,
   turn: StartedTurn
 ): ChatSessionState => {
-  const started = { ...session, error: "", request: turn.request };
+  const started = { ...session, error: null, request: turn.request };
   if (turn.question === null) {
     return {
       ...started,
@@ -183,7 +184,7 @@ export const startedTurn = (
 
 interface FailedTurn {
   assistantId: string;
-  message: string;
+  failure: ChatNotice;
   question: string | null;
 }
 
@@ -197,7 +198,7 @@ export const failedTurn = (
   const restoredDraft =
     wasUnanswered && session.input === "" ? turn.question : null;
   return {
-    error: turn.message,
+    error: turn.failure,
     input: restoredDraft ?? session.input,
     messages,
   };

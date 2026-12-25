@@ -9,7 +9,7 @@ import {
 } from "@/features/prompts/prompt-surfaces";
 import { useSetting, useSettingsStore } from "@/stores/settings-store";
 
-export interface PromptDraft {
+interface PromptDraft {
   instruction: string;
   name: string;
 }

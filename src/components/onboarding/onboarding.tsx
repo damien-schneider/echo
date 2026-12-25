@@ -1,106 +1,42 @@
 import { useEffect } from "react";
 import EchoLogo from "@/components/icons/echo-logo";
-import { TranscriptionModelRow } from "@/components/model-selector/transcription-model-row";
+import { TranscriptionModels } from "@/features/models/transcription-models";
 import { thisDevice } from "@/lib/os";
-import type { TranscriptionModelSize } from "@/lib/types";
-import { useModelStore } from "@/stores/model-store";
+import { profilesOf, useModelStore } from "@/stores/model-store";
 
 interface OnboardingProps {
   onModelReady: () => void;
 }
 
-const Onboarding = ({ onModelReady }: OnboardingProps) => {
-  const profiles = useModelStore((state) => state.profiles);
-  const modelStatus = useModelStore((state) => state.modelStatus);
-  const loadingSize = useModelStore((state) => state.loadingSize);
-  const error = useModelStore((state) => state.error);
-  const downloadProgress = useModelStore((state) => state.downloadProgress);
-  const downloadStats = useModelStore((state) => state.downloadStats);
-  const initialize = useModelStore((state) => state.initialize);
-  const selectProfile = useModelStore((state) => state.selectProfile);
-  const setupListeners = useModelStore((state) => state.setupListeners);
-
-  useEffect(() => {
-    let cleanup: (() => void) | undefined;
-    let cancelled = false;
-    initialize();
-    setupListeners().then((stop) => {
-      if (cancelled) {
-        stop();
-      } else {
-        cleanup = stop;
-      }
-    });
-    return () => {
-      cancelled = true;
-      cleanup?.();
-    };
-  }, [initialize, setupListeners]);
-
-  const hasUsableModel = profiles.some(
-    (profile) => profile.is_active && profile.is_downloaded
+export function Onboarding({ onModelReady }: OnboardingProps) {
+  const hasUsableModel = useModelStore((state) =>
+    profilesOf(state).some(
+      (profile) => profile.is_active && profile.is_downloaded
+    )
   );
   useEffect(() => {
     if (hasUsableModel) {
       onModelReady();
     }
   }, [hasUsableModel, onModelReady]);
-
-  const handleSelect = async (size: TranscriptionModelSize) => {
-    try {
-      await selectProfile(size);
-    } catch {
-      // Store exposes the actionable error in this screen.
-    }
-  };
-
-  const isBusy = modelStatus === "loading" || modelStatus === "downloading";
-
   return (
-    <div className="pt-8 pb-12">
-      <div className="h-8 w-full shrink-0 select-none" data-tauri-drag-region />
+    <div className="min-h-0 flex-1 overflow-y-auto">
       <div
-        className="mb-12 flex shrink-0 flex-col items-center gap-2 px-6"
+        className="absolute inset-x-0 top-0 h-8 select-none"
         data-tauri-drag-region
-      >
-        <EchoLogo data-tauri-drag-region variant="full" width={120} />
-        <p className="mx-auto mt-2 max-w-md text-center font-light text-foreground/60">
-          {`Choose how much local transcription quality ${thisDevice()} should use.`}
-        </p>
-      </div>
-
-      <div className="mx-auto flex w-full max-w-[600px] flex-col gap-3 px-6">
-        {error ? (
-          <div className="rounded-(--radius-group) bg-destructive/10 p-(--group-inset)">
-            <p className="text-destructive text-sm">{error}</p>
-          </div>
-        ) : null}
-
-        {profiles.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground text-sm">
-            Loading local transcription options…
-          </p>
-        ) : (
-          profiles.map((profile) => {
-            const progress = downloadProgress.get(profile.size);
-            const stats = downloadStats.get(profile.size);
-            return (
-              <TranscriptionModelRow
-                className="rounded-(--radius-group) bg-surface-group p-(--group-inset)"
-                downloadProgress={progress?.percentage}
-                downloadSpeed={stats?.speed}
-                isBusy={isBusy}
-                isLoading={loadingSize === profile.size}
-                key={profile.size}
-                onSelect={() => handleSelect(profile.size)}
-                profile={profile}
-              />
-            );
-          })
-        )}
+      />
+      {/* Centred in the window; scrolls from the top once the window is too short for it. */}
+      <div className="flex min-h-full flex-col justify-center gap-10 px-6 pt-14 pb-12">
+        <h1 className="flex shrink-0 justify-center" data-tauri-drag-region>
+          <EchoLogo data-tauri-drag-region variant="full" width={120} />
+        </h1>
+        <div className="mx-auto w-full max-w-[640px]">
+          <TranscriptionModels
+            description={`It writes what you say, on ${thisDevice()}. You can switch later in Dictate\u00a0›\u00a0Transcribe.`}
+            title="Choose a transcription model"
+          />
+        </div>
       </div>
     </div>
   );
-};
-
-export default Onboarding;
+}

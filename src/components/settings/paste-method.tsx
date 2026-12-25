@@ -1,27 +1,15 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
 import { pasteMethodOptions } from "@/features/dictate/paste/paste-methods";
 import { ChoiceList, ChoiceRow } from "@/features/settings/choice-list";
+import { useIsWayland } from "@/features/shortcuts/recording/shortcut-wayland";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
-const useIsWayland = () => {
-  const [isWayland, setIsWayland] = useState(false);
-  useEffect(() => {
-    invoke<boolean>("is_wayland_session")
-      .then((wayland) => setIsWayland(wayland === true))
-      .catch(() => setIsWayland(false));
-  }, []);
-  return isWayland;
-};
-
-/** "How text arrives": paste, type it out, or copy only. */
 export const PasteMethodSetting = () => {
-  const pasteMethod = useSetting("paste_method") ?? "ctrl_v";
+  const pasteMethod = useSettingOrDefault("paste_method");
   const updating = useIsSettingUpdating("paste_method");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const isWayland = useIsWayland();

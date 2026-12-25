@@ -121,20 +121,18 @@ struct PolishFailureStatus {
     message: &'static str,
 }
 
+/// Shown wherever Polish needs a model it doesn't have; the page name matches the app's navigation.
+pub(crate) const NEEDS_LANGUAGE_MODEL: &str =
+    "Download a language model in Selection › Model to use Polish.";
+
 fn polish_failure_status(stage: PolishFailureStage) -> PolishFailureStatus {
     let message = match stage {
-        PolishFailureStage::Runtime => {
-            "The local Polish service is missing. Reinstall Echo to restore it."
-        }
+        PolishFailureStage::Runtime => "Part of Polish is missing. Reinstall Echo to restore it.",
         PolishFailureStage::Verification => {
-            "The installed Polish model could not be verified. Choose Repair to download a clean copy."
+            "Couldn’t verify the language model. Choose Repair to download a clean copy."
         }
-        PolishFailureStage::Download => {
-            "The Polish model download failed. Check your connection and storage, then retry."
-        }
-        PolishFailureStage::Loading => {
-            "The local Polish service could not start. Restart Echo, then choose Repair."
-        }
+        PolishFailureStage::Download => crate::copy::DOWNLOAD_FAILED,
+        PolishFailureStage::Loading => "Polish couldn’t start. Restart Echo, then choose Repair.",
     };
     PolishFailureStatus { message }
 }
@@ -162,13 +160,13 @@ fn polish_status_for_availability(is_downloaded: bool) -> PolishStatus {
     }
     PolishStatus {
         state: PolishState::NotDownloaded,
-        message: "Download the local Polish model to enable proofreading.".to_string(),
+        message: NEEDS_LANGUAGE_MODEL.to_string(),
     }
 }
 
 fn polish_warning_message(status: &PolishStatus) -> String {
     if status.message.trim().is_empty() {
-        return "Polish is unavailable. Open Settings to repair the local model.".to_string();
+        return "Polish isn’t available. Choose Repair in Selection › Model.".to_string();
     }
     status.message.clone()
 }
@@ -181,10 +179,7 @@ mod tests {
     fn missing_model_waits_for_an_explicit_download() {
         let status = polish_status_for_availability(false);
         assert_eq!(status.state, PolishState::NotDownloaded);
-        assert_eq!(
-            status.message,
-            "Download the local Polish model to enable proofreading."
-        );
+        assert_eq!(status.message, NEEDS_LANGUAGE_MODEL);
     }
 
     #[test]
@@ -237,7 +232,7 @@ mod tests {
 
         assert_eq!(
             polish_warning_message(&status),
-            "The local Polish service is missing. Reinstall Echo to restore it."
+            "Part of Polish is missing. Reinstall Echo to restore it."
         );
     }
 
@@ -252,7 +247,7 @@ mod tests {
         assert!(statuses.iter().all(|status| !status.message.contains('/')));
         assert_eq!(
             statuses[1].message,
-            "The installed Polish model could not be verified. Choose Repair to download a clean copy."
+            "Couldn’t verify the language model. Choose Repair to download a clean copy."
         );
     }
 

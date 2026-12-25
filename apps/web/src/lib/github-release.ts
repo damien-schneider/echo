@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const repoSchema = z.object({ stargazers_count: z.number() });
+const repoSchema = z.object({ stargazers_count: z.number() });
 
-export const releaseSchema = z.object({
+const releaseSchema = z.object({
   assets: z.array(
     z.object({ browser_download_url: z.url(), name: z.string() })
   ),
@@ -59,6 +59,16 @@ export function parseRelease(raw: unknown): ReleaseInfo | null {
 export function parseStars(raw: unknown) {
   const parsed = repoSchema.safeParse(raw);
   return parsed.success ? parsed.data.stargazers_count : null;
+}
+
+const compactNumber = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+  notation: "compact",
+});
+
+/** "842", "1.2K": short enough that the GitHub buttons keep their width. */
+export function formatStars(stars: number) {
+  return compactNumber.format(stars);
 }
 
 export function formatReleaseDate(iso: string) {

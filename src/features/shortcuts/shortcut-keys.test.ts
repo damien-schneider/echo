@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import {
+  SAVE_SELECTION_BINDING,
   shortcutKeyLabels,
-  withKeyIds,
+  shortcutName,
 } from "@/features/shortcuts/shortcut-keys";
 
 describe("shortcut keycaps", () => {
@@ -53,8 +54,27 @@ describe("shortcut keycaps", () => {
   });
 });
 
-describe("keycap identity", () => {
-  it("tells repeated keys apart", () => {
-    expect(withKeyIds(["⇧", "⇧"]).map(({ id }) => id)).toEqual(["⇧-0", "⇧-1"]);
+describe("shortcut names in prose", () => {
+  it("joins keycaps with spaces on every platform", () => {
+    expect(shortcutName("option+space", "mac")).toBe("⌥ Space");
+    expect(shortcutName("ctrl+space", "windows")).toBe("Ctrl Space");
+    expect(shortcutName("Alt+1", "linux")).toBe("Alt 1");
+    expect(shortcutName("ctrl+v", "windows")).toBe("Ctrl V");
+  });
+
+  it("falls back when there is no binding", () => {
+    expect(shortcutName(undefined, "mac")).toBe("");
+    expect(shortcutName("", "windows", "your shortcut")).toBe("your shortcut");
+  });
+
+  it("writes the save-selection keys for the platform", () => {
+    expect(shortcutKeyLabels(SAVE_SELECTION_BINDING, "mac")).toEqual([
+      "⇧",
+      "⇧",
+    ]);
+    expect(shortcutKeyLabels(SAVE_SELECTION_BINDING, "windows")).toEqual([
+      "Shift",
+      "Shift",
+    ]);
   });
 });

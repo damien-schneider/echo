@@ -1,88 +1,59 @@
 import { invoke } from "@tauri-apps/api/core";
-import { toast } from "sonner";
-import type { z } from "zod";
+import { z } from "zod";
 import {
   HistoryEntriesSchema,
   type HistoryEntry,
   InputEntriesSchema,
   type InputEntry,
 } from "@/features/history/feed/history-schemas";
+import { type Load, readCommand, settle } from "@/lib/async/load-state";
+import { tellOnFailure } from "@/lib/async/report-failure";
 import { rewriteTranscript } from "@/lib/llm/post-process";
 import { type Capture, CapturesSchema } from "@/lib/types";
-import { errorMessage } from "@/lib/utils";
-
-export type EntriesLoad<T> =
-  | { status: "loading" }
-  | { message: string; status: "failed" }
-  | { entries: T[]; status: "loaded" };
 
 const TYPED_ENTRIES_LIMIT = 200;
 
-const loadEntries = async <T>(
+const loadEntries = <T>(
   command: string,
   schema: z.ZodType<T[]>,
   args?: Record<string, unknown>
-): Promise<EntriesLoad<T>> => {
-  try {
-    const parsed = schema.safeParse(await invoke(command, args));
-    return parsed.success
-      ? { entries: parsed.data, status: "loaded" }
-      : { message: `${command} returned unexpected data`, status: "failed" };
-  } catch (error) {
-    return {
-      message: errorMessage(error, "Try again in a moment"),
-      status: "failed",
-    };
-  }
-};
+): Promise<Load<T[]>> => settle(() => readCommand(command, schema, args));
 
-export const loadHistory = (): Promise<EntriesLoad<HistoryEntry>> =>
-  loadEntries("get_history_entries", HistoryEntriesSchema);
+export const loadHistory = () =>
+  loadEntries<HistoryEntry>("get_history_entries", HistoryEntriesSchema);
 
-export const loadInputEntries = (): Promise<EntriesLoad<InputEntry>> =>
-  loadEntries("get_input_entries", InputEntriesSchema, {
+export const loadInputEntries = () =>
+  loadEntries<InputEntry>("get_input_entries", InputEntriesSchema, {
     limit: TYPED_ENTRIES_LIMIT,
   });
 
-export const loadCaptures = (): Promise<EntriesLoad<Capture>> =>
-  loadEntries("get_captures", CapturesSchema);
-
-export const tellOnFailure = async (
-  action: () => Promise<unknown>,
-  fallback: string
-): Promise<boolean> => {
-  try {
-    await action();
-    return true;
-  } catch (error) {
-    toast.error(errorMessage(error, fallback));
-    return false;
-  }
-};
+export const loadCaptures = () =>
+  loadEntries<Capture>("get_captures", CapturesSchema);
 
 export const toggleSaved = (id: number) =>
   tellOnFailure(
     () => invoke("toggle_history_entry_saved", { id }),
-    "Couldn't update the star — try again"
+    "update the star"
   );
 
 export const deleteHistoryEntry = (id: number) =>
   tellOnFailure(
     () => invoke("delete_history_entry", { id }),
-    "Couldn't delete the entry — try again"
+    "delete the entry"
   );
 
 export const retranscribeEntry = (id: number) =>
   tellOnFailure(
     () => invoke("retranscribe_history_entry", { id }),
-    "Couldn't retranscribe the entry — try again"
+    "retranscribe the entry"
   );
+
+const TranscriptionSchema = z.string();
 
 export const reprocessEntry = (id: number) =>
   tellOnFailure(async () => {
-    const transcription = await invoke<string>(
-      "get_history_entry_transcription",
-      { id }
+    const transcription = TranscriptionSchema.parse(
+      await invoke<unknown>("get_history_entry_transcription", { id })
     );
     const result = await rewriteTranscript(transcription);
     await invoke("reprocess_history_entry", {
@@ -90,32 +61,16 @@ export const reprocessEntry = (id: number) =>
       postProcessedText: result.kind === "text" ? result.content : null,
       postProcessPrompt: result.promptName ?? null,
     });
-  }, "Couldn't process the entry again — try again");
+  }, "process the entry again");
 
 export const deleteInputEntry = (id: number) =>
-  tellOnFailure(
-    () => invoke("delete_input_entry", { id }),
-    "Couldn't delete the entry — try again"
-  );
+  tellOnFailure(() => invoke("delete_input_entry", { id }), "delete the entry");
 
 export const clearInputEntries = () =>
   tellOnFailure(
     () => invoke("clear_all_input_entries"),
-    "Couldn't clear the typed text — try again"
+    "clear the typed text"
   );
 
 export const deleteCapture = (id: number) =>
-  tellOnFailure(
-    () => invoke("delete_capture", { id }),
-    "Couldn't delete the capture — try again"
-  );
-
-export const copyText = async (text: string): Promise<boolean> => {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    toast.error("Couldn't copy the text — try again");
-    return false;
-  }
-};
+  tellOnFailure(() => invoke("delete_capture", { id }), "delete the capture");

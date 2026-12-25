@@ -1,6 +1,9 @@
 use super::load_failure::{load_failure_cause, load_failure_message};
 use super::usage::{HeldUse, ModelUseGuard};
-use super::{requires_model_load, try_acquire_once_flag, ModelStateEvent, TranscriptionManager};
+use super::{
+    requires_model_load, try_acquire_once_flag, ModelStateEvent, ModelUnavailable,
+    TranscriptionManager,
+};
 use crate::managers::model::{transcription_profile_id, EngineType};
 use crate::settings::get_settings;
 use anyhow::Result;
@@ -8,7 +11,8 @@ use log::{debug, error, info};
 use std::thread;
 use tauri::Emitter;
 
-const MODEL_NOT_LOADED: &str = "Model is not loaded for transcription.";
+const MODEL_NOT_LOADED: &str =
+    "No transcription model is loaded. Choose one in Dictate › Transcribe.";
 
 impl TranscriptionManager {
     fn load_runtime_model(&self, model_id: &str) -> Result<()> {
@@ -179,10 +183,11 @@ impl TranscriptionManager {
                     .begin_locked(&mut usage, HeldUse::transcribing(&model_id)));
             }
             if !usage.is_loading() {
-                anyhow::bail!(usage
+                let message = usage
                     .load_failure
                     .clone()
-                    .unwrap_or_else(|| MODEL_NOT_LOADED.to_string()));
+                    .unwrap_or_else(|| MODEL_NOT_LOADED.to_string());
+                return Err(ModelUnavailable(message).into());
             }
             usage = self.usage.wait_for_change(usage);
         }

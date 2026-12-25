@@ -1,7 +1,9 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import type { PolishCatalogModel } from "@/components/settings/models/use-polish-catalog";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { DotProgress } from "@/components/ui/dot-progress";
+import {
+  ModelAction,
+  type ModelActionKind,
+} from "@/features/models/model-action";
 import {
   type PolishModelRowInput,
   polishModelRowState,
@@ -10,83 +12,67 @@ import { languagesShort } from "@/features/selection/model/model-facts";
 import { ChoiceRow } from "@/features/settings/choice-list";
 import { formatModelSize } from "@/lib/utils/format";
 
-interface ModelOptionProps extends PolishModelRowInput {
+interface PolishModelOptionProps extends PolishModelRowInput {
   onRepair: () => Promise<void>;
   onSelect: () => Promise<void>;
 }
 
 type RowState = ReturnType<typeof polishModelRowState>;
 
-const sizeText = (model: PolishCatalogModel, row: RowState) => {
-  const size = formatModelSize(model.download_size_mb);
-  if (!row.download) {
-    return size;
-  }
-  const done = (model.download_size_mb * row.download.percentage) / 100;
-  return `${formatModelSize(done)} / ${size}`;
-};
-
 /** The facts under the list give the languages of the model in use. */
 const abilityText = (model: PolishCatalogModel, row: RowState) => {
   const languages = languagesShort(model.languages);
   if (row.isInUse || !languages) {
-    return `${model.description}.`;
+    return model.description;
   }
   const unit = model.languages.kind === "count" ? " languages" : "";
-  return `${model.description}. ${languages}${unit}.`;
+  return `${model.description} ${languages}${unit}.`;
 };
 
-const OptionAction = ({
-  isBusy,
-  onRepair,
-  onSelect,
-  row,
-}: Pick<ModelOptionProps, "isBusy" | "onRepair" | "onSelect"> & {
-  row: RowState;
-}) => {
-  const { action } = row;
+/** Null once downloaded: a click on the row switches to it, or retries a failed switch. */
+const actionKind = ({
+  action,
+  isDownloading,
+  status,
+}: RowState): ModelActionKind | null => {
   if (action.kind === "repair") {
-    return (
-      <Button disabled={isBusy} onClick={onRepair} size="md" variant="surface">
-        <DotIcon name="redo" />
-        Repair
-      </Button>
-    );
+    return "repair";
   }
-  if (action.kind === "none" || row.isDownloading || action.label === "Use") {
+  if (action.kind === "none" || isDownloading || action.label === "Use") {
     return null;
   }
-  const isRetry = row.status?.tone === "error";
-  return (
-    <Button
-      disabled={action.disabled}
-      onClick={onSelect}
-      size="md"
-      variant="surface"
-    >
-      <DotIcon name={isRetry ? "redo" : "download"} />
-      {isRetry ? "Retry" : action.label}
-    </Button>
-  );
+  if (status?.tone === "error") {
+    return "retry";
+  }
+  return action.label === "Resume" ? "resume" : "download";
 };
 
 const STATUS_TONES = { error: "error", muted: "status" } as const;
 
-/** One rewriting model: pick it once downloaded, or get it. */
-export function PolishModelOption(props: ModelOptionProps) {
-  const { isBusy, model } = props;
+export function PolishModelOption(props: PolishModelOptionProps) {
+  const { isBusy, model, onRepair, onSelect } = props;
   const row = polishModelRowState(props);
+  const kind = actionKind(row);
   return (
     <ChoiceRow
-      action={<OptionAction {...props} row={row} />}
+      action={
+        kind ? (
+          <ModelAction
+            disabled={isBusy}
+            kind={kind}
+            name={model.name}
+            onClick={kind === "repair" ? onRepair : onSelect}
+          />
+        ) : null
+      }
       description={row.status?.message ?? abilityText(model, row)}
-      detail={sizeText(model, row)}
+      detail={row.transferSpec ?? formatModelSize(model.download_size_mb)}
       disabled={isBusy || !model.is_downloaded}
       progress={
-        row.download || row.isVerifying ? (
+        row.progress ? (
           <DotProgress
-            label={`${model.name} ${row.download ? "download" : "verification"}`}
-            value={row.download?.percentage ?? null}
+            label={`${model.name} download`}
+            value={row.progress.percentage}
           />
         ) : null
       }

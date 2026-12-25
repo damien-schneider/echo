@@ -15,7 +15,7 @@ import { IslandCloseButton } from "@/features/overlay-notification/activity/isla
 import type { ActivityContent } from "@/features/overlay-notification/message/island-activity";
 import "@/features/overlay-notification/activity/activity.css";
 
-export interface ActivityDismissal {
+interface ActivityDismissal {
   intent: string;
   label: string;
 }
@@ -64,7 +64,7 @@ const useActivityTextOverflow = ({
   }, [text, textScrollRef]);
 };
 
-// panels round wide like the design's tall islands; one-line bands stay tighter
+// panels round wide like tall islands; one-line bands stay tighter
 const hudShape = (content: ActivityContent, hasFlanks: boolean) => {
   if (content.layout === "live") {
     return "tall";

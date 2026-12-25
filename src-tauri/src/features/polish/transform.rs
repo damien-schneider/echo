@@ -51,7 +51,11 @@ pub(super) fn transform_request(
 }
 
 /// Built-in guards are tuned to their level; a custom prompt may legitimately change language or length.
-fn validated_transform_output(input: &str, output: &str, instruction: &Instruction) -> Result<String> {
+fn validated_transform_output(
+    input: &str,
+    output: &str,
+    instruction: &Instruction,
+) -> Result<String> {
     match instruction {
         Instruction::Builtin(level) => validated_polish_output(input, output, *level),
         Instruction::Custom(_) => {

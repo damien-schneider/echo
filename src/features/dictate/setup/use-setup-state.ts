@@ -1,18 +1,17 @@
-import { useEffect } from "react";
 import {
   missingSetupSteps,
   permissionReadiness,
   type Readiness,
 } from "@/features/dictate/setup/setup-steps";
-import { useTranscriptionReadiness } from "@/features/meeting/use-transcription-readiness";
+import { useTranscriptionReadiness } from "@/features/models/use-transcription-readiness";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
-import { microphonePermission } from "@/features/permissions/microphone-permission";
-import type { PermissionId } from "@/features/permissions/permission-lifecycle";
+import type { PermissionId } from "@/features/permissions/lifecycle/permission-lifecycle";
 import {
   usePermission,
   usePermissionsStore,
-} from "@/features/permissions/permissions-store";
+} from "@/features/permissions/lifecycle/permissions-store";
+import { microphonePermission } from "@/features/permissions/microphone-permission";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
 const usePermissionReadiness = (): Record<PermissionId, Readiness> => {
@@ -35,31 +34,23 @@ export const useSetupShowsPermission = (id: PermissionId) => {
   return isOnRecord && readiness[id] === "missing";
 };
 
-/** What still stands between the user and a first dictation, with the stage dots in the rail. */
-export const useSetupState = () => {
-  const microphone = usePermission(microphonePermission);
-  const accessibility = usePermission(accessibilityPermission);
+export const useDictateReadiness = () => {
   const model = useTranscriptionReadiness();
   const readiness = {
     ...usePermissionReadiness(),
     model: model.known && !model.ready ? "missing" : "ready",
   } satisfies Record<string, Readiness>;
+  return { model, readiness };
+};
+
+export const useSetupState = () => {
+  const microphone = usePermission(microphonePermission);
+  const accessibility = usePermission(accessibilityPermission);
+  const { model, readiness } = useDictateReadiness();
   const steps = missingSetupSteps(readiness);
-  const setRailBadge = useNavigationStore((state) => state.setRailBadge);
-  const modelAlert = readiness.model === "missing" && !model.downloading;
-  const accessibilityAlert = readiness.accessibility === "missing";
-  // The microphone step sits on Record itself; the other stages get the red dot.
-  useEffect(() => {
-    setRailBadge("dictate", "transcribe", modelAlert ? { alert: true } : null);
-    setRailBadge(
-      "dictate",
-      "paste",
-      accessibilityAlert ? { alert: true } : null
-    );
-  }, [modelAlert, accessibilityAlert, setRailBadge]);
   const permissions = {
     allowMicrophone: microphone.request,
-    openAccessibility: accessibility.request,
+    allowAccessibility: accessibility.request,
   };
   return { model, permissions, steps };
 };

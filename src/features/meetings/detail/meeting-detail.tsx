@@ -1,9 +1,19 @@
-import { DetailHead } from "@/features/meetings/detail/detail-head";
+import { useEffect } from "react";
+import {
+  DetailHead,
+  focusMeetingHead,
+} from "@/features/meetings/detail/detail-head";
 import { MeetingPlayer } from "@/features/meetings/detail/meeting-player";
 import { SummarySection } from "@/features/meetings/detail/summary-section";
 import { TranscriptSection } from "@/features/meetings/detail/transcript-section";
-import { useMeetingAudio } from "@/features/meetings/detail/use-meeting-audio";
 import { speakerCount, speakerLanes } from "@/features/meetings/lib/speakers";
+import { useMeetingRecording } from "@/features/meetings/shared/meeting-recording";
+import {
+  meetingSourceId,
+  usePlaybackStore,
+  useSourcePlayback,
+  useStopPlaybackOnUnmount,
+} from "@/features/playback/playback-store";
 import type { Meeting, MeetingStatus } from "@/lib/types";
 import { useMeetingStore } from "@/stores/meeting-store";
 
@@ -11,7 +21,7 @@ const EMPTY_TRANSCRIPT_NOTES = {
   complete: "Nobody spoke in this recording.",
   error: "Transcription failed. The audio is saved, so you can try again.",
   partial: "None of the audio could be transcribed yet.",
-  processing: "Transcribing… the lines appear here when it's done.",
+  processing: "Transcribing… Lines appear here when it’s done.",
   recorded:
     "Not transcribed yet. Transcribe it once the meeting models are in.",
   recording: "This meeting is still recording.",
@@ -20,17 +30,32 @@ const EMPTY_TRANSCRIPT_NOTES = {
 const hasTranscript = (status: MeetingStatus) =>
   status === "complete" || status === "partial";
 
-const MeetingDetailView = ({ meeting }: { meeting: Meeting }) => {
-  const segments = useMeetingStore((s) => s.selectedSegments);
-  const audio = useMeetingAudio(meeting.id, meeting.duration_ms ?? 0);
+function MeetingDetailView({ meeting }: { meeting: Meeting }) {
+  const segments = useMeetingStore((state) => state.selectedSegments);
+  const recording = useMeetingRecording(meeting.id);
+  const sourceId = meetingSourceId(meeting.id);
+  const source =
+    recording.status === "ready" && recording.data !== null
+      ? { id: sourceId, src: recording.data }
+      : null;
+  const playback = useSourcePlayback(sourceId);
+  const playFrom = usePlaybackStore((state) => state.playFrom);
+  useStopPlaybackOnUnmount();
+  useEffect(focusMeetingHead, []);
   return (
     <article aria-label={meeting.title} className="flex flex-col gap-9">
       <DetailHead
-        audioSrc={audio.audioProps.src}
+        audioSrc={source?.src}
         meeting={meeting}
         speakers={speakerCount(segments)}
       />
-      <MeetingPlayer audio={audio} lanes={speakerLanes(segments)} />
+      <MeetingPlayer
+        lanes={speakerLanes(segments)}
+        length={(meeting.duration_ms ?? 0) / 1000}
+        recording={recording}
+        source={source}
+        sourceId={sourceId}
+      />
       {meeting.summary || hasTranscript(meeting.status) ? (
         <SummarySection
           meetingId={meeting.id}
@@ -39,17 +64,21 @@ const MeetingDetailView = ({ meeting }: { meeting: Meeting }) => {
       ) : null}
       <TranscriptSection
         emptyNote={EMPTY_TRANSCRIPT_NOTES[meeting.status]}
-        onPlayFrom={(ms) => audio.seek(ms, true)}
-        positionMs={audio.positionMs}
+        onPlayFrom={(ms) => {
+          if (source) {
+            playFrom(source, ms / 1000);
+          }
+        }}
+        positionMs={playback.position * 1000}
         segments={segments}
       />
     </article>
   );
-};
+}
 
-export const MeetingDetail = () => {
-  const meeting = useMeetingStore((s) => s.selectedMeeting);
+export function MeetingDetail() {
+  const meeting = useMeetingStore((state) => state.selectedMeeting);
   return meeting ? (
     <MeetingDetailView key={meeting.id} meeting={meeting} />
   ) : null;
-};
+}

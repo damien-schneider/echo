@@ -7,7 +7,7 @@ const PANEL_CORNER = 28;
 const BAND_CORNER = 20;
 export const PANEL_SHOULDER = 12;
 
-/// The design's concave flare into the screen edge: wider for a panel than a band.
+// Concave flare into the screen edge: wider for a panel than a band.
 export const shoulderFor = (corner: number) => {
   if (corner >= PANEL_CORNER) {
     return PANEL_SHOULDER;
@@ -16,7 +16,6 @@ export const shoulderFor = (corner: number) => {
 };
 
 export interface IslandHang {
-  /// Bottom rounding of the body, the content root's own corner.
   corner: number;
   frame: OverlayBox;
   shoulder: number;

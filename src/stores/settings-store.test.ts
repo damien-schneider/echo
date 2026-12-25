@@ -18,13 +18,22 @@ const settingsAtLaunch = {
 
 type Command = (args: Record<string, unknown>) => Promise<unknown>;
 
-let saved = settingsAtLaunch;
+let saved: Record<string, unknown> = settingsAtLaunch;
 let savedIsReadable = true;
 let commands: Record<string, Command> = {};
 
 await mockExports("@tauri-apps/api/core", {
   invoke: (command: string, args: Record<string, unknown> = {}) =>
     commands[command]?.(args) ?? Promise.resolve(null),
+});
+
+const listeners = new Map<string, () => unknown>();
+
+await mockExports("@tauri-apps/api/event", {
+  listen: (event: string, handler: () => unknown) => {
+    listeners.set(event, handler);
+    return Promise.resolve(() => listeners.delete(event));
+  },
 });
 
 await mockExports("@tauri-apps/plugin-store", {
@@ -74,7 +83,10 @@ describe("settings store shortcuts", () => {
 
     expect(shownCombo()).toBe("option+space");
     expect(announcements()).toEqual([
-      { description: reason, title: "Shortcut not changed" },
+      {
+        description: reason,
+        title: "Couldn’t change the shortcut. Try again.",
+      },
     ]);
   });
 
@@ -95,7 +107,10 @@ describe("settings store shortcuts", () => {
 
     expect(shownCombo()).toBe("option+space");
     expect(announcements()).toEqual([
-      { description: reason, title: "Shortcut not changed" },
+      {
+        description: reason,
+        title: "Couldn’t change the shortcut. Try again.",
+      },
     ]);
   });
 });
@@ -109,7 +124,7 @@ describe("settings store changes", () => {
 
     expect(shown()?.push_to_talk).toBe(false);
     expect(announcements()).toEqual([
-      { description: reason, title: "Setting not applied" },
+      { description: reason, title: "Couldn’t apply this setting. Try again." },
     ]);
   });
 
@@ -167,5 +182,42 @@ describe("settings store changes", () => {
     await useSettingsStore.getState().updateSetting("push_to_talk", true);
 
     expect(shown()?.push_to_talk).toBe(false);
+  });
+});
+
+describe("settings read from disk", () => {
+  it("shows the readable settings of a corrupt file, with defaults for the rest", async () => {
+    saved = {
+      ...settingsAtLaunch,
+      bindings: { transcribe: { current_binding: 42 } },
+      history_limit: "twenty",
+      push_to_talk: true,
+    };
+
+    await useSettingsStore.getState().refreshSettings();
+
+    expect(shown()?.history_limit).toBe(5);
+    expect(shown()?.push_to_talk).toBe(true);
+    expect(shown()?.bindings).toEqual({});
+  });
+});
+
+describe("settings written outside the window", () => {
+  it("shows what Rust saved once it says settings changed", async () => {
+    await useSettingsStore.getState().followSettings();
+    saved = { ...settingsAtLaunch, history_limit: 9 };
+
+    await listeners.get("settings-changed")?.();
+
+    expect(shown()?.history_limit).toBe(9);
+  });
+
+  it("listens once however often it is asked to follow", async () => {
+    await useSettingsStore.getState().followSettings();
+    const first = listeners.get("settings-changed");
+
+    await useSettingsStore.getState().followSettings();
+
+    expect(listeners.get("settings-changed")).toBe(first);
   });
 });

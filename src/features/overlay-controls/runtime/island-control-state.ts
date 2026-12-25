@@ -3,11 +3,19 @@ interface IslandControlState {
   isControlsOpen: boolean;
 }
 
-export type IslandControlMotionPhase = "compact" | "open" | "closing";
+/// Leaving: the actions fade while the shell keeps its size. Closing: the shell folds.
+export type IslandControlMotionPhase =
+  | "compact"
+  | "open"
+  | "leaving"
+  | "closing";
 
-export type IslandControlMotionState = IslandControlState & {
+type IslandControlMotionState = IslandControlState & {
   motionPhase: IslandControlMotionPhase;
 };
+
+/// --e-dur-1: the actions are gone before the shell's edge can reach them.
+export const ISLAND_ACTIONS_EXIT_SECONDS = 0.12;
 
 export const initialIslandControlMotionState: IslandControlMotionState = {
   isControlsOpen: false,
@@ -22,10 +30,19 @@ export const revealIslandControls = (): IslandControlMotionState => ({
 export const beginIslandCollapse = (
   state: IslandControlMotionState
 ): IslandControlMotionState => {
-  if (!state.isControlsOpen) {
+  if (state.motionPhase !== "open") {
     return state;
   }
-  return { ...state, isControlsOpen: false, motionPhase: "closing" };
+  return { ...state, motionPhase: "leaving" };
+};
+
+export const finishIslandLeave = (
+  state: IslandControlMotionState
+): IslandControlMotionState => {
+  if (state.motionPhase !== "leaving") {
+    return state;
+  }
+  return { isControlsOpen: false, motionPhase: "closing" };
 };
 
 export const finishIslandCollapse = (

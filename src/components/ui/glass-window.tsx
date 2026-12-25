@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/utils";
 
 export const GlassWindow = ({ className, ...props }: ComponentProps<"div">) => (
   <div

@@ -1,30 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/site/page-shell";
 import { H2, P } from "@/components/ui/typography";
+import { pageHead } from "@/features/seo/page-head";
 
 export const Route = createFileRoute("/terms")({
   component: TermsPage,
-  head: () => ({
-    meta: [
-      { title: "Terms of Service — Echo Speech-to-Text" },
-      {
-        content:
-          "Terms of service for Echo, the free open-source offline speech-to-text application.",
-        name: "description",
-      },
-      { content: "noindex, follow", name: "robots" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      description: "The terms for using Echo and this website.",
+      noIndex: true,
+      path: "/terms",
+      title: "Terms of service · Echo",
+    }),
 });
 
 function TermsPage() {
   return (
-    <PageShell meta="Last updated November 20, 2025" title="Terms of Service">
+    <PageShell meta="Last updated November 20, 2025" title="Terms of service">
       <Prose>
-        <H2>1. Acceptance of Terms</H2>
+        <H2>1. Acceptance of terms</H2>
         <P>
           By downloading, installing, or using Echo, you agree to be bound by
-          these Terms of Service. If you do not agree to these terms, please do
+          these terms of service. If you do not agree to these terms, please do
           not use the application.
         </P>
 
@@ -35,8 +32,8 @@ function TermsPage() {
           the terms of the license.
         </P>
 
-        <H2>3. Disclaimer of Warranty</H2>
-        <P className="font-mono text-[12.5px] uppercase leading-[1.7]">
+        <H2>3. Disclaimer of warranty</H2>
+        <P variant="legal">
           THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
           EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
           MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
@@ -46,7 +43,7 @@ function TermsPage() {
           SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         </P>
 
-        <H2>4. Limitation of Liability</H2>
+        <H2>4. Limitation of liability</H2>
         <P>
           In no event shall Echo or its contributors be liable for any direct,
           indirect, incidental, special, exemplary, or consequential damages

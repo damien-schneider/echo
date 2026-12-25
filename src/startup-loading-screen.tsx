@@ -21,12 +21,12 @@ function Splashscreen() {
 
   return (
     <div
-      className="flex h-42 w-72 items-center justify-center gap-3 overflow-hidden bg-transparent text-muted-foreground"
+      className="flex h-42 w-72 items-center justify-center gap-3 overflow-hidden bg-transparent text-e-fg-3"
       data-tauri-drag-region
     >
-      <Spinner className="size-8" />
-      <EchoLogo className="w-32" variant="full" />
-      <p className="sr-only">Starting Echo...</p>
+      <Spinner size={24} />
+      <EchoLogo className="w-32 text-e-fg-1" variant="full" />
+      <p className="sr-only">Starting Echo…</p>
     </div>
   );
 }

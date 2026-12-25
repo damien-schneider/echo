@@ -1,7 +1,7 @@
+import { Button } from "@ctrl-ui/react/ui/button";
 import { useSyncExternalStore } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { LumenButton } from "@/components/ui/lumen-button";
-import { isDarkTheme, setDarkTheme, subscribeToTheme } from "@/lib/theme";
+import { GlyphSwap } from "@/components/ui/swap";
+import { isDarkTheme, subscribeToTheme, switchTheme } from "@/lib/theme";
 
 const darkOnServer = () => true;
 
@@ -12,14 +12,15 @@ export function ThemeToggle() {
     darkOnServer
   );
   return (
-    <LumenButton
+    <Button
       aria-label="Toggle color theme"
       aria-pressed={isDark}
       iconOnly
-      onClick={() => setDarkTheme(!isDark)}
-      tone="ghost"
+      onClick={() => switchTheme(!isDark)}
+      size="md"
+      variant="ghost"
     >
-      <DotIcon className="size-4" glyph={isDark ? "sun" : "moon"} />
-    </LumenButton>
+      <GlyphSwap current={isDark ? "sun" : "moon"} glyphs={["sun", "moon"]} />
+    </Button>
   );
 }

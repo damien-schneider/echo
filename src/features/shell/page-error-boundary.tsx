@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { errorMessage } from "@/lib/utils";
+import { errorMessage } from "@/lib/async/error-detail";
 
 interface PageErrorBoundaryProps {
   children: ReactNode;
@@ -24,7 +24,7 @@ export class PageErrorBoundary extends Component<
   };
 
   static getDerivedStateFromError(error: unknown) {
-    return { detail: errorMessage(error, "Unknown error") };
+    return { detail: errorMessage(error, "") };
   }
 
   static getDerivedStateFromProps(

@@ -1,15 +1,19 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Button } from "@ctrl-ui/react/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@ctrl-ui/react/ui/tooltip";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { FileTranscriptionCenter } from "@/components/file-transcription-center";
 import { AboutDialog } from "@/components/settings/about/about-dialog";
-import { DotIcon } from "@/components/ui/dot-icon";
 import {
   usesNativeTrafficLights,
   WindowControls,
 } from "@/components/ui/window-controls";
 import { NotchTabs } from "@/features/shell/notch-tabs";
-import { cn } from "@/lib/utils";
 
-/** 40px title bar: drag area, the island notch tabs centered, window tools on the right. */
 export function TitleBar() {
   return (
     <header
@@ -26,13 +30,25 @@ export function TitleBar() {
         data-tauri-drag-region
       >
         <FileTranscriptionCenter />
-        <AboutDialog
-          trigger={
-            <Button aria-label="About Echo" iconOnly size="sm" variant="ghost">
-              <DotIcon name="info" size={15} />
-            </Button>
-          }
-        />
+        <Tooltip>
+          <AboutDialog
+            trigger={
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label="About Echo"
+                    iconOnly
+                    size="sm"
+                    variant="ghost"
+                  />
+                }
+              >
+                <DotIcon name="info" size={15} />
+              </TooltipTrigger>
+            }
+          />
+          <TooltipContent>About Echo</TooltipContent>
+        </Tooltip>
         <WindowControls />
       </div>
     </header>

@@ -100,7 +100,7 @@ export const useRecordingOverlayController = () => {
 
   useCollapseOnActiveOperation(
     presentation.hasActiveOperation,
-    actions.dismissControls
+    actions.collapseControls
   );
 
   return {

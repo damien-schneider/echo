@@ -1,8 +1,13 @@
-import { TAB_IDS, TABS, type TabId } from "@/features/navigation/navigation";
+import {
+  type SubPageId,
+  TAB_IDS,
+  TABS,
+  type TabId,
+} from "@/features/navigation/navigation";
 
 export interface SubPageMatch {
   label: string;
-  page: string;
+  page: SubPageId;
   tab: TabId;
   tabLabel: string;
 }

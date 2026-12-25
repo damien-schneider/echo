@@ -1,5 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { MinusIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
@@ -25,7 +25,7 @@ export function WindowControls() {
         size="sm"
         variant="quiet"
       >
-        <MinusIcon className="size-3.5" />
+        <DotIcon name="minus" size={13} />
       </Button>
       <Button
         aria-label="Maximize"
@@ -36,17 +36,17 @@ export function WindowControls() {
         size="sm"
         variant="quiet"
       >
-        <SquareIcon className="size-3" />
+        <DotIcon name="window" size={13} />
       </Button>
       <Button
         aria-label="Close"
-        className="[--cui-button-hover-background:var(--destructive)] [--cui-button-hover-foreground:var(--destructive-foreground)]"
+        className="[--cui-button-hover-background:var(--e-rec)] [--cui-button-hover-foreground:white]"
         iconOnly
         onClick={() => runWindowAction("close", () => currentWindow.close())}
         size="sm"
         variant="quiet"
       >
-        <XIcon className="size-3.5" />
+        <DotIcon name="close" size={13} />
       </Button>
     </div>
   );

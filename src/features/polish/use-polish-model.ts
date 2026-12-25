@@ -15,8 +15,8 @@ import {
   polishModelFailure,
   runPolishModelCommand,
 } from "@/features/polish/polish-model-state";
+import { couldnt, DOWNLOAD_FAILED } from "@/lib/copy";
 import { type PolishStatus, PolishStatusSchema } from "@/lib/types";
-import { errorMessage } from "@/lib/utils";
 
 interface PolishModelPorts {
   isStopped: () => boolean;
@@ -88,7 +88,10 @@ const registerVerificationStart = (ports: PolishModelPorts) =>
     ) {
       acceptPolishModelStatus({
         setProgress: ports.setProgress,
-        status: { message: "Verifying Polish model", state: "verifying" },
+        status: {
+          message: "Verifying the language model…",
+          state: "verifying",
+        },
         statusSynchronizer: ports.statusSynchronizer,
       });
     }
@@ -194,8 +197,12 @@ export const usePolishModel = () => {
         statusSynchronizer: session,
       });
     } catch (error) {
+      console.error(`${command} failed:`, error);
       setCommandError({
-        message: errorMessage(error, "Something went wrong. Retry."),
+        message:
+          command === "download_polish_model"
+            ? DOWNLOAD_FAILED
+            : couldnt("repair the language model"),
         state: session.currentState(),
       });
     }

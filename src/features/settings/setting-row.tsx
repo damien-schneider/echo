@@ -1,3 +1,4 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import {
   Field,
   FieldContent,
@@ -5,7 +6,11 @@ import {
   FieldLabel,
 } from "@ctrl-ui/react/ui/field";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { useHasChanged } from "@/hooks/use-has-changed";
+
+/** Pulls a trailing ghost text button out by its padding, so its label ends where filled controls do. */
+export const PULL_TRAILING_GHOST =
+  "[&>[data-variant=ghost]:not([data-icon-only]):last-child]:-mr-(--cui-button-padding-inline)";
 
 interface SettingRowProps {
   children: ReactNode;
@@ -15,7 +20,6 @@ interface SettingRowProps {
   title: string;
 }
 
-/** Label + description on the left, control on the right (or below when stacked). */
 export function SettingRow({
   title,
   description,
@@ -23,6 +27,7 @@ export function SettingRow({
   layout = "horizontal",
   disabled = false,
 }: SettingRowProps) {
+  const fades = useHasChanged(description);
   return (
     <Field
       disabled={disabled}
@@ -31,7 +36,13 @@ export function SettingRow({
       {description ? (
         <FieldContent>
           <FieldLabel>{title}</FieldLabel>
-          <FieldDescription>{description}</FieldDescription>
+          {/* Keyed: a changed description (a pending confirm) fades in rather than snapping. */}
+          <FieldDescription
+            className={cn(fades && "e-fade-in")}
+            key={description}
+          >
+            {description}
+          </FieldDescription>
         </FieldContent>
       ) : (
         <FieldLabel>{title}</FieldLabel>
@@ -39,11 +50,63 @@ export function SettingRow({
       <div
         className={cn(
           "min-w-0 max-w-full shrink-0",
-          layout === "stacked" && "w-full"
+          layout === "stacked" ? "w-full" : PULL_TRAILING_GHOST
         )}
       >
         {children}
       </div>
     </Field>
   );
+}
+
+export const INFO_LIST_CLASS = "settings-panel flex flex-col";
+export const INFO_ROW_CLASS = "px-2.5 py-3";
+
+interface InfoListProps {
+  children: ReactNode;
+  label?: string;
+}
+
+export function InfoList({ children, label }: InfoListProps) {
+  return (
+    <ul aria-label={label} className={INFO_LIST_CLASS}>
+      {children}
+    </ul>
+  );
+}
+
+interface InfoRowProps {
+  children?: ReactNode;
+  description?: ReactNode;
+  disabled?: boolean;
+  title: ReactNode;
+}
+
+export function InfoRow({
+  children,
+  description,
+  disabled = false,
+  title,
+}: InfoRowProps) {
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-3",
+        INFO_ROW_CLASS,
+        disabled && "opacity-50"
+      )}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className="type-row-label text-e-fg-1">{title}</span>
+        {description ? (
+          <span className="type-row-desc text-e-fg-3">{description}</span>
+        ) : null}
+      </div>
+      {children}
+    </li>
+  );
+}
+
+export function RowTag({ children }: { children: ReactNode }) {
+  return <span className="type-row-desc shrink-0 text-e-fg-3">{children}</span>;
 }

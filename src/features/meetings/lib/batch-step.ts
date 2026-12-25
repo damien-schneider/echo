@@ -11,7 +11,7 @@ const SOURCE_NAMES = {
   system: "the call",
 } as const satisfies Record<StreamingSource, string>;
 
-export interface BatchStep {
+interface BatchStep {
   label: string;
   percent: number | null;
   step: number;
@@ -62,7 +62,6 @@ const sourceStep = (
   return { label: "Preparing the transcript…", percent: null };
 };
 
-/** Where the post-meeting pass is: each track detects speakers, then transcribes. */
 export const batchStep = (
   progress: Record<string, MeetingBatchProgress | null>,
   sources: readonly StreamingSource[]

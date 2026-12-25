@@ -11,13 +11,16 @@ import {
   type SourceLoads,
   type SourceName,
 } from "@/features/history/feed/history-feed";
+import { latestOnly } from "@/lib/async/latest-only";
+import { LOADING } from "@/lib/async/load-state";
 import { listenCancellable } from "@/lib/tauri-listener";
 
-const LOADERS = {
-  captures: loadCaptures,
-  dictations: loadHistory,
-  typed: loadInputEntries,
-} satisfies { [K in SourceName]: () => Promise<SourceLoads[K]> };
+// A reload started by an event can finish before the one started on mount: only the newest lands.
+const READS = {
+  captures: latestOnly(loadCaptures),
+  dictations: latestOnly(loadHistory),
+  typed: latestOnly(loadInputEntries),
+};
 
 const UPDATE_EVENTS: Record<SourceName, string> = {
   captures: "captures-updated",
@@ -27,38 +30,45 @@ const UPDATE_EVENTS: Record<SourceName, string> = {
 
 interface HistorySourcesStore extends SourceLoads {
   reload: (source: SourceName) => Promise<void>;
-  /** Shows the loading state again, then loads every source. */
-  retryAll: () => Promise<void>;
+  retry: (sources?: readonly SourceName[]) => Promise<void>;
 }
 
 const initialSources = (): SourceLoads => ({
-  captures: { status: "loading" },
-  dictations: { status: "loading" },
-  typed: { status: "loading" },
+  captures: LOADING,
+  dictations: LOADING,
+  typed: LOADING,
 });
 
 export const useHistorySourcesStore = create<HistorySourcesStore>()(
   (set, get) => ({
     ...initialSources(),
     reload: async (source) => {
-      const load = await LOADERS[source]();
-      set({ [source]: load });
+      const read = await READS[source]();
+      if (read.current) {
+        set({ [source]: read.value });
+      }
     },
-    retryAll: async () => {
-      set(initialSources());
-      await Promise.all(SOURCE_NAMES.map((source) => get().reload(source)));
+    retry: async (sources = SOURCE_NAMES) => {
+      const loading: Partial<SourceLoads> = {};
+      for (const source of sources) {
+        loading[source] = LOADING;
+      }
+      set(loading);
+      await Promise.all(sources.map((source) => get().reload(source)));
     },
   })
 );
 
-/** Loads every source and keeps it fresh while History is open. */
-export const useHistorySources = () => {
+/** Loads the sources and keeps them fresh while the caller is on screen; pass a constant list. */
+export const useHistorySources = (
+  sources: readonly SourceName[] = SOURCE_NAMES
+) => {
   useEffect(() => {
     const { reload } = useHistorySourcesStore.getState();
-    for (const source of SOURCE_NAMES) {
+    for (const source of sources) {
       reload(source);
     }
-    const unlistenFns = SOURCE_NAMES.map((source) =>
+    const unlistenFns = sources.map((source) =>
       listenCancellable(() =>
         listen(UPDATE_EVENTS[source], () => {
           useHistorySourcesStore.getState().reload(source);
@@ -70,5 +80,5 @@ export const useHistorySources = () => {
         unlisten();
       }
     };
-  }, []);
+  }, [sources]);
 };

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { pasteMethodOptions } from "@/features/dictate/paste/paste-methods";
+import {
+  pasteKeysName,
+  pasteMethodOptions,
+} from "@/features/dictate/paste/paste-methods";
 
 const values = (options: { value: string }[]) =>
   options.map((option) => option.value);
@@ -8,10 +11,10 @@ describe("how text arrives", () => {
   it("offers paste and copy on a Mac, with Mac keys", () => {
     const options = pasteMethodOptions("mac", false);
     expect(values(options)).toEqual(["ctrl_v", "clipboard_only"]);
-    expect(options[0]?.label).toBe("Paste with ⌘V");
+    expect(options[0]?.label).toBe("Paste with ⌘ V");
   });
 
-  it("offers typing and Shift+Insert on Linux", () => {
+  it("offers typing and Shift Insert on Linux", () => {
     expect(values(pasteMethodOptions("linux", false))).toEqual([
       "ctrl_v",
       "direct",
@@ -19,8 +22,16 @@ describe("how text arrives", () => {
       "clipboard_only",
     ]);
     expect(pasteMethodOptions("linux", false)[0]?.label).toBe(
-      "Paste with Ctrl+V"
+      "Paste with Ctrl V"
     );
+    expect(pasteMethodOptions("linux", false)[2]?.label).toBe(
+      "Paste with Shift Insert"
+    );
+  });
+
+  it("names the paste keys like every other shortcut", () => {
+    expect(pasteKeysName("mac")).toBe("⌘ V");
+    expect(pasteKeysName("windows")).toBe("Ctrl V");
   });
 
   it("only copies on Wayland", () => {

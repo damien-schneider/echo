@@ -1,8 +1,17 @@
-import { cn } from "@/lib/cn";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { Fragment, type ReactNode } from "react";
+import { Caret } from "@/components/product/caret";
+import { islandPlacement } from "@/features/home/hero/hero-island";
+import {
+  dictatedWords,
+  type HeroStep,
+  isSentencePasted,
+} from "@/features/home/hero/hero-script";
+import { staggerDelay } from "@/lib/stagger";
 
 const inboxMessages = [
   {
-    preview: "Here are my notes from Thursday's review…",
+    preview: "Here are my notes from Thursday’s review…",
     sender: "Léa Martin",
     subject: "Launch plan",
     time: "10:24",
@@ -27,41 +36,45 @@ const inboxMessages = [
   },
 ] as const;
 
-const trafficLights = ["bg-[#ff5f57d9]", "bg-[#febc2ed9]", "bg-[#28c840d9]"];
+const trafficLights = [
+  "bg-e-traffic-close",
+  "bg-e-traffic-min",
+  "bg-e-traffic-max",
+] as const;
 
 function MessageList() {
   return (
-    <ul className="hidden w-80 shrink-0 flex-col gap-0.5 p-2 md:flex">
+    <ul className="hidden w-80 shrink-0 flex-col gap-0.5 p-3 md:flex">
       {inboxMessages.map((message, position) => {
         const isOpen = position === 0;
         return (
           <li
             className={cn(
               "flex flex-col gap-[3px] rounded-xl px-3.5 py-3",
-              isOpen && "bg-surface-hi shadow-card"
+              isOpen && "bg-e-surface-hi shadow-(--e-card-shadow)"
             )}
             key={message.sender}
           >
             <span className="flex items-center">
               <span
                 className={cn(
-                  "flex-1 font-semibold text-[14px]",
-                  isOpen ? "text-fg-1" : "text-fg-2"
+                  "type-body-sm flex-1 font-semibold",
+                  isOpen ? "text-e-fg-1" : "text-e-fg-2"
                 )}
               >
                 {message.sender}
               </span>
-              <span className="text-[12px] text-fg-3">{message.time}</span>
+              <span className="type-row-desc text-e-fg-3">{message.time}</span>
             </span>
             <span
               className={cn(
-                "font-medium text-[13px]",
-                isOpen ? "text-fg-1" : "text-fg-2"
+                "type-label font-medium",
+                isOpen ? "text-e-fg-1" : "text-e-fg-2"
               )}
             >
               {message.subject}
             </span>
-            <span className="truncate text-[13px] text-fg-3">
+            <span className="type-label truncate text-e-fg-3">
               {message.preview}
             </span>
           </li>
@@ -73,41 +86,88 @@ function MessageList() {
 
 function ComposeField({ label, value }: { label: string; value: string }) {
   return (
-    <p className="flex h-12 items-center gap-3 px-6 text-[14px] md:px-8">
-      <span className="text-fg-3">{label}</span>
-      <span className="font-medium text-fg-1">{value}</span>
+    <p className="type-body-sm flex h-12 items-center gap-3 px-6 md:px-8">
+      <span className="text-e-fg-3">{label}</span>
+      <span className="font-medium text-e-fg-1">{value}</span>
     </p>
   );
 }
 
-// Any app works; a mail reply shows the dictated sentence landing at the cursor.
-export function HeroMailWindow() {
+interface HeroMailWindowProps {
+  island: ReactNode;
+  step: HeroStep;
+}
+
+function PastedSentence({ step }: { step: HeroStep }) {
+  const isPasted = isSentencePasted(step);
   return (
-    <div
-      aria-label="A mail reply where Echo has just typed “Thanks for the notes from Thursday.” at the cursor"
-      className="flex h-[480px] w-full flex-col overflow-hidden rounded-[20px] bg-surface shadow-window"
-      role="img"
-    >
-      <div className="flex h-[52px] shrink-0 items-center gap-2 px-5">
-        {trafficLights.map((color) => (
-          <span className={cn("size-3 rounded-full", color)} key={color} />
-        ))}
-        <span className="flex-1 text-center font-medium text-[13px] text-fg-2">
-          Re: Launch plan
-        </span>
-        <span className="w-[52px]" />
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <MessageList />
-        <div className="flex flex-1 flex-col">
-          <ComposeField label="To" value="Léa Martin" />
-          <ComposeField label="Subject" value="Re: Launch plan" />
-          <div className="flex flex-col gap-3.5 px-6 py-7 text-[16px] text-fg-1 leading-[1.5] md:px-8">
-            <p>Hi Léa,</p>
-            <p className="flex items-center gap-0.5">
-              Thanks for the notes from Thursday.
-              <span className="h-[22px] w-0.5 animate-caret rounded-[1px] bg-lit shadow-glow" />
-            </p>
+    <p className="relative">
+      <Caret
+        className="absolute top-0.5 left-0 h-[22px]"
+        isVisible={!isPasted}
+      />
+      {dictatedWords.map((word, position) => (
+        <Fragment key={word.id}>
+          {position > 0 && " "}
+          <span
+            className={cn(
+              "transition-opacity",
+              isPasted
+                ? cn(
+                    "opacity-100 duration-(--e-dur-2)",
+                    staggerDelay(position, dictatedWords.length)
+                  )
+                : "opacity-0 duration-(--e-dur-1) ease-(--e-ease-in)"
+            )}
+          >
+            {word.text}
+          </span>
+        </Fragment>
+      ))}
+      <Caret
+        className={cn(
+          "ml-0.5 h-[22px] align-[-5px]",
+          isPasted && staggerDelay(dictatedWords.length, dictatedWords.length)
+        )}
+        isVisible={isPasted}
+      />
+    </p>
+  );
+}
+
+export function HeroMailWindow({ island, step }: HeroMailWindowProps) {
+  return (
+    // 24 px corners, like every demo frame, so the pause control sits concentric in the bottom one.
+    <div className="relative flex w-full flex-col overflow-hidden rounded-[24px] bg-e-surface shadow-(--e-window-shadow)">
+      {island}
+      <div
+        aria-label="A mail reply where Echo types your dictated sentence at the cursor"
+        className="flex min-h-0 flex-1 flex-col"
+        role="img"
+      >
+        <div className="flex h-[52px] shrink-0 items-center gap-2 px-5">
+          {trafficLights.map((color) => (
+            <span className={cn("size-3 rounded-full", color)} key={color} />
+          ))}
+          <span
+            className={cn(
+              "type-label flex-1 text-center font-medium text-e-fg-2",
+              islandPlacement.screen
+            )}
+          >
+            Re: Launch plan
+          </span>
+          <span className="ml-auto w-[52px]" />
+        </div>
+        <div className="flex min-h-0 flex-1">
+          <MessageList />
+          <div className="flex flex-1 flex-col">
+            <ComposeField label="To" value="Léa Martin" />
+            <ComposeField label="Subject" value="Re: Launch plan" />
+            <div className="type-copy flex flex-col gap-3.5 px-6 pt-7 pb-14 text-e-fg-1 leading-[1.5] md:px-8">
+              <p>Hi Léa,</p>
+              <PastedSentence step={step} />
+            </div>
           </div>
         </div>
       </div>

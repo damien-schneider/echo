@@ -1,4 +1,4 @@
-/* Echo palette: every `--e-*` token comes from the design file, dark and light. */
+/* fg-3 and light rec-text are tuned to 4.5:1 on bg, bg-deep and surfaces; fg-4 is decorative only. */
 :root,
 [data-skin="echo"] {
   --e-bg: #f4f4f5;
@@ -15,10 +15,9 @@
   --e-raised-hi: #ffffff;
   --e-edge: #11111317;
   --e-edge-strong: #1111132e;
-  --e-rim: #0000002e;
   --e-fg-1: #111113;
   --e-fg-2: #56565e;
-  --e-fg-3: #86868e;
+  --e-fg-3: #696971;
   --e-fg-4: #acacb3;
   --e-on-lit: #ffffff;
   --e-lit: #111113;
@@ -39,11 +38,9 @@
   --e-inset-2: #00000024;
   --e-inset-3: #00000055;
   --e-rec: #ee4237;
-  --e-rec-text: #d2382d;
+  --e-rec-text: #c4342a;
   --e-rec-glow: #ee423766;
-  --e-knob-hi: #ffffff;
   --e-knob: #ececef;
-  --e-knob-off-hi: #ffffff;
   --e-knob-off: #ededef;
   --e-thumb-hi: #ffffff;
   --e-thumb: #f4f4f6;
@@ -52,7 +49,14 @@
   --e-chart-4: #aeaeb2;
   --e-chart-5: #58585c;
   --e-island-shadow-1: #00000040;
-  --e-island-shadow-2: #00000012;
+  /* White top-edge highlights, the same in both themes. */
+  --e-highlight-1: #ffffff14;
+  --e-highlight-2: #ffffff24;
+  --e-highlight-3: #ffffff33;
+  --e-highlight-4: #ffffff66;
+  --e-traffic-close: #ff5f57d9;
+  --e-traffic-min: #febc2ed9;
+  --e-traffic-max: #28c840d9;
 }
 
 .dark,
@@ -72,10 +76,9 @@
   --e-raised-hi: #ffffff17;
   --e-edge: #ffffff1a;
   --e-edge-strong: #ffffff4d;
-  --e-rim: #ffffff59;
   --e-fg-1: #f4f4f5;
   --e-fg-2: #a1a1a9;
-  --e-fg-3: #6e6e76;
+  --e-fg-3: #84848c;
   --e-fg-4: #47474d;
   --e-on-lit: #0a0a0b;
   --e-lit: #ffffff;
@@ -98,9 +101,7 @@
   --e-rec: #ff5b4f;
   --e-rec-text: #ff8a80;
   --e-rec-glow: #ff5b4f99;
-  --e-knob-hi: #ffffff;
   --e-knob: #e4e4e8;
-  --e-knob-off-hi: #9a9aa2;
   --e-knob-off: #6e6e76;
   --e-thumb-hi: #5c5c63;
   --e-thumb: #3a3a40;
@@ -109,5 +110,4 @@
   --e-chart-4: #4e4e55;
   --e-chart-5: #a3a3ab;
   --e-island-shadow-1: #00000040;
-  --e-island-shadow-2: #00000012;
 }

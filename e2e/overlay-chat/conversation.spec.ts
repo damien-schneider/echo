@@ -9,6 +9,7 @@ import {
   test,
   waitForTauriListener,
 } from "@e2e/fixtures";
+import { QWEN_ID } from "@e2e/harness/polish-models";
 import { builtInMacBookProNotch } from "@e2e/overlay-chat/notch";
 import { expect, type Locator, type Page } from "@playwright/test";
 
@@ -242,7 +243,7 @@ test("closing chat reveals a background download instead of dismissing it", asyn
   await requestNotificationSurface(page, "chat");
   await emitTauriEvent(page, "model-download-progress", {
     downloaded: 249_728_045,
-    model_id: "polish-qwen3-4b-instruct-2507",
+    model_id: QWEN_ID,
     percentage: 10,
     total: 2_497_280_448,
   });
@@ -250,5 +251,7 @@ test("closing chat reveals a background download instead of dismissing it", asyn
   await page.getByRole("button", { name: "Close chat" }).click();
   await page.mouse.move(0, 0);
 
-  await expect(page.getByText("Downloading Polish… 10%")).toBeVisible();
+  await expect(
+    page.getByText("Downloading the language model… 10%")
+  ).toBeVisible();
 });

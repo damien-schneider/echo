@@ -21,4 +21,4 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-Sitemap: /sitemap.xml
+Sitemap: https://echo-app.site/sitemap.xml

@@ -1,6 +1,14 @@
-import { invoke } from "@tauri-apps/api/core";
+import { useEffect } from "react";
 import { z } from "zod";
 import { create } from "zustand";
+import { latestOnly } from "@/lib/async/latest-only";
+import {
+  LOADING,
+  type Load,
+  readCommand,
+  settle,
+} from "@/lib/async/load-state";
+import { useSettingsStore } from "@/stores/settings-store";
 
 const PromptEntrySchema = z.object({
   id: z.string(),
@@ -11,26 +19,36 @@ const PromptEntrySchema = z.object({
 
 export type PromptEntry = z.infer<typeof PromptEntrySchema>;
 
-type PromptLibrary =
-  | { status: "loading" }
-  | { message: string; status: "error" }
-  | { entries: PromptEntry[]; status: "ready" };
+const PromptEntriesSchema = z.array(PromptEntrySchema);
+
+// The page and the island both reload it: only the newest read lands.
+const readLibrary = latestOnly(() =>
+  settle(() => readCommand("list_prompts", PromptEntriesSchema))
+);
 
 interface PromptLibraryStore {
-  library: PromptLibrary;
+  library: Load<PromptEntry[]>;
   load: () => Promise<void>;
 }
 
 export const usePromptLibraryStore = create<PromptLibraryStore>((set) => ({
-  library: { status: "loading" },
+  library: LOADING,
   load: async () => {
-    try {
-      const entries = z
-        .array(PromptEntrySchema)
-        .parse(await invoke("list_prompts"));
-      set({ library: { entries, status: "ready" } });
-    } catch (error) {
-      set({ library: { message: String(error), status: "error" } });
+    const read = await readLibrary();
+    if (read.current) {
+      set({ library: read.value });
     }
   },
 }));
+
+/** Reloads the library and the settings that point at it; the island changes both. */
+export const useFreshPromptLibrary = () => {
+  const library = usePromptLibraryStore((s) => s.library);
+  const load = usePromptLibraryStore((s) => s.load);
+  const refreshSettings = useSettingsStore((s) => s.refreshSettings);
+  useEffect(() => {
+    load();
+    refreshSettings();
+  }, [load, refreshSettings]);
+  return library;
+};

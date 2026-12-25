@@ -1,11 +1,12 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
+import { SkeletonBar } from "@/features/load-states/skeleton";
 import {
   canLeaveSurface,
   PROMPT_SURFACE_IDS,
   PROMPT_SURFACES,
   type PromptSurface,
 } from "@/features/prompts/prompt-surfaces";
-import { cn } from "@/lib/utils";
 
 const ChipLabel = ({ isOn, label }: { isOn: boolean; label: string }) => (
   <span className="inline-flex items-center gap-1.5">
@@ -15,29 +16,38 @@ const ChipLabel = ({ isOn, label }: { isOn: boolean; label: string }) => (
         isOn ? "bg-e-lit shadow-[0_0_6px_var(--e-glow-2)]" : "bg-e-fill-3"
       )}
     />
-    <span className={cn("text-[12px]", isOn ? "text-e-fg-1" : "text-e-fg-3")}>
+    <span className={cn("type-row-desc", isOn ? "text-e-fg-1" : "text-e-fg-3")}>
       {label}
     </span>
   </span>
 );
 
-/** Where a prompt runs, one lit dot each. */
 export const SurfaceDots = ({
   surfaces,
 }: {
   surfaces: readonly PromptSurface[];
-}) => (
-  <ul aria-label="Used in" className="flex flex-wrap gap-x-3.5 gap-y-1">
-    {surfaces.map((surface) => (
-      <li key={surface}>
-        <ChipLabel isOn label={PROMPT_SURFACES[surface].title} />
-      </li>
-    ))}
+}) =>
+  surfaces.length === 0 ? null : (
+    <ul aria-label="Used in" className="flex flex-wrap gap-x-3.5 gap-y-1">
+      {surfaces.map((surface) => (
+        <li key={surface}>
+          <ChipLabel isOn label={PROMPT_SURFACES[surface].title} />
+        </li>
+      ))}
+    </ul>
+  );
+
+/** SurfaceDots while prompts load: the same list and line, so it takes the same height. */
+export const SurfaceDotsSkeleton = () => (
+  <ul aria-hidden="true" className="flex flex-wrap gap-x-3.5 gap-y-1">
+    <li>
+      <SkeletonBar className="inline-block h-1.5 w-20 align-middle" />
+    </li>
   </ul>
 );
 
 interface SurfaceTogglesProps {
-  /** Surfaces this prompt already runs on; Polish cannot be left without a prompt. */
+  /** Polish cannot be left without a prompt. */
   current: readonly PromptSurface[];
   onChange: (picked: PromptSurface[]) => void;
   picked: readonly PromptSurface[];

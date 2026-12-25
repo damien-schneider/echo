@@ -1,4 +1,4 @@
-import type { OverlayNotchGeometry } from "@e2e/fixtures";
+import type { OverlayNotchGeometry } from "@e2e/harness/test-state";
 
 export const builtInMacBookProNotch = {
   centerOffset: 0,

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { ChatTextContext } from "@/features/overlay-controls/runtime/overlay-windows";
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
+import { errorDetail } from "@/lib/async/error-detail";
+import { couldnt } from "@/lib/copy";
 import type { PolishStatus } from "@/lib/types";
 
 export const CHAT_ANSWER_EVENT = "polish-chat-answer";
@@ -166,11 +168,16 @@ export const withoutUnansweredTurn = (
   );
 };
 
-const ChatFailureSchema = z.string().min(1).catch("Chat request failed.");
+export interface ChatNotice {
+  detail?: string | undefined;
+  title: string;
+}
 
-/// Tauri rejects with the backend's message as a plain string.
-export const chatFailureMessage = (caught: unknown) =>
-  ChatFailureSchema.parse(caught instanceof Error ? caught.message : caught);
+/// The backend rejects with its whole error chain: muted detail, never the title.
+export const chatFailure = (caught: unknown, action: string): ChatNotice => {
+  const title = couldnt(action);
+  return { detail: errorDetail(caught, title), title };
+};
 
 export const chatModelBlock = (
   state: PolishStatus["state"],
@@ -189,4 +196,18 @@ export const chatModelBlock = (
     return `${modelName ?? "The language model"} is still downloading. Send again when it finishes.`;
   }
   return `${modelName ?? "The language model"} is still loading. Send again in a moment.`;
+};
+
+interface ComposerHintOptions {
+  hasInput: boolean;
+  isMenuOpen: boolean;
+}
+
+export const composerHint = ({ hasInput, isMenuOpen }: ComposerHintOptions) => {
+  if (isMenuOpen) {
+    return "↑ ↓ to choose, ↵ to run";
+  }
+  return hasInput
+    ? "Enter sends. Esc closes."
+    : "Choose a prompt, or type / in the message";
 };

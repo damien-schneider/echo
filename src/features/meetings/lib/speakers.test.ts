@@ -10,17 +10,21 @@ import type { MeetingSegment } from "@/lib/types";
 const line = (
   source: "mic" | "system",
   label: string,
-  startMs: number,
-  endMs = startMs + 1000
+  startMs: number
 ): MeetingSegment => ({
   audio_source: source,
   confidence: null,
-  end_ms: endMs,
+  end_ms: startMs + 1000,
   id: startMs,
   meeting_id: 1,
   speaker_label: label,
   start_ms: startMs,
   text: "…",
+});
+
+const until = (segment: MeetingSegment, endMs: number): MeetingSegment => ({
+  ...segment,
+  end_ms: endMs,
 });
 
 describe("speakerNamer", () => {
@@ -34,12 +38,24 @@ describe("speakerNamer", () => {
     expect(name(line("system", "Guest 2", 0))).toBe("Speaker 2");
   });
 
-  it("names several voices in the room apart from the call", () => {
+  it("numbers several voices in the room after the call's speakers", () => {
+    const name = speakerNamer([
+      line("mic", "Speaker 1", 0),
+      line("mic", "Speaker 2", 1000),
+      line("system", "Guest 1", 2000),
+      line("system", "Guest 2", 3000),
+    ]);
+    expect(name(line("system", "Guest 2", 0))).toBe("Speaker 2");
+    expect(name(line("mic", "Speaker 1", 0))).toBe("Speaker 3");
+    expect(name(line("mic", "Speaker 2", 0))).toBe("Speaker 4");
+  });
+
+  it("numbers room voices from 1 when no one is on the call", () => {
     const name = speakerNamer([
       line("mic", "Speaker 1", 0),
       line("mic", "Speaker 2", 1000),
     ]);
-    expect(name(line("mic", "Speaker 2", 0))).toBe("Room 2");
+    expect(name(line("mic", "Speaker 2", 0))).toBe("Speaker 2");
   });
 
   it("keeps names someone gave a speaker", () => {
@@ -70,14 +86,14 @@ describe("talkShare", () => {
   it("is the share of speech that came from the mic", () => {
     expect(
       talkShare([
-        line("mic", "Speaker", 0, 4000),
-        line("system", "Guest", 4000, 10_000),
+        until(line("mic", "Speaker", 0), 4000),
+        until(line("system", "Guest", 4000), 10_000),
       ])
     ).toBe(40);
   });
 
   it("is unknown until both the mic and the call have spoken", () => {
-    expect(talkShare([line("mic", "Speaker", 0, 4000)])).toBeNull();
+    expect(talkShare([until(line("mic", "Speaker", 0), 4000)])).toBeNull();
     expect(talkShare([])).toBeNull();
   });
 });
@@ -86,7 +102,7 @@ describe("speakerLanes", () => {
   it("puts You first, then voices in the order they first spoke", () => {
     const lanes = speakerLanes([
       line("system", "Guest 2", 0),
-      line("mic", "Speaker 1", 1000, 3000),
+      until(line("mic", "Speaker 1", 1000), 3000),
       line("system", "Guest 1", 4000),
       line("system", "Guest 2", 6000),
     ]);

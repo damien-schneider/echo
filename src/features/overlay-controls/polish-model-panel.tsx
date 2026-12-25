@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { DotProgress } from "@/components/ui/dot-progress";
 import { IslandCloseButton } from "@/features/overlay-notification/activity/island-buttons";
-import { IslandProgress } from "@/features/overlay-notification/activity/island-progress";
 import type { PolishModelProgress } from "@/features/polish/polish-model-state";
 import {
   polishStatusCopy,
@@ -44,13 +44,13 @@ interface PolishProgressProps {
 }
 
 const PROGRESS_LABEL: Partial<Record<PolishState, string>> = {
-  downloading: "Polish model download",
-  loading: "Polish model loading",
-  preparing: "Polish model preparation",
-  verifying: "Polish model verification",
+  downloading: "Language model download",
+  loading: "Language model loading",
+  preparing: "Language model preparation",
+  verifying: "Language model verification",
 };
 
-// a figure only once Rust reports bytes for this phase; until then the bead wanders
+// a figure only once Rust reports bytes for this phase; until then the line pulses
 const reportedPercentage = ({ progress, state }: PolishProgressProps) => {
   if (state === "downloading" && progress?.phase === "download") {
     return progress.percentage;
@@ -64,9 +64,9 @@ const reportedPercentage = ({ progress, state }: PolishProgressProps) => {
 const PolishProgress = ({ progress, state }: PolishProgressProps) => {
   const label = PROGRESS_LABEL[state];
   return label ? (
-    <IslandProgress
+    <DotProgress
       label={label}
-      percentage={reportedPercentage({ progress, state })}
+      value={reportedPercentage({ progress, state })}
     />
   ) : null;
 };
@@ -89,20 +89,20 @@ const PolishPanelHeader = ({
         <h2
           className={
             isBusy
-              ? "truncate font-normal text-[13px] text-e-fg-2"
-              : "truncate font-medium text-[14px] text-e-fg-1"
+              ? "type-label truncate text-e-fg-2"
+              : "type-body-sm truncate font-medium text-e-fg-1"
           }
         >
           {polishStatusCopy[state].title}
         </h2>
         {percentage === null ? null : (
-          <span className="font-mono text-[11.5px] text-e-fg-3 tabular-nums">
+          <span className="echo-island-activity-figure">
             {Math.round(percentage)}%
           </span>
         )}
       </div>
       <IslandCloseButton
-        label="Close Polish model panel"
+        label="Close the language model panel"
         onClose={onClose}
         tone={isBusy ? "raised" : "ghost"}
       />
@@ -148,10 +148,20 @@ const PolishPanelAction = ({
 
 const panelDescription = (status: PolishStatus) =>
   status.state === "ready"
-    ? "Select text, reopen the controls, and click Polish."
+    ? "Select text, open the island and click Polish."
     : polishStatusDescription(status);
 
-/// The Polish model's own island: what it needs, how far along it is, the one thing to press.
+// Clamped to fit the island; the full reason stays selectable and in the tooltip.
+const PanelProblem = ({ problem }: { problem: string }) => (
+  <p
+    className="type-row-desc line-clamp-3 select-text text-e-fg-3 leading-[1.4]"
+    role="alert"
+    title={problem}
+  >
+    {problem}
+  </p>
+);
+
 export const PolishModelPanel = ({
   error,
   onClose,
@@ -165,7 +175,7 @@ export const PolishModelPanel = ({
   return (
     <dialog
       aria-busy={isBusy}
-      aria-label="Local Polish model"
+      aria-label="Language model"
       className="echo-island-panel m-0 flex flex-col gap-2.5 border-0"
       data-compact={isBusy}
       data-polish-status-layer={status.state}
@@ -178,16 +188,12 @@ export const PolishModelPanel = ({
         state={status.state}
       />
       {isBusy ? null : (
-        <p className="text-[13px] text-e-fg-2 leading-normal">
+        <p className="type-label text-e-fg-2 leading-normal">
           {panelDescription(status)}
         </p>
       )}
       <PolishProgress progress={progress} state={status.state} />
-      {problem ? (
-        <p className="text-[12px] text-e-rec-text" role="alert">
-          {problem}
-        </p>
-      ) : null}
+      {problem ? <PanelProblem problem={problem} /> : null}
       {isBusy ? null : (
         <div className="flex justify-end">
           <PolishPanelAction

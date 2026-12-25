@@ -14,7 +14,11 @@ export function RecordPage() {
         description="Works in every app, even with this window closed."
         title="Shortcut"
       >
-        <EchoShortcut bindingId="transcribe" title="Start and stop" />
+        <EchoShortcut
+          bindingId="transcribe"
+          subject="Dictate shortcut"
+          title="Start and stop"
+        />
         <PushToTalk />
       </SettingsSection>
       <SettingsSection title="Microphone">

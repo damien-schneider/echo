@@ -12,18 +12,25 @@ export interface WinCard {
   title: string;
 }
 
-export interface ComparePageContent {
+export interface Comparison {
+  /** Chips on the /vs index card. */
+  badges: readonly string[];
   cards: readonly WinCard[];
   cardsTitle: string;
   competitor: string;
   ctaCredit?: ReactNode;
-  ctaText: string;
+  ctaText?: string;
   ctaTitle: string;
+  /** Meta and share description. */
+  description: string;
   highlights: readonly string[];
-  highlightsLabel: string;
+  highlightsLabel?: string;
   intro: ReactNode;
   muted: string;
-  note?: ReactNode;
+  note?: string;
   rows: readonly ComparisonRow[];
+  slug: string;
+  /** Text on the /vs index card. */
+  summary: string;
   title: string;
 }

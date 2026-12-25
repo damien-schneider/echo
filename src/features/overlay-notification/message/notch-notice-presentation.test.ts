@@ -3,6 +3,7 @@ import { meetingNoticeFor } from "@/features/overlay-notification/meeting-notice
 import {
   events,
   meetingNotice,
+  noticeKeys,
   updateNotice,
 } from "@/features/overlay-notification/message/presentation-fixtures";
 import { createNotificationPresentation } from "@/features/overlay-notification/notification-presentation";
@@ -10,6 +11,7 @@ import { createNotificationPresentation } from "@/features/overlay-notification/
 describe("update notices in the notch", () => {
   it("opens the notch with the version and the button that installs it", () => {
     const offered = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: null,
       modelState: "Ready",
@@ -36,6 +38,7 @@ describe("update notices in the notch", () => {
 
   it("keeps the download uninterruptible while it runs", () => {
     const downloading = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: null,
       modelState: "Ready",
@@ -57,6 +60,7 @@ describe("update notices in the notch", () => {
 
   it("never takes the surface from recording or from what the HUD opened", () => {
     const whileRecording = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ isVisible: true, state: "recording" }),
       meetingNotice: null,
       modelState: "Ready",
@@ -64,6 +68,7 @@ describe("update notices in the notch", () => {
       updateNotice: updateNotice(),
     });
     const behindChat = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: null,
       modelState: "Ready",
@@ -79,6 +84,7 @@ describe("update notices in the notch", () => {
 
   it("steps aside for a running meeting", () => {
     const shared = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: meetingNotice(),
       modelState: "Ready",
@@ -86,12 +92,13 @@ describe("update notices in the notch", () => {
       updateNotice: updateNotice(),
     });
 
-    expect(shared.activityText).toBe("00:12:05");
+    expect(shared.activityText).toBe("12:05");
     expect(shared.activityAction?.intent).toBe("stop_meeting");
   });
 
   it("waits behind a model download instead of stacking two messages", () => {
     const behindDownload = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({
         download: { model_id: "medium", percentage: 30 },
       }),
@@ -102,7 +109,7 @@ describe("update notices in the notch", () => {
     });
 
     expect(behindDownload.activityText).toBe(
-      "Downloading transcription model… 30%"
+      "Downloading the transcription model… 30%"
     );
     expect(behindDownload.activityAction).toBeNull();
   });
@@ -111,6 +118,7 @@ describe("update notices in the notch", () => {
 describe("meeting notices in the notch", () => {
   it("opens the notch with the timer, the stop button and a hide control", () => {
     const running = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: meetingNotice(),
       modelState: "Ready",
@@ -119,7 +127,7 @@ describe("meeting notices in the notch", () => {
     });
 
     expect(running.mode).toBe("recording");
-    expect(running.activityText).toBe("00:12:05");
+    expect(running.activityText).toBe("12:05");
     expect(running.activityDecoration).toBe("microphone");
     expect(running.activityContent.layout).toBe("meeting");
     expect(running.activityAction).toEqual({
@@ -136,6 +144,7 @@ describe("meeting notices in the notch", () => {
 
   it("yields to a dictation in progress and to what the HUD opened", () => {
     const whileDictating = createNotificationPresentation({
+      keys: noticeKeys,
       events: events({ isVisible: true, state: "recording" }),
       meetingNotice: meetingNotice(),
       modelState: "Ready",
@@ -143,6 +152,7 @@ describe("meeting notices in the notch", () => {
       updateNotice: null,
     });
     const behindChat = createNotificationPresentation({
+      keys: noticeKeys,
       events: events(),
       meetingNotice: meetingNotice(),
       modelState: "Ready",
@@ -155,7 +165,7 @@ describe("meeting notices in the notch", () => {
     expect(behindChat.activityAction).toBeNull();
   });
 
-  it("ticks the elapsed time and stays hidden once dismissed", () => {
+  it("ticks the elapsed time like every other clock and stays hidden once dismissed", () => {
     const active = {
       meeting_id: 7,
       start_time: 1000,
@@ -172,7 +182,7 @@ describe("meeting notices in the notch", () => {
       now: 1_000_000 + 65_000,
     });
 
-    expect(shown?.text).toBe("00:01:05");
+    expect(shown?.text).toBe("1:05");
     expect(hidden).toBeNull();
   });
 

@@ -7,8 +7,9 @@ import {
   test,
   waitForTauriListener,
 } from "@e2e/fixtures";
+import { GEMMA, GEMMA_ID } from "@e2e/harness/polish-models";
 import { builtInMacBookProNotch } from "@e2e/overlay-chat/notch";
-import { settledFrame } from "@e2e/overlay-island-probe";
+import { settledFrame } from "@e2e/overlay-island/overlay-island-probe";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 test("chat puts the caret in the message box as it opens and closes on Escape", async ({
@@ -50,13 +51,7 @@ test("chat offers the selected model's download inline", async ({ page }) => {
   ).toBeVisible();
   await emitTauriEvent(page, "polish-status-changed", {
     message: "Not downloaded",
-    model: {
-      download_size_mb: 3428,
-      id: "polish-gemma-4-e2b-it",
-      name: "Gemma 4 E2B",
-      supports_thinking: true,
-      supports_voice_commands: false,
-    },
+    model: GEMMA,
     state: "not_downloaded",
   });
   await expect(
@@ -76,7 +71,7 @@ test("chat offers the selected model's download inline", async ({ page }) => {
   await expect(page.getByText("Downloading Gemma 4 E2B…")).toBeVisible();
   await emitTauriEvent(page, "model-download-progress", {
     downloaded: 1_713_940_192,
-    model_id: "polish-gemma-4-e2b-it",
+    model_id: GEMMA_ID,
     percentage: 50,
     total: 3_427_880_384,
   });
@@ -93,14 +88,11 @@ test("chat repair reports its reason and visibly starts recovery", async ({
   const repair = page.getByRole("button", { name: "Repair Qwen3 4B" });
   await expect(repair).toBeVisible();
   await emitTauriEvent(page, "polish-status-changed", {
-    message:
-      "The local Polish service could not start. Restart Echo, then choose Repair.",
+    message: "Polish couldn’t start. Restart Echo, then choose Repair.",
     state: "repair",
   });
 
-  await expect(page.getByRole("alert")).toContainText(
-    "The local Polish service could not start"
-  );
+  await expect(page.getByRole("alert")).toContainText("Polish couldn’t start");
   await repair.click();
   await expect(page.getByText("Checking Qwen3 4B…")).toBeVisible();
   await expect
@@ -160,8 +152,8 @@ test("chat exposes missing Accessibility access beside the preview", async ({
   const reference = page.getByRole("group", {
     name: "Selected text context",
   });
-  await expect(reference).toContainText("Accessibility access needed");
-  await page.getByRole("button", { name: "Allow" }).click();
+  await expect(reference).toContainText("Echo needs Accessibility access");
+  await page.getByRole("button", { name: "Allow access" }).click();
   await expect
     .poll(() => invokedCommands(page))
     .toContain("plugin:macos-permissions|request_accessibility_permission");
@@ -176,7 +168,7 @@ test("chat exposes missing Accessibility access beside the preview", async ({
     state: "ready",
   });
   await expect(reference).toContainText("Granted selection");
-  await expect(reference).not.toContainText("Accessibility access needed");
+  await expect(reference).not.toContainText("Echo needs Accessibility access");
 });
 
 const requiredBox = async (locator: Locator, label: string) => {

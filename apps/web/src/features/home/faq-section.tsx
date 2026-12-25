@@ -1,6 +1,6 @@
+import { ButtonLink } from "@ctrl-ui/react/ui/button";
 import { Link } from "@tanstack/react-router";
 import { DisclosureItem, DisclosureList } from "@/components/ui/disclosure";
-import { LumenButtonLink } from "@/components/ui/lumen-button";
 import { SectionHead, SiteSection } from "@/components/ui/section-heading";
 import { featuredFaqEntries } from "@/data/faq";
 
@@ -18,12 +18,12 @@ export function FaqSection() {
         title="Questions"
       >
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <LumenButtonLink render={<Link to="/faq" />} tone="raised">
+          <ButtonLink render={<Link to="/faq" />} size="md" variant="surface">
             Full FAQ
-          </LumenButtonLink>
-          <LumenButtonLink render={<Link to="/vs" />} tone="ghost">
+          </ButtonLink>
+          <ButtonLink render={<Link to="/vs" />} size="md" variant="ghost">
             Compare
-          </LumenButtonLink>
+          </ButtonLink>
         </div>
       </SectionHead>
       <DisclosureList defaultOpen={firstEntry ? [firstEntry.id] : undefined}>

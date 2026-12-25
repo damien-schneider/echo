@@ -30,23 +30,33 @@ const interimSegment = (interim: InterimSegmentState): MeetingSegment => ({
     .join(" "),
 });
 
+// By source and start: a line heard live keeps its key once final, so it stays put instead of being replaced.
+const uniqueKeys = (segments: readonly MeetingSegment[]) => {
+  const seen = new Map<string, number>();
+  return segments.map((segment) => {
+    const key = `${segment.audio_source}-${segment.start_ms}`;
+    const repeats = seen.get(key) ?? 0;
+    seen.set(key, repeats + 1);
+    return repeats === 0 ? key : `${key}-${repeats}`;
+  });
+};
+
 /** Finished lines plus the ones still being heard, in speaking order. */
 export const liveLines = ({ interims, segments }: LiveLineSources) => {
   const heard = interims
     .filter((interim): interim is InterimSegmentState => interim !== null)
     .map(interimSegment)
     .filter((segment) => segment.text !== "");
-  const all = [...segments, ...heard];
+  const all = [...segments, ...heard].sort((a, b) => a.start_ms - b.start_ms);
   const name = speakerNamer(all);
-  return all
-    .map(
-      (segment): LiveLine => ({
-        key: `${segment.audio_source}-${segment.start_ms}-${segment.id}`,
-        live: segment.id === -1,
-        speaker: name(segment),
-        startMs: segment.start_ms,
-        text: segment.text,
-      })
-    )
-    .sort((a, b) => a.startMs - b.startMs);
+  const keys = uniqueKeys(all);
+  return all.map(
+    (segment, index): LiveLine => ({
+      key: keys[index] ?? String(index),
+      live: segment.id === -1,
+      speaker: name(segment),
+      startMs: segment.start_ms,
+      text: segment.text,
+    })
+  );
 };

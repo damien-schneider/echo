@@ -105,7 +105,7 @@ interface IslandLandingOptions extends Placement {
   reduceMotion: boolean;
 }
 
-export interface IslandLanding {
+interface IslandLanding {
   /// What the canvas cancels — the window origin, less every relocation already absorbed.
   canvasOrigin: CanvasPoint;
   toCanvas: (box: OverlayBox) => OverlayBox;

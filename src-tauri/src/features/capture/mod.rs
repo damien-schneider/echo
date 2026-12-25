@@ -1,6 +1,5 @@
 mod double_shift;
 mod listener;
-mod preview;
 mod store;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,16 +9,16 @@ use chrono::Utc;
 use log::{error, warn};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::features::polish::manager::{PolishManager, SelectionRead};
+use crate::features::polish::manager::{
+    PolishManager, SelectionRead, SELECTION_NEEDS_ACCESSIBILITY,
+};
 use crate::managers::app_context::{FocusedAppProvider, PlatformFocusedAppProvider};
-use crate::overlay::{show_tool_overlay, show_warning_overlay};
+use crate::overlay::{show_notice_overlay, show_tool_overlay, show_warning_overlay, IslandNotice};
 use crate::settings;
 
-use preview::capture_preview;
 pub(crate) use store::{Capture, CaptureStore};
 
 const CAPTURES_UPDATED_EVENT: &str = "captures-updated";
-
 pub(crate) struct CaptureShortcut {
     enabled: Arc<AtomicBool>,
     listening: AtomicBool,
@@ -66,22 +65,23 @@ async fn selected_text(app: &AppHandle) -> Option<String> {
     log::info!("[Capture] reading the selection after a double Shift");
     let polish = Arc::clone(app.state::<Arc<PolishManager>>().inner());
     let generation = polish.begin_selection_read();
-    match polish
-        .read_selection(generation)
-        .await
-        .and_then(SelectionRead::text)
-    {
-        Ok(Some(text)) => Some(text),
-        Ok(None) => {
-            show_warning_overlay(app, "No text selected");
-            None
-        }
+    let read = match polish.read_selection(generation).await {
+        Ok(read) => read,
         Err(error) => {
             warn!("Double-shift capture could not read the selection: {error:#}");
-            show_warning_overlay(app, &error.to_string());
-            None
+            show_warning_overlay(app, "Couldn’t read the selection. Try again.");
+            return None;
         }
+    };
+    if matches!(read, SelectionRead::PermissionRequired) {
+        show_warning_overlay(app, SELECTION_NEEDS_ACCESSIBILITY);
+        return None;
     }
+    let text = read.text().ok().flatten();
+    if text.is_none() {
+        show_notice_overlay(app, IslandNotice::NoTextToSave);
+    }
+    text
 }
 
 fn store_capture(app: &AppHandle, text: &str) {
@@ -96,11 +96,11 @@ fn store_capture(app: &AppHandle, text: &str) {
     ) {
         Ok(_) => {
             let _ = app.emit(CAPTURES_UPDATED_EVENT, ());
-            show_tool_overlay(app, &format!("Saved: {}", capture_preview(text)));
+            show_tool_overlay(app, "Saved to History");
         }
         Err(error) => {
             error!("Double-shift capture could not be saved: {error:#}");
-            show_warning_overlay(app, "Could not save the capture");
+            show_warning_overlay(app, "Couldn’t save the selection. Try again.");
         }
     }
 }

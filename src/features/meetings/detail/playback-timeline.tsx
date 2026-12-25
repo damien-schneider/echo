@@ -1,14 +1,22 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { useId } from "react";
 import { timelineTicks } from "@/features/meetings/lib/meeting-format";
-import type { SpeakerLane } from "@/features/meetings/lib/speakers";
-import { SeekSlider } from "@/features/playback/seek-slider";
-import { cn } from "@/lib/utils";
+import type {
+  SpeakerLane,
+  SpeakerTurn,
+} from "@/features/meetings/lib/speakers";
+import { SeekSurface } from "@/features/playback/waveform/seek-surface";
+import { useElementWidth } from "@/hooks/use-element-width";
 import { formatClock } from "@/lib/utils/time-format";
 
 const LANE_HEIGHT = 26;
 const FIRST_LANE_Y = 16;
-// Axis labels closer than this to the playhead give way to its own time.
-const LABEL_CLEARANCE = 0.07;
+const TRACK_END_INSET = 4;
+const MIN_TURN_PX = 4;
+// Axis labels this close to the playhead give way to its own time.
+const LABEL_CLEARANCE_PX = 34;
+// Half the widest label ("10 min", "12:40"): a centred label never runs past the track.
+const LABEL_HALF_WIDTH_PX = 19;
 
 const LANE_TONES = [
   "fill-e-lit [filter:drop-shadow(0_0_4px_var(--e-glow-3))]",
@@ -18,99 +26,170 @@ const LANE_TONES = [
 
 const laneTone = (index: number) => LANE_TONES[index] ?? "fill-e-fg-4";
 
-const pct = (fraction: number) =>
-  `${Math.min(100, Math.max(0, fraction * 100))}%`;
-
-interface PlaybackTimelineProps {
-  durationMs: number;
-  lanes: readonly SpeakerLane[];
-  onSeek: (ms: number) => void;
-  positionMs: number;
+interface Track {
+  /** Px where the track ends. */
+  end: number;
+  /** Px per second along the track. */
+  scale: number;
 }
 
-const Axis = ({
-  axisY,
-  durationMs,
+/** Where a turn sits on the track, in px; null when it starts after the audio ends (a partial recording). */
+export const turnSpan = (turn: SpeakerTurn, track: Track) => {
+  const x = (turn.startMs / 1000) * track.scale;
+  if (x >= track.end) {
+    return null;
+  }
+  const width = ((turn.endMs - turn.startMs) / 1000) * track.scale;
+  return { width: Math.min(track.end - x, Math.max(MIN_TURN_PX, width)), x };
+};
+
+function Lanes({
   at,
-  positionMs,
+  lanes,
+  track,
 }: {
   at: number;
+  lanes: readonly SpeakerLane[];
+  track: Track;
+}) {
+  return lanes.map((lane, index) => {
+    const y = FIRST_LANE_Y + index * LANE_HEIGHT;
+    return (
+      <g key={lane.key}>
+        <line
+          className="stroke-e-fill-3"
+          strokeDasharray="0 6"
+          strokeLinecap="round"
+          strokeWidth="1.8"
+          x1={-1}
+          x2={track.end}
+          y1={y}
+          y2={y}
+        />
+        {lane.turns.map((turn) => {
+          const span = turnSpan(turn, track);
+          return span ? (
+            <rect
+              className={cn(
+                laneTone(index),
+                "transition-opacity duration-(--e-dur-2) ease-(--e-ease-out)"
+              )}
+              height="7"
+              key={turn.startMs}
+              opacity={span.x > at ? 0.55 : 1}
+              rx="3.5"
+              width={span.width}
+              x={span.x}
+              y={y - 3.5}
+            />
+          ) : null;
+        })}
+      </g>
+    );
+  });
+}
+
+interface AxisProps {
+  /** Px of the playhead. */
+  at: number;
   axisY: number;
-  durationMs: number;
-  positionMs: number;
-}) => {
-  const gradientId = useId();
-  const labelY = axisY + 24;
-  const ticks = timelineTicks(durationMs).filter(
-    (minute) => Math.abs((minute * 60_000) / durationMs - at) > LABEL_CLEARANCE
+  /** Seconds. */
+  duration: number;
+  track: Track;
+}
+
+/** Minute marks that fit inside the track and clear the playhead, and where the playhead's time sits. */
+export const axisLabels = ({
+  at,
+  duration,
+  track,
+}: Pick<AxisProps, "at" | "duration" | "track">) => {
+  const right = track.end + TRACK_END_INSET;
+  return {
+    playheadX: Math.min(at, right - LABEL_HALF_WIDTH_PX),
+    ticks: timelineTicks(duration * 1000)
+      .map((minute) => ({ minute, x: minute * 60 * track.scale }))
+      .filter(
+        (tick) =>
+          Math.abs(tick.x - at) > LABEL_CLEARANCE_PX &&
+          tick.x + LABEL_HALF_WIDTH_PX <= right
+      ),
+  };
+};
+
+// Minute marks, then the playhead's own time, which the nearby marks make way for.
+function AxisLabels({ at, axisY, duration, track }: AxisProps) {
+  const labelY = axisY + 22;
+  const { playheadX, ticks } = axisLabels({ at, duration, track });
+  return (
+    <>
+      {ticks.map((tick) => (
+        <text
+          className="type-key fill-e-fg-3"
+          key={tick.minute}
+          textAnchor="middle"
+          x={tick.x}
+          y={labelY}
+        >
+          {tick.minute === 0 ? "0" : `${tick.minute} min`}
+        </text>
+      ))}
+      <text
+        className="type-key fill-e-fg-1 tabular-nums"
+        textAnchor="middle"
+        x={playheadX}
+        y={labelY}
+      >
+        {formatClock(track.scale > 0 ? at / track.scale : 0)}
+      </text>
+    </>
   );
+}
+
+function Axis({ at, axisY, duration, track }: AxisProps) {
+  const playedId = useId();
   return (
     <>
       <defs>
-        <linearGradient id={gradientId}>
+        <linearGradient id={playedId}>
           <stop className="[stop-color:var(--e-haze-3)]" offset="0" />
           <stop className="[stop-color:var(--e-lit)]" offset="1" />
         </linearGradient>
       </defs>
       <rect
         className="[filter:drop-shadow(0_0_4px_var(--e-glow-3))]"
-        fill={`url(#${gradientId})`}
+        fill={`url(#${playedId})`}
         height="1.5"
-        width={pct(at)}
+        width={Math.max(0, at)}
         y={axisY - 0.75}
       />
-      <svg
-        aria-hidden="true"
-        overflow="visible"
-        width={pct(1 - at)}
-        x={pct(at)}
-      >
-        <line
-          className="stroke-e-fill-3"
-          strokeDasharray="0 7"
-          strokeLinecap="round"
-          strokeWidth="1.8"
-          x1="14"
-          x2="100%"
-          y1={axisY}
-          y2={axisY}
-        />
-      </svg>
+      <line
+        className="stroke-e-fill-3"
+        strokeDasharray="0 7"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+        x1={at + 14}
+        x2={Math.max(at + 14, track.end)}
+        y1={axisY}
+        y2={axisY}
+      />
       <circle
-        className="fill-e-lit [filter:drop-shadow(0_0_6px_var(--e-glow-2))]"
-        cx={pct(at)}
+        className="fill-e-lit [filter:drop-shadow(0_0_4px_var(--e-glow-3))_drop-shadow(0_0_9px_var(--e-glow-2))]"
+        cx={at}
         cy={axisY}
         r="4.5"
       />
-      {ticks.map((minute) => (
-        <text
-          className="fill-e-fg-3 font-mono text-[10px]"
-          key={minute}
-          textAnchor="middle"
-          x={pct((minute * 60_000) / durationMs)}
-          y={labelY}
-        >
-          {minute === 0 ? "0" : `${minute} min`}
-        </text>
-      ))}
-      <text
-        className="fill-e-fg-1 font-mono text-[10px]"
-        textAnchor="middle"
-        x={pct(at)}
-        y={labelY}
-      >
-        {formatClock(positionMs / 1000)}
-      </text>
+      <AxisLabels at={at} axisY={axisY} duration={duration} track={track} />
     </>
   );
-};
+}
 
 const LaneNames = ({ lanes }: { lanes: readonly SpeakerLane[] }) => (
   <div className="flex w-26 shrink-0 flex-col pt-[3px]">
     {lanes.map((lane, index) => (
       <span
         className={cn(
-          "flex h-6.5 items-center truncate pr-2 text-[11.5px]",
+          "type-row-desc flex h-6.5 items-center truncate pr-2",
           index === 0 ? "text-e-fg-1" : "text-e-fg-2"
         )}
         key={lane.key}
@@ -121,46 +200,7 @@ const LaneNames = ({ lanes }: { lanes: readonly SpeakerLane[] }) => (
   </div>
 );
 
-const LaneTurns = ({
-  durationMs,
-  index,
-  lane,
-  positionMs,
-}: {
-  durationMs: number;
-  index: number;
-  lane: SpeakerLane;
-  positionMs: number;
-}) => {
-  const y = FIRST_LANE_Y + index * LANE_HEIGHT;
-  return (
-    <g>
-      <line
-        className="stroke-e-fill-3"
-        strokeDasharray="0 6"
-        strokeLinecap="round"
-        strokeWidth="1.8"
-        x1="1"
-        x2="100%"
-        y1={y}
-        y2={y}
-      />
-      {lane.turns.map((turn) => (
-        <rect
-          className={laneTone(index)}
-          height="7"
-          key={turn.startMs}
-          opacity={turn.startMs > positionMs ? 0.55 : 1}
-          rx="3.5"
-          width={pct(Math.max(0.004, (turn.endMs - turn.startMs) / durationMs))}
-          x={pct(turn.startMs / durationMs)}
-          y={y - 3.5}
-        />
-      ))}
-    </g>
-  );
-};
-
+// Fades in from the top so it reads as a line through the lanes, not a bar.
 const Playhead = ({ at, height }: { at: number; height: number }) => {
   const gradientId = useId();
   return (
@@ -175,63 +215,69 @@ const Playhead = ({ at, height }: { at: number; height: number }) => {
         fill={`url(#${gradientId})`}
         height={height}
         width="1.5"
-        x={pct(at)}
+        x={at - 0.75}
       />
     </>
   );
 };
 
-/** One lane per voice with its turns, the playhead and a minute axis (design: playback.js). */
-export const PlaybackTimeline = ({
-  durationMs,
+// Drawn where a press would put the playhead, not under the raw pointer.
+const HoverLine = ({ at, height }: { at: number; height: number }) => (
+  <rect className="fill-e-fg-3" height={height} width="1" x={at - 0.5} />
+);
+
+interface PlaybackTimelineProps {
+  disabled: boolean;
+  /** Seconds. */
+  duration: number;
+  lanes: readonly SpeakerLane[];
+  onSeek: (seconds: number) => void;
+  /** Seconds. */
+  position: number;
+}
+
+export function PlaybackTimeline({
+  disabled,
+  duration,
   lanes,
   onSeek,
-  positionMs,
-}: PlaybackTimelineProps) => {
-  const length = Math.max(1, durationMs);
-  const at = Math.min(1, positionMs / length);
+  position,
+}: PlaybackTimelineProps) {
+  const { measure, width } = useElementWidth<SVGSVGElement>();
+  const length = Math.max(1, duration);
+  const end = Math.max(0, width - TRACK_END_INSET);
+  const track = { end, scale: end / length };
+  const at = Math.min(end, Math.max(0, position) * track.scale);
   const axisY = FIRST_LANE_Y + lanes.length * LANE_HEIGHT + 4;
   return (
     <div className="flex">
       <LaneNames lanes={lanes} />
-      <SeekSlider
-        length={length / 1000}
-        onSeek={(seconds) => onSeek(seconds * 1000)}
-        position={positionMs / 1000}
+      <SeekSurface
+        disabled={disabled}
+        duration={length}
+        onSeek={onSeek}
+        position={position}
       >
         {(hoveredAt) => (
           <svg
             aria-hidden="true"
-            className="w-full overflow-visible"
+            className="block w-full overflow-visible"
             height={axisY + 30}
+            ref={measure}
           >
-            {lanes.map((lane, index) => (
-              <LaneTurns
-                durationMs={length}
-                index={index}
-                key={lane.key}
-                lane={lane}
-                positionMs={positionMs}
-              />
-            ))}
-            {hoveredAt === null ? null : (
-              <rect
-                className="fill-e-fg-3"
-                height={axisY}
-                width="1"
-                x={pct(hoveredAt)}
-              />
-            )}
-            <Playhead at={at} height={axisY - 6} />
-            <Axis
-              at={at}
-              axisY={axisY}
-              durationMs={length}
-              positionMs={positionMs}
-            />
+            {width > 0 ? (
+              <>
+                <Lanes at={at} lanes={lanes} track={track} />
+                {hoveredAt === null ? null : (
+                  <HoverLine at={hoveredAt * end} height={axisY} />
+                )}
+                <Playhead at={at} height={axisY - 6} />
+                <Axis at={at} axisY={axisY} duration={length} track={track} />
+              </>
+            ) : null}
           </svg>
         )}
-      </SeekSlider>
+      </SeekSurface>
     </div>
   );
-};
+}

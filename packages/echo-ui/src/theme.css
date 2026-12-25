@@ -1,0 +1,220 @@
+/* Import after tailwindcss, palette.css and skin.css. */
+@import "@fontsource-variable/host-grotesk";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/doto";
+
+@source "./components";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Bare transition-* utilities use the shared motion tokens. */
+  --default-transition-duration: var(--e-dur-1);
+  --default-transition-timing-function: var(--e-ease-out);
+  --font-dot: var(--font-dot);
+  --color-e-bg: var(--e-bg);
+  --color-e-bg-0: var(--e-bg-0);
+  --color-e-bg-deep: var(--e-bg-deep);
+  --color-e-surface: var(--e-surface);
+  --color-e-surface-hi: var(--e-surface-hi);
+  --color-e-surface-top: var(--e-surface-top);
+  --color-e-island: var(--e-island);
+  --color-e-fill-1: var(--e-fill-1);
+  --color-e-fill-2: var(--e-fill-2);
+  --color-e-fill-3: var(--e-fill-3);
+  --color-e-raised: var(--e-raised);
+  --color-e-raised-hi: var(--e-raised-hi);
+  --color-e-edge: var(--e-edge);
+  --color-e-edge-strong: var(--e-edge-strong);
+  --color-e-fg-1: var(--e-fg-1);
+  --color-e-fg-2: var(--e-fg-2);
+  --color-e-fg-3: var(--e-fg-3);
+  --color-e-fg-4: var(--e-fg-4);
+  --color-e-on-lit: var(--e-on-lit);
+  --color-e-lit: var(--e-lit);
+  --color-e-lit-low: var(--e-lit-low);
+  --color-e-lit-track: var(--e-lit-track);
+  --color-e-lit-track-hi: var(--e-lit-track-hi);
+  --color-e-haze-0: var(--e-haze-0);
+  --color-e-haze-1: var(--e-haze-1);
+  --color-e-haze-2: var(--e-haze-2);
+  --color-e-haze-3: var(--e-haze-3);
+  --color-e-glow-1: var(--e-glow-1);
+  --color-e-glow-2: var(--e-glow-2);
+  --color-e-glow-3: var(--e-glow-3);
+  --color-e-shadow-1: var(--e-shadow-1);
+  --color-e-shadow-2: var(--e-shadow-2);
+  --color-e-shadow-3: var(--e-shadow-3);
+  --color-e-inset-1: var(--e-inset-1);
+  --color-e-inset-2: var(--e-inset-2);
+  --color-e-inset-3: var(--e-inset-3);
+  --color-e-rec: var(--e-rec);
+  --color-e-rec-text: var(--e-rec-text);
+  --color-e-rec-glow: var(--e-rec-glow);
+  --color-e-knob: var(--e-knob);
+  --color-e-knob-off: var(--e-knob-off);
+  --color-e-thumb-hi: var(--e-thumb-hi);
+  --color-e-thumb: var(--e-thumb);
+  --color-e-chart-2: var(--e-chart-2);
+  --color-e-chart-3: var(--e-chart-3);
+  --color-e-chart-4: var(--e-chart-4);
+  --color-e-chart-5: var(--e-chart-5);
+  --color-e-island-shadow-1: var(--e-island-shadow-1);
+  --color-e-traffic-close: var(--e-traffic-close);
+  --color-e-traffic-min: var(--e-traffic-min);
+  --color-e-traffic-max: var(--e-traffic-max);
+}
+
+@utility bg-e-window {
+  background: var(--e-window-fill);
+}
+
+/* Type scale. Weight, leading and tracking fall back to Tailwind's own, so font-*, leading-* and tracking-* refine a role. */
+@utility type-page-title {
+  font-family: var(--font-dot);
+  font-size: 30px;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1.1);
+}
+
+@utility type-page-subtitle {
+  font-size: 13px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-title {
+  font-size: 17px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.5);
+  letter-spacing: var(--tw-tracking, -0.2px);
+}
+
+@utility type-section-title {
+  font-size: 15px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.35);
+  letter-spacing: var(--tw-tracking, -0.2px);
+}
+
+@utility type-section-desc {
+  font-size: 12.5px;
+  line-height: var(--tw-leading, 1.45);
+}
+
+@utility type-group-title {
+  font-size: 13.5px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.4);
+}
+
+@utility type-row-label {
+  font-size: 13.5px;
+  font-weight: var(--tw-font-weight, 500);
+  line-height: var(--tw-leading, 1.4);
+}
+
+@utility type-row-desc {
+  font-size: 12px;
+  line-height: var(--tw-leading, 1.45);
+}
+
+@utility type-label {
+  font-size: 13px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+/* Key hints, units and small labels. */
+@utility type-hint {
+  font-size: 11px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-heading {
+  font-size: 20px;
+  font-weight: var(--tw-font-weight, 600);
+  line-height: var(--tw-leading, 1.5);
+  letter-spacing: var(--tw-tracking, -0.3px);
+}
+
+@utility type-body-lg {
+  font-size: 16.5px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-body {
+  font-size: 14.5px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+/* Entry text, descriptions and steps. */
+@utility type-body-sm {
+  font-size: 14px;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-micro {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: var(--tw-leading, 1.4);
+  text-transform: uppercase;
+  letter-spacing: var(--tw-tracking, 1px);
+}
+
+@utility type-caption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: var(--tw-leading, 1.4);
+  text-transform: uppercase;
+  letter-spacing: var(--tw-tracking, 1px);
+}
+
+/* Key labels, chips, speakers and backend detail lines. */
+@utility type-key {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: var(--tw-leading, 1.5);
+  letter-spacing: var(--tw-tracking, 0.5px);
+}
+
+@utility type-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Durations, counts and sizes beside a row. */
+@utility type-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tw-leading, 1.5);
+}
+
+@utility type-figure-sm {
+  font-family: var(--font-dot);
+  font-size: 22px;
+  font-weight: var(--tw-font-weight, 800);
+  line-height: var(--tw-leading, 1);
+}
+
+@utility type-stat {
+  font-family: var(--font-dot);
+  font-size: 28px;
+  font-weight: var(--tw-font-weight, 700);
+  line-height: var(--tw-leading, 1);
+}
+
+@utility type-clock {
+  font-family: var(--font-dot);
+  font-size: 34px;
+  font-weight: var(--tw-font-weight, 700);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tw-leading, 1);
+}
+
+@utility type-display {
+  font-family: var(--font-dot);
+  font-size: 64px;
+  font-weight: var(--tw-font-weight, 700);
+  line-height: var(--tw-leading, 1);
+}

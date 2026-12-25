@@ -7,7 +7,7 @@ export interface Language {
 }
 
 export const LANGUAGES = [
-  { label: "Auto Detect", value: "auto" },
+  { label: "Auto-detect", value: "auto" },
   { countryCode: "GB", label: "English", value: "en" },
   { countryCode: "CN", label: "Simplified Chinese", value: "zh-Hans" },
   { countryCode: "TW", label: "Traditional Chinese", value: "zh-Hant" },

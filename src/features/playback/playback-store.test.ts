@@ -54,60 +54,87 @@ Object.assign(globalThis, {
 
 const { usePlaybackStore } = await import("@/features/playback/playback-store");
 const store = () => usePlaybackStore.getState();
+const first = { id: "entry:1", src: "asset://echo-1.wav" };
+const second = { id: "meeting:2", src: "asset://meeting-2.wav" };
 
 beforeEach(() => store().stop());
 afterEach(() => store().stop());
 afterAll(() => Object.assign(globalThis, realGlobals));
 
-describe("recording playback", () => {
+describe("playback", () => {
   it("plays a recording and learns its length", async () => {
-    await store().toggle(1, "asset://echo-1.wav");
+    await store().toggle(first);
 
-    expect(store()).toMatchObject({ duration: 7, entryId: 1, playing: true });
+    expect(store()).toMatchObject({
+      duration: 7,
+      playing: true,
+      sourceId: "entry:1",
+    });
   });
 
   it("pauses and resumes the same recording in place", async () => {
-    await store().toggle(1, "asset://echo-1.wav");
-    store().seek(3.5);
-    await store().toggle(1, "asset://echo-1.wav");
+    await store().toggle(first);
+    store().seek(first, 3.5);
+    await store().toggle(first);
 
     expect(store()).toMatchObject({ playing: false, position: 3.5 });
 
-    await store().toggle(1, "asset://echo-1.wav");
-    expect(store()).toMatchObject({ entryId: 1, playing: true, position: 3.5 });
+    await store().toggle(first);
+    expect(store()).toMatchObject({
+      playing: true,
+      position: 3.5,
+      sourceId: "entry:1",
+    });
   });
 
   it("starting another recording replaces the first, from its start", async () => {
-    await store().toggle(1, "asset://echo-1.wav");
-    store().seek(3.5);
-    await store().toggle(2, "asset://echo-2.wav");
+    await store().toggle(first);
+    store().seek(first, 3);
+    await store().toggle(second);
 
-    expect(store()).toMatchObject({ entryId: 2, playing: true, position: 0 });
+    expect(store()).toMatchObject({
+      playing: true,
+      position: 0,
+      sourceId: "meeting:2",
+    });
     expect(FakeAudio.created).toHaveLength(1);
-    expect(FakeAudio.created[0]?.src).toBe("asset://echo-2.wav");
+    expect(FakeAudio.created[0]?.src).toBe("asset://meeting-2.wav");
   });
 
   it("keeps the playhead inside the recording", async () => {
-    await store().toggle(1, "asset://echo-1.wav");
-    store().seek(40);
-
+    await store().toggle(first);
+    store().seek(first, 40);
     expect(store().position).toBe(7);
+
+    store().seek(first, -3);
+    expect(store().position).toBe(0);
   });
 
-  it("loading a recording shows it without playing, and keeps the place of the one already there", async () => {
-    store().load(1, "asset://echo-1.wav");
-    expect(store()).toMatchObject({ entryId: 1, playing: false });
+  it("seeking a recording that is not loaded loads it paused at that point", async () => {
+    await store().toggle(first);
+    store().seek(second, 12);
 
-    await store().toggle(1, "asset://echo-1.wav");
-    store().seek(3);
-    store().load(1, "asset://echo-1.wav");
-    expect(store()).toMatchObject({ playing: true, position: 3 });
+    expect(store()).toMatchObject({
+      playing: false,
+      position: 12,
+      sourceId: "meeting:2",
+    });
+  });
+
+  it("plays from a point of a recording", async () => {
+    await store().playFrom(second, 2);
+
+    expect(store()).toMatchObject({
+      playing: true,
+      position: 2,
+      sourceId: "meeting:2",
+    });
   });
 
   it("stopping forgets the recording", async () => {
-    await store().toggle(1, "asset://echo-1.wav");
+    await store().toggle(first);
     store().stop();
 
-    expect(store()).toMatchObject({ entryId: null, playing: false });
+    expect(store()).toMatchObject({ playing: false, sourceId: null });
   });
 });

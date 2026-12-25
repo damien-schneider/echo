@@ -1,25 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/site/page-shell";
 import { P } from "@/components/ui/typography";
+import { pageHead } from "@/features/seo/page-head";
 
 export const Route = createFileRoute("/license")({
   component: LicensePage,
-  head: () => ({
-    meta: [
-      { title: "MIT License — Echo Speech-to-Text" },
-      {
-        content:
-          "Echo is released under the MIT License — free to use, modify, and distribute.",
-        name: "description",
-      },
-      { content: "noindex, follow", name: "robots" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      description:
+        "Echo is released under the MIT License: free to use, modify and distribute.",
+      noIndex: true,
+      path: "/license",
+      title: "MIT License · Echo",
+    }),
 });
 
 function LicensePage() {
   return (
-    <PageShell meta="Copyright (c) 2025 Damien Schneider" title="MIT License">
+    <PageShell meta="Copyright (c) 2025 CJ Pais" title="MIT License">
       <Prose>
         <P>
           Permission is hereby granted, free of charge, to any person obtaining
@@ -36,7 +34,7 @@ function LicensePage() {
           included in all copies or substantial portions of the Software.
         </P>
 
-        <P className="font-mono text-[12.5px] uppercase leading-[1.7]">
+        <P variant="legal">
           THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
           EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
           MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.

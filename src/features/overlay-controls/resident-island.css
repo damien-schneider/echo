@@ -1,9 +1,10 @@
-/* Mirrors DOCK_LENGTH, DOCK_DEPTH and GRIP_ALONG in surface.rs; the length includes the 10px shoulders. */
+/* Sized from outline/resident-geometry.json, the table surface.rs is tested against; shoulders included. */
 .echo-island-resident {
   position: relative;
   display: flex;
-  width: 200px;
-  height: 40px;
+  width: var(--echo-resident-width);
+  height: var(--echo-resident-height);
+  /* 20px in, the 20px grip is centred in the rounded end: the point Rust lifts the dock by */
   padding: 0 16px 0 20px;
   contain: layout paint;
   color: var(--e-fg-2);
@@ -13,8 +14,6 @@
 /* The same dock turned: a side dock already shows every action, so it never grows. */
 .echo-island-resident[data-orientation="vertical"] {
   flex-direction: column;
-  width: 40px;
-  height: 200px;
   padding: 20px 0 16px;
 }
 
@@ -63,8 +62,8 @@
 }
 
 .echo-island-handle-hitbox:focus-visible {
-  outline: 2px solid var(--e-lit);
-  outline-offset: 2px;
+  outline: 1px solid var(--e-lit);
+  outline-offset: 1px;
 }
 
 .echo-island-resident-actions {
@@ -75,7 +74,7 @@
   opacity: 1;
   scale: 1;
   transition:
-    opacity 120ms ease-out,
+    opacity var(--e-dur-1) var(--e-ease-out),
     scale 140ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -96,8 +95,8 @@
   border-radius: 10px;
   opacity: 0;
   transition:
-    opacity 140ms ease-out,
-    color 120ms ease-out;
+    opacity var(--e-dur-1) var(--e-ease-out),
+    color var(--e-dur-1) var(--e-ease-out);
 }
 
 .echo-island-resident[data-orientation="horizontal"] .echo-island-dock-grip {
@@ -138,6 +137,14 @@
   cursor: grabbing;
 }
 
+.echo-island-resident[data-draggable="true"] {
+  cursor: grab;
+}
+
+.recording-overlay-root[data-dragging="true"] .echo-island-resident {
+  cursor: grabbing;
+}
+
 /* Half of the 8px between two actions: their targets meet, so no dead strip splits the dock. */
 .echo-island-action-toolbar {
   --action-reach: 4px;
@@ -162,12 +169,12 @@
   line-height: 0;
 }
 
+/* buttons keep the arrow even on a body that lifts with a grab */
 .echo-island .echo-island-action {
   /* the pill below paints hover, not the island's shared round fill */
   --hover-fill: transparent;
   --cui-button-height: 28px;
   --cui-button-radius: 999px;
-  --cui-button-icon: 14px;
   /* pressed reads through the voice wave, not a filled disc */
   --cui-button-active-background: var(--cui-button-background, transparent);
   --cui-button-active-hover-background: var(
@@ -179,6 +186,7 @@
   --cui-button-press-shadow: none;
   position: relative;
   overflow: visible;
+  cursor: default;
   isolation: isolate;
 }
 
@@ -198,7 +206,7 @@
   opacity: 0;
   scale: 0.86;
   transition:
-    opacity 120ms ease-out,
+    opacity var(--e-dur-1) var(--e-ease-out),
     scale 160ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 

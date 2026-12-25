@@ -7,6 +7,7 @@ import {
   shortcutFailureRecovery,
   subscribeShortcutFailures,
 } from "@/features/shortcuts/shortcut-failures";
+import { getNormalizedOsPlatform } from "@/lib/os";
 import { listenCancellable } from "@/lib/tauri-listener";
 
 /// A failed registration is invisible otherwise: the key just does nothing.
@@ -20,7 +21,7 @@ export const useShortcutFailureToasts = () => {
         return;
       }
       announced.current.add(key);
-      toast.error(shortcutFailureMessage(failure), {
+      toast.error(shortcutFailureMessage(failure, getNormalizedOsPlatform()), {
         description: shortcutFailureRecovery(failure),
       });
     };

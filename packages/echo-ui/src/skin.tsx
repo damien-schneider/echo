@@ -2,7 +2,7 @@ import type { ControlUiSkin } from "@ctrl-ui/react/skin";
 import { SkinProvider } from "@ctrl-ui/react/skin-provider";
 import type { ReactNode } from "react";
 
-export const echoSkin = {
+const echoSkin = {
   id: "echo",
   scrollAreaScrollbarGutter: "stable",
 } satisfies ControlUiSkin;

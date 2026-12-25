@@ -1,5 +1,6 @@
 import {
   canInstallUpdate,
+  UPDATE_FAILED,
   type UpdateSnapshot,
   updateActionLabel,
 } from "@/features/updates/update-status";
@@ -19,7 +20,7 @@ const busy = (label: string): AboutUpdateView => ({
 });
 
 const errorView = (snapshot: UpdateSnapshot): AboutUpdateView => {
-  const label = snapshot.error ?? "The update failed.";
+  const label = snapshot.error ?? UPDATE_FAILED;
   return canInstallUpdate(snapshot)
     ? {
         action: "install",
@@ -30,7 +31,6 @@ const errorView = (snapshot: UpdateSnapshot): AboutUpdateView => {
     : { action: "check", actionLabel: "Check again", label, tone: "error" };
 };
 
-/** What the About window says about updates, and the one button it offers. */
 export const aboutUpdateView = (snapshot: UpdateSnapshot): AboutUpdateView => {
   switch (snapshot.phase) {
     case "available":

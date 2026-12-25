@@ -1,4 +1,3 @@
-import { listen } from "@tauri-apps/api/event";
 import {
   type FocusEvent,
   type PointerEvent,
@@ -10,7 +9,7 @@ import {
 } from "react";
 import {
   OVERLAY_POINTER_EVENT,
-  type OverlayPointer,
+  OverlayPointerSchema,
 } from "@/features/overlay-controls/runtime/native-pointer";
 import type { OverlayAnchor } from "@/features/overlay-controls/runtime/overlay-surface";
 import {
@@ -19,7 +18,7 @@ import {
   type ResidentHoverEvent,
   reduceResidentHover,
 } from "@/features/overlay-controls/runtime/resident-hover";
-import { listenCancellable } from "@/lib/tauri-listener";
+import { listenCancellable, listenParsed } from "@/lib/tauri-listener";
 
 type PointerPoint = Pick<MouseEvent, "clientX" | "clientY">;
 
@@ -83,8 +82,8 @@ const useNativePointerBoundary = (
   useEffect(
     () =>
       listenCancellable(() =>
-        listen<OverlayPointer>(OVERLAY_POINTER_EVENT, (event) =>
-          onBoundary(event.payload.inside)
+        listenParsed(OVERLAY_POINTER_EVENT, OverlayPointerSchema, (pointer) =>
+          onBoundary(pointer.inside)
         )
       ),
     []

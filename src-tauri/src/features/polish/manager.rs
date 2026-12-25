@@ -13,7 +13,10 @@ mod runtime_slot;
 mod setup;
 
 use crate::managers::model::ModelManager;
-use crate::overlay::{show_processing_overlay, show_tool_overlay, show_warning_overlay};
+use crate::overlay::{
+    show_notice_overlay, show_processing_overlay, show_tool_overlay, show_warning_overlay,
+    IslandNotice,
+};
 use crate::settings;
 
 use super::chat_context::{
@@ -42,6 +45,8 @@ use setup::{polish_initialization, polish_runtime_config, selection_mode};
 pub(crate) use model_failure::language_model_message;
 
 const CHAT_ANSWER_EVENT: &str = "polish-chat-answer";
+pub(crate) const SELECTION_NEEDS_ACCESSIBILITY: &str =
+    "Accessibility access is needed to read the selection";
 
 #[derive(Clone, Debug, Serialize)]
 struct ChatAnswerEvent {
@@ -65,7 +70,7 @@ impl SelectionRead {
     pub(crate) fn text(self) -> Result<Option<String>> {
         match self {
             Self::PermissionRequired => {
-                anyhow::bail!("Accessibility access is needed to read the selection")
+                anyhow::bail!(SELECTION_NEEDS_ACCESSIBILITY)
             }
             Self::Selected(text)
             | Self::Copied {
@@ -316,7 +321,7 @@ impl PolishManager {
         match polish_use_preparation(self.is_downloaded(), self.status().state) {
             PolishUsePreparation::MissingModel => {
                 self.mark_not_downloaded();
-                anyhow::bail!("Download the Polish model in Settings before using Polish");
+                anyhow::bail!(super::NEEDS_LANGUAGE_MODEL);
             }
             PolishUsePreparation::EnsureRuntime => self.ensure_ready_runtime(&runtime).await?,
             PolishUsePreparation::VerifyAndLoad => {
@@ -396,13 +401,10 @@ impl PolishManager {
             }
         };
         if !self.is_downloaded() {
-            show_warning_overlay(
-                &self.app,
-                "Download the Polish model in Settings before using Option/Alt+1.",
-            );
+            show_warning_overlay(&self.app, super::NEEDS_LANGUAGE_MODEL);
             return;
         }
-        show_processing_overlay(&self.app, "Preparing Polish");
+        show_processing_overlay(&self.app, "Preparing Polish…");
         let runtime = match self.prepared_runtime().await {
             Ok(runtime) => runtime,
             Err(error) => {
@@ -451,7 +453,9 @@ impl PolishManager {
             Ok(PolishOutcome::Replaced) => show_tool_overlay(&self.app, "Polished"),
             Ok(PolishOutcome::Copied) => show_tool_overlay(&self.app, "Polished text copied"),
             Ok(PolishOutcome::Unchanged) => show_tool_overlay(&self.app, "No changes"),
-            Ok(PolishOutcome::NoSelection) => show_warning_overlay(&self.app, "No text selected"),
+            Ok(PolishOutcome::NoSelection) => {
+                show_notice_overlay(&self.app, IslandNotice::NoTextSelected);
+            }
             Err(error) => show_warning_overlay(&self.app, &error.to_string()),
         }
     }

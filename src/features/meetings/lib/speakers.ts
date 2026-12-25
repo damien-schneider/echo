@@ -1,4 +1,5 @@
 import type { MeetingSegment } from "@/lib/types";
+import { formatClockMs } from "@/lib/utils/time-format";
 
 type SpeakerLine = Pick<
   MeetingSegment,
@@ -22,13 +23,22 @@ const defaultLabelNumber = (label: string) => {
 const withNumber = (name: string, number: string) =>
   number === "" ? name : `${name} ${number}`;
 
-/** Display names: the lone mic voice is You, call voices are Speaker n, renamed speakers keep their name. */
+const highestCallNumber = (lines: readonly SpeakerLine[]) =>
+  Math.max(
+    0,
+    ...lines
+      .filter((line) => line.audio_source !== "mic")
+      .map((line) => Number(defaultLabelNumber(line.speaker_label)) || 0)
+  );
+
+/** Display names: the lone mic voice is You, other voices Speaker n (room voices after the call's), renamed speakers keep their name. */
 export const speakerNamer = (lines: readonly SpeakerLine[]) => {
   const micVoices = new Set(
     lines
       .filter((line) => line.audio_source === "mic")
       .map((line) => line.speaker_label)
   );
+  const roomOffset = highestCallNumber(lines);
   return (line: SpeakerLine) => {
     const number = defaultLabelNumber(line.speaker_label);
     if (number === null) {
@@ -37,9 +47,16 @@ export const speakerNamer = (lines: readonly SpeakerLine[]) => {
     if (line.audio_source !== "mic") {
       return withNumber("Speaker", number);
     }
-    return micVoices.size > 1 ? withNumber("Room", number) : "You";
+    if (micVoices.size <= 1) {
+      return "You";
+    }
+    return withNumber("Speaker", number && String(roomOffset + Number(number)));
   };
 };
+
+/** "You · 12:04": heads each paragraph of the copied transcript. */
+export const speakerStamp = (speaker: string, startMs: number) =>
+  `${speaker} · ${formatClockMs(startMs)}`;
 
 export const speakerCount = (lines: readonly SpeakerLine[]) =>
   new Set(lines.map(speakerKey)).size;
@@ -70,7 +87,7 @@ export interface SpeakerLane {
   turns: SpeakerTurn[];
 }
 
-/** One lane per voice for the playback timeline, You first. */
+/** You first. */
 export const speakerLanes = (lines: readonly SpeakerLine[]): SpeakerLane[] => {
   const name = speakerNamer(lines);
   const lanes = new Map<string, SpeakerLane>();

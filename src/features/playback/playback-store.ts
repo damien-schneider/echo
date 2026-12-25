@@ -1,37 +1,43 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
-import { loadWaveformPeaks } from "@/lib/utils/waveform-peaks";
+import { couldnt } from "@/lib/copy";
+
+/** A recording the player can load: `id` names it ("entry:12", "meeting:4"), `src` is its asset URL. */
+export interface PlaybackSource {
+  id: string;
+  src: string;
+}
 
 interface PlaybackState {
   /** Seconds of the loaded recording; 0 until its metadata is in. */
   duration: number;
-  /** Recording loaded in the player; it keeps its place while paused. */
-  entryId: number | null;
-  /** Loudness levels of the loaded recording, null until decoded. */
-  peaks: number[] | null;
   playing: boolean;
   /** Seconds into the loaded recording. */
   position: number;
+  /** Recording loaded in the player; it keeps its place while paused. */
+  sourceId: string | null;
 }
 
 interface PlaybackStore extends PlaybackState {
-  /** Puts a recording in the player without starting it; keeps the place of one already there. */
-  load: (entryId: number, src: string) => void;
-  seek: (seconds: number) => void;
+  playFrom: (source: PlaybackSource, seconds: number) => Promise<void>;
+  /** Moves the playhead of `source`, loading it paused when another recording is in. */
+  seek: (source: PlaybackSource, seconds: number) => void;
   stop: () => void;
-  toggle: (entryId: number, src: string) => Promise<void>;
+  toggle: (source: PlaybackSource) => Promise<void>;
 }
+
+export const entrySourceId = (entryId: number) => `entry:${entryId}`;
+export const meetingSourceId = (meetingId: number) => `meeting:${meetingId}`;
 
 const idle = (): PlaybackState => ({
   duration: 0,
-  entryId: null,
-  peaks: null,
   playing: false,
   position: 0,
+  sourceId: null,
 });
 
-// One element for the whole list: starting a recording stops the previous one.
+// One element for the whole app: starting a recording stops whatever played before.
 let player: HTMLAudioElement | null = null;
 let positionFrame = 0;
 
@@ -64,9 +70,6 @@ const createPlayer = () => {
     cancelAnimationFrame(positionFrame);
     setPlayback({ playing: false, position: audio.currentTime });
   });
-  audio.addEventListener("ended", () =>
-    setPlayback({ position: audio.duration })
-  );
   return audio;
 };
 
@@ -77,49 +80,46 @@ const startPlaying = async (audio: HTMLAudioElement) => {
     }
     await audio.play();
   } catch {
-    toast.error("Couldn't play this recording");
+    toast.error(couldnt("play this recording"));
     setPlayback({ playing: false });
   }
 };
 
-const showPeaks = async (entryId: number, src: string) => {
-  const peaks = await loadWaveformPeaks(src);
-  if (usePlaybackStore.getState().entryId === entryId) {
-    setPlayback({ peaks });
-  }
-};
-
-const playerWith = (entryId: number, src: string) => {
+/** The player with `source` in it, loading it (paused, from the start) if another recording was in. */
+const playerFor = (source: PlaybackSource) => {
   player ??= createPlayer();
-  if (usePlaybackStore.getState().entryId !== entryId) {
+  if (usePlaybackStore.getState().sourceId !== source.id) {
     player.pause();
-    player.src = src;
-    setPlayback({ ...idle(), entryId });
-    showPeaks(entryId, src);
+    player.src = source.src;
+    setPlayback({ ...idle(), sourceId: source.id });
   }
   return player;
 };
 
+const clampedTime = (seconds: number) => {
+  const { duration } = usePlaybackStore.getState();
+  const start = Math.max(0, seconds);
+  return duration > 0 ? Math.min(duration, start) : start;
+};
+
 export const usePlaybackStore = create<PlaybackStore>()((set, get) => ({
   ...idle(),
-  load: (entryId, src) => {
-    playerWith(entryId, src);
+  playFrom: async (source, seconds) => {
+    get().seek(source, seconds);
+    await startPlaying(playerFor(source));
   },
-  seek: (seconds) => {
-    const { duration } = get();
-    if (!(player && duration > 0)) {
-      return;
-    }
-    player.currentTime = Math.min(duration, Math.max(0, seconds));
-    set({ position: player.currentTime });
+  seek: (source, seconds) => {
+    const audio = playerFor(source);
+    audio.currentTime = clampedTime(seconds);
+    set({ position: audio.currentTime });
   },
   stop: () => {
     player?.pause();
     player?.removeAttribute("src");
     set(idle());
   },
-  toggle: async (entryId, src) => {
-    const audio = playerWith(entryId, src);
+  toggle: async (source) => {
+    const audio = playerFor(source);
     if (audio.paused) {
       await startPlaying(audio);
     } else {
@@ -128,5 +128,21 @@ export const usePlaybackStore = create<PlaybackStore>()((set, get) => ({
   },
 }));
 
-export const useStopPlaybackOnLeave = () =>
+/** Playback of one recording: idle values unless it is the one loaded, so other recordings' ticks don't re-render it. */
+export const useSourcePlayback = (sourceId: string) => {
+  const loaded = usePlaybackStore((state) => state.sourceId === sourceId);
+  const playing = usePlaybackStore(
+    (state) => state.sourceId === sourceId && state.playing
+  );
+  const position = usePlaybackStore((state) =>
+    state.sourceId === sourceId ? state.position : 0
+  );
+  const duration = usePlaybackStore((state) =>
+    state.sourceId === sourceId ? state.duration : 0
+  );
+  return { duration, loaded, playing, position };
+};
+
+export const useStopPlaybackOnUnmount = () => {
   useEffect(() => () => usePlaybackStore.getState().stop(), []);
+};

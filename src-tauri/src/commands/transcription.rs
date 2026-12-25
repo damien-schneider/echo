@@ -43,8 +43,8 @@ pub(crate) fn stop_transcription_from_overlay(app: AppHandle) -> Result<(), Stri
 pub(crate) fn start_chat_dictation(app: AppHandle) -> Result<(), String> {
     match check_model_readiness(&app) {
         ModelReadiness::Ready => {}
-        ModelReadiness::Blocked(message) | ModelReadiness::Downloading(message) => {
-            return Err(message)
+        ModelReadiness::Blocked(notice) | ModelReadiness::Downloading(notice) => {
+            return Err(notice.message())
         }
     }
     start_dictation(&app, CHAT_BINDING_ID)

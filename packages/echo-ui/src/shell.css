@@ -1,13 +1,12 @@
-/* Window shell knobs: island notch tabs and the sub-page rail. Load after skin.css. */
+/* Load after skin.css. */
 
 @layer components {
-  /* Island tabs in the title-bar notch: lit pill on the island's black. */
   [data-skin="echo"]
-  :where(
-    .notch-tabs,
-    .notch-tabs
-      [data-control-family="tabs"]:is([data-slot="list"], [data-slot="tab"])
-  ) {
+    :where(
+      .notch-tabs,
+      .notch-tabs
+        [data-control-family="tabs"]:is([data-slot="list"], [data-slot="tab"])
+    ) {
     --cui-tabs-list-padding: 0px;
     --cui-tabs-list-background: transparent;
     --cui-tabs-list-shadow: none;
@@ -49,8 +48,8 @@
     flex-grow: 0;
     /* Glyphs change ink while the pill crosses them, instead of vanishing on the black. */
     transition:
-      color var(--duration-base) ease-out,
-      background-color var(--duration-fast) ease-out;
+      color var(--e-dur-2) var(--e-ease-out),
+      background-color var(--e-dur-1) var(--e-ease-out);
   }
 
   /* The pill travels with the island's own spring; ctrl-ui's would lag behind it. */
@@ -71,7 +70,7 @@
   }
 
   .notch-name {
-    transition: opacity var(--duration-base) ease-out;
+    transition: opacity var(--e-dur-2) var(--e-ease-out);
 
     @starting-style {
       opacity: 0;
@@ -85,7 +84,6 @@
     }
   }
 
-  /* Rail Items: 32px ghost rows, label 13/500, active row 600 on fill-1 */
   [data-skin="echo"] :where(.rail-items [data-control-family="button"]) {
     --cui-button-height: 32px;
     --cui-button-padding-inline: 8px;

@@ -4,6 +4,8 @@ import {
   type OverlayRemedy,
   type OverlayState,
 } from "@/features/overlay-controls/recording-overlay-state";
+import type { IslandNotice } from "@/features/overlay-controls/runtime/overlay-event-payloads";
+import { DOWNLOAD_FAILED } from "@/lib/copy";
 
 export interface OverlayActivity {
   dismissedDownloadId: string | null;
@@ -12,6 +14,8 @@ export interface OverlayActivity {
   /// A replayed state only fills the silence before the first live show or hide.
   hasHeardVisibility: boolean;
   isVisible: boolean;
+  // When Rust sent a code the island words itself.
+  notice: IslandNotice | null;
   remedy: OverlayRemedy | null;
   state: OverlayState;
   streamingText: string;
@@ -25,6 +29,7 @@ export type OverlayActivityEvent =
   | {
       action?: OverlayRemedy | null;
       message: string;
+      notice?: IslandNotice | null;
       state: OverlayState;
       type: "shown";
     }
@@ -40,6 +45,7 @@ export const initialOverlayActivity: OverlayActivity = {
   error: null,
   hasHeardVisibility: false,
   isVisible: false,
+  notice: null,
   remedy: null,
   state: "recording",
   streamingText: "",
@@ -53,6 +59,7 @@ const shown = (
   ...state,
   hasHeardVisibility: true,
   isVisible: true,
+  notice: event.notice ?? null,
   remedy: event.action ?? null,
   state: event.state,
   streamingText:
@@ -62,12 +69,9 @@ const shown = (
   warningMessage: event.message,
 });
 
-const DOWNLOAD_FAILURE_MESSAGE =
-  "Model download failed — check your connection and retry";
-
 export const tellsDownloadFailure = (
   activity: Pick<OverlayActivity, "isVisible" | "warningMessage">
-) => activity.isVisible && activity.warningMessage === DOWNLOAD_FAILURE_MESSAGE;
+) => activity.isVisible && activity.warningMessage === DOWNLOAD_FAILED;
 
 const downloadProgress = (
   state: OverlayActivity,
@@ -88,6 +92,7 @@ const downloadProgress = (
         ...state,
         download: incoming,
         isVisible: false,
+        notice: null,
         remedy: null,
         warningMessage: "",
       }
@@ -118,9 +123,10 @@ const downloadFailed = (
   return {
     ...settled,
     isVisible: true,
+    notice: null,
     remedy: null,
     state: "warning",
-    warningMessage: DOWNLOAD_FAILURE_MESSAGE,
+    warningMessage: DOWNLOAD_FAILED,
   };
 };
 
@@ -131,6 +137,7 @@ const dismissed = (state: OverlayActivity): OverlayActivity => ({
   download: null,
   error: null,
   isVisible: false,
+  notice: null,
   remedy: null,
   warningMessage: "",
 });

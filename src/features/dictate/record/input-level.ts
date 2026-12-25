@@ -1,6 +1,6 @@
 export const INPUT_LEVEL_DOTS = 10;
 
-export interface InputLevelSample {
+interface InputLevelSample {
   id: number;
   level: number;
 }

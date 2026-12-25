@@ -10,7 +10,7 @@ import {
   modelActionPresentation,
 } from "@/features/model-download/download-state";
 import type { PolishStatus } from "@/lib/types";
-import { formatModelSize } from "@/lib/utils/format";
+import { formatDownloadProgress } from "@/lib/utils/format";
 
 const SETUP_MESSAGES = {
   loading: "Checking and loading…",
@@ -29,12 +29,12 @@ export interface PolishModelRowInput {
   transfer?: ModelTransfer;
 }
 
-export interface PolishModelRowStatus {
+interface PolishModelRowStatus {
   message: string;
   tone: "error" | "muted";
 }
 
-export type PolishModelRowAction =
+type PolishModelRowAction =
   | { kind: "none" }
   | { kind: "repair" }
   | ({ kind: "model" } & ModelActionPresentation);
@@ -92,8 +92,9 @@ const rowStatus = (
     return { message: error, tone: "error" };
   }
   if (isDeleting) {
-    return { message: "Deleting…", tone: "muted" };
+    return { message: "Removing…", tone: "muted" };
   }
+  // The head says it downloads, so the option keeps its description.
   if (isDownloading) {
     return;
   }
@@ -105,10 +106,7 @@ const rowStatus = (
     return { message: activeStatus.message, tone: "error" };
   }
   if (!model.is_downloaded && model.partial_download_mb !== null) {
-    return {
-      message: `${formatModelSize(model.partial_download_mb)} of ${formatModelSize(model.download_size_mb)} downloaded`,
-      tone: "muted",
-    };
+    return { message: "Download paused.", tone: "muted" };
   }
 };
 
@@ -135,22 +133,63 @@ const rowAction = (
     : { kind: "none" };
 };
 
-/** What one language model row shows: progress, a status line and its one action. */
+/** How much is on disk: live while it downloads, frozen while paused. */
+const downloadedPercentage = (
+  input: PolishModelRowInput,
+  isDownloading: boolean
+) => {
+  const { model, transfer } = input;
+  if (isDownloading) {
+    return transfer?.phase === "downloading" ? transfer.percentage : undefined;
+  }
+  if (!model.is_downloaded && model.partial_download_mb !== null) {
+    return (model.partial_download_mb / model.download_size_mb) * 100;
+  }
+};
+
+const isStartingDownload = ({ isSelecting, model }: PolishModelRowInput) =>
+  isSelecting && !model.is_downloaded;
+
+/** The line in the action's place: only while bytes move or files are checked. */
+const progressLine = (
+  percentage: number | undefined,
+  isDownloading: boolean,
+  isVerifying: boolean
+) => {
+  if (isDownloading && percentage !== undefined) {
+    return { percentage };
+  }
+  return isVerifying || isDownloading ? { percentage: null } : undefined;
+};
+
+const isVerifyingRow = ({
+  activeStatus,
+  isSelecting,
+  model,
+  transfer,
+}: PolishModelRowInput) =>
+  (transfer?.phase === "verifying" && (isSelecting || model.is_downloading)) ||
+  activeStatus?.state === "verifying";
+
 export const polishModelRowState = (input: PolishModelRowInput) => {
   const isDownloading = isDownloadingRow(input);
+  const isVerifying = isVerifyingRow(input);
+  const percentage = downloadedPercentage(input, isDownloading);
+  const totalMb = input.model.download_size_mb;
   return {
     action: rowAction(input, isDownloading),
-    download:
-      isDownloading && input.transfer?.phase === "downloading"
-        ? { percentage: input.transfer.percentage }
-        : undefined,
     isDownloading,
     isInUse: input.model.is_active && input.model.is_downloaded,
-    isVerifying:
-      (input.transfer?.phase === "verifying" &&
-        (input.isSelecting || input.model.is_downloading)) ||
-      input.activeStatus?.state === "verifying",
+    progress: progressLine(
+      percentage,
+      isDownloading,
+      isVerifying || isStartingDownload(input)
+    ),
     status: rowStatus(input, isDownloading),
+    transferSpec:
+      percentage === undefined
+        ? undefined
+        : formatDownloadProgress((totalMb * percentage) / 100, totalMb),
   };
 };
 
@@ -179,7 +218,7 @@ const activeStatusOf = ({
   return followsActive ? status : undefined;
 };
 
-/** Row inputs for every catalog model; the whole list is busy while any model changes. */
+/** The whole list is busy while any model changes. */
 export const polishCatalogRows = (
   options: PolishCatalogRowsOptions
 ): PolishModelRowInput[] => {

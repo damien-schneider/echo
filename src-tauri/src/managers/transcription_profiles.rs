@@ -9,7 +9,6 @@ pub struct TranscriptionProfileSpec {
     pub description: &'static str,
     pub id: &'static str,
     pub label: &'static str,
-    pub model_name: &'static str,
     pub sha256: &'static str,
     pub size: TranscriptionModelSize,
     pub filename: &'static str,
@@ -22,10 +21,9 @@ pub struct TranscriptionProfileSpec {
 
 const TRANSCRIPTION_PROFILES: [TranscriptionProfileSpec; 3] = [
     TranscriptionProfileSpec {
-        description: "Fastest multilingual transcription for lower-memory computers.",
+        description: "Whisper Small. Fastest, for computers with less memory.",
         id: "small",
         label: "Small",
-        model_name: "Whisper Small",
         sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
         size: TranscriptionModelSize::Small,
         filename: "ggml-small-q5_1.bin",
@@ -35,10 +33,9 @@ const TRANSCRIPTION_PROFILES: [TranscriptionProfileSpec; 3] = [
         memory_mb: 469,
     },
     TranscriptionProfileSpec {
-        description: "Best balance of multilingual accuracy and realtime speed.",
+        description: "Whisper Large v3 Turbo. The best balance of accuracy and speed.",
         id: "medium",
         label: "Medium",
-        model_name: "Whisper Large v3 Turbo",
         sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
         size: TranscriptionModelSize::Medium,
         filename: "ggml-large-v3-turbo-q5_0.bin",
@@ -49,10 +46,9 @@ const TRANSCRIPTION_PROFILES: [TranscriptionProfileSpec; 3] = [
         memory_mb: 857,
     },
     TranscriptionProfileSpec {
-        description: "Highest multilingual accuracy for powerful computers.",
+        description: "Whisper Large v3. Most accurate, for powerful computers.",
         id: "large",
         label: "Large",
-        model_name: "Whisper Large v3",
         sha256: "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1",
         size: TranscriptionModelSize::Large,
         filename: "ggml-large-v3-q5_0.bin",
@@ -94,7 +90,6 @@ pub struct TranscriptionProfileStatus {
     pub is_recommended: bool,
     pub label: &'static str,
     pub memory_mb: u64,
-    pub model_name: &'static str,
     pub partial_download_mb: Option<u64>,
     pub size: TranscriptionModelSize,
 }
@@ -119,7 +114,6 @@ where
                 is_recommended: profile.size == TranscriptionModelSize::default(),
                 label: profile.label,
                 memory_mb: profile.memory_mb,
-                model_name: profile.model_name,
                 partial_download_mb: artifact.partial_download_mb,
                 size: profile.size,
             }

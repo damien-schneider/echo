@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useEffectEvent } from "react";
-import { z } from "zod";
+import { type ChatNotice, chatFailure } from "@/features/overlay-chat/chat";
 import type { ChatDictationState } from "@/features/overlay-chat/session/chat-session-store";
 import { listenTranscriptionProgress } from "@/features/overlay-controls/runtime/overlay-event-registrations";
 import {
@@ -20,14 +20,12 @@ export interface ChatDictation {
 
 interface ChatDictationPorts {
   onDictated: (dictated: DictatedTranscript) => void;
-  onError: (message: string) => void;
+  onError: (failure: ChatNotice) => void;
   onHeard: (preview: string) => void;
   onStateChange: (state: ChatDictationState) => void;
   preview: string;
   state: ChatDictationState;
 }
-
-const DictationFailureSchema = z.string().catch("Couldn’t dictate. Try again.");
 
 const takeDictated = async () => {
   const payload = await invoke<unknown>(CHAT_DICTATION_COMMAND.take);
@@ -80,14 +78,14 @@ export const useChatDictation = ({
     onStateChange("recording");
     invoke(CHAT_DICTATION_COMMAND.start).catch((caught) => {
       onStateChange("idle");
-      onError(DictationFailureSchema.parse(caught));
+      onError(chatFailure(caught, "dictate"));
     });
   };
   const stop = () => {
     onStateChange("transcribing");
     invoke(CHAT_DICTATION_COMMAND.stop).catch((caught) => {
       onStateChange("idle");
-      onError(DictationFailureSchema.parse(caught));
+      onError(chatFailure(caught, "dictate"));
     });
   };
   return {

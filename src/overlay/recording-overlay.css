@@ -60,8 +60,8 @@
   --cui-button-hover-background-image: var(--cui-button-background-image);
   --cui-button-hover-foreground: var(--cui-button-foreground);
   transition:
-    color 120ms ease-out,
-    background-color 120ms ease-out;
+    color var(--e-dur-1) var(--e-ease-out),
+    background-color var(--e-dur-1) var(--e-ease-out);
 }
 
 /* so hover paints from the native pointer instead, the same way for every island button */
@@ -88,7 +88,7 @@
     :disabled
   ) {
   --cui-button-background: transparent;
-  --cui-button-background-image: var(--e-raised-hover-fill);
+  --e-surface-tint: var(--hover-fill);
 }
 
 :where(:root:not([data-native-hover]))
@@ -106,10 +106,15 @@
   --echo-panel-inset: 22px;
   position: relative;
   width: min(496px, calc(100vw - 32px));
-  padding: 8px 14px 16px var(--echo-panel-inset);
+  padding: 8px var(--echo-panel-inset) 16px;
   color: var(--e-fg-1);
   background: transparent;
   border-radius: 0 0 32px 32px;
+}
+
+/* a ghost ✕ shows only its glyph: the disc hangs into the inset so the glyph lands on the actions' edge */
+.echo-island-panel .echo-island-close[data-variant="ghost"] {
+  margin-inline-end: -7.5px;
 }
 
 /* work in flight folds the panel to one line and its bar, like the island's other progress */

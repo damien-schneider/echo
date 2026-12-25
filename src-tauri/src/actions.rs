@@ -10,7 +10,8 @@ use crate::managers::transcription::{
 };
 use crate::model_pass::{routed_model_pass, ModelPass, ModelPassOutcome, Spoken, ToolResult};
 use crate::overlay::{
-    show_model_required_overlay, show_tool_overlay, show_transcribing_overlay, show_warning_overlay,
+    show_notice_overlay, show_tool_overlay, show_transcribing_overlay, show_warning_overlay,
+    IslandNotice,
 };
 use crate::settings::{get_settings, AppSettings};
 use crate::tray::{change_tray_icon, TrayIconState};
@@ -75,16 +76,27 @@ async fn apply_end_of_recording_action(
     hm: Arc<HistoryManager>,
 ) {
     match action {
-        EndOfRecordingAction::NothingToPaste => end_empty(&ah, gen, NO_SPEECH),
+        EndOfRecordingAction::NothingToPaste => end_empty(&ah, gen, IslandNotice::NoSpeech),
         EndOfRecordingAction::NoTextInAudio => {
-            let notice = keep_untranscribed(&hm, samples, NO_SPEECH).await;
-            end_empty(&ah, gen, &notice);
+            let notice = if keep_untranscribed(&hm, samples).await {
+                IslandNotice::NoSpeechKept
+            } else {
+                IslandNotice::NoSpeech
+            };
+            end_empty(&ah, gen, notice);
         }
         EndOfRecordingAction::StoppedBeforeCapture => {
-            end_empty(&ah, gen, "Stopped before the microphone was ready");
+            end_empty(&ah, gen, IslandNotice::StoppedBeforeMicrophone);
         }
         EndOfRecordingAction::DecodeFailed(message) => {
-            let notice = keep_untranscribed(&hm, samples, &message).await;
+            let notice = if keep_untranscribed(&hm, samples).await {
+                format!(
+                    "{}. The audio is kept in History.",
+                    message.trim_end_matches('.')
+                )
+            } else {
+                message
+            };
             end_with_error(&ah, gen, &notice);
         }
         EndOfRecordingAction::ShowError(message) => end_with_error(&ah, gen, &message),
@@ -123,18 +135,19 @@ async fn apply_end_of_recording_action(
     }
 }
 
-const NO_SPEECH: &str = "No speech detected";
+/// The engine's own words stay in the log; the island gets a sentence written for people.
+const COULDNT_TRANSCRIBE: &str = "Couldn’t transcribe this recording";
 
-/// The preview never stands in for the transcript, so the kept entry has none.
-async fn keep_untranscribed(history: &HistoryManager, samples: Vec<f32>, reason: &str) -> String {
+/// The preview never stands in for the transcript, so the kept entry has none. `true` once History has it.
+async fn keep_untranscribed(history: &HistoryManager, samples: Vec<f32>) -> bool {
     match history
         .save_transcription(samples, String::new(), None, None)
         .await
     {
-        Ok(_) => format!("{reason} — kept in History"),
+        Ok(_) => true,
         Err(error) => {
             error!("Failed to keep the untranscribed recording in History: {error:#}");
-            reason.to_string()
+            false
         }
     }
 }
@@ -150,8 +163,11 @@ fn end_with_error(ah: &AppHandle, gen: u64, message: &str) {
 }
 
 /// The chat composer shows its own empty state; anywhere else the island has to say why nothing was typed.
-fn end_empty(ah: &AppHandle, gen: u64, reason: &str) {
-    info!("Dictation ended with nothing to deliver: {reason}");
+fn end_empty(ah: &AppHandle, gen: u64, notice: IslandNotice) {
+    info!(
+        "Dictation ended with nothing to deliver: {}",
+        notice.message()
+    );
     let is_composing_chat = crate::dictation::routes_to_chat();
     crate::dictation::abandon(ah);
     if OPERATION_GENERATION.load(Ordering::SeqCst) != gen {
@@ -160,7 +176,7 @@ fn end_empty(ah: &AppHandle, gen: u64, reason: &str) {
     if is_composing_chat {
         utils::hide_recording_overlay(ah);
     } else {
-        show_warning_overlay(ah, reason);
+        show_notice_overlay(ah, notice);
     }
     change_tray_icon(ah, TrayIconState::Idle);
 }
@@ -328,8 +344,11 @@ pub fn decide_end_of_recording(
         Err(TranscribeError::TimedOut) => {
             EndOfRecordingAction::DecodeFailed("Transcription timed out".to_string())
         }
-        Err(TranscribeError::Failed(msg)) => {
-            EndOfRecordingAction::DecodeFailed(format!("Transcription failed: {msg}"))
+        Err(TranscribeError::ModelUnavailable(message)) => {
+            EndOfRecordingAction::DecodeFailed(message)
+        }
+        Err(TranscribeError::Failed(_)) => {
+            EndOfRecordingAction::DecodeFailed(COULDNT_TRANSCRIBE.to_string())
         }
         Ok(t) => {
             let cleaned = sanitize_dictation_output(&t.cleaned);
@@ -442,10 +461,10 @@ async fn maybe_convert_chinese_variant(
 pub(crate) enum ModelReadiness {
     /// Downloaded; the decode path loads it if needed.
     Ready,
-    /// Cannot record right now; show `String` and abort the press.
-    Blocked(String),
-    /// Model is downloading; show `String` and abort the press.
-    Downloading(String),
+    /// Cannot record right now; show the notice and abort the press.
+    Blocked(IslandNotice),
+    /// Model is downloading; show the notice and abort the press.
+    Downloading(IslandNotice),
 }
 
 impl ModelReadiness {
@@ -453,12 +472,9 @@ impl ModelReadiness {
     fn report_block(self, app: &AppHandle) -> Option<String> {
         match self {
             ModelReadiness::Ready => None,
-            ModelReadiness::Blocked(message) => {
-                show_model_required_overlay(app, &message);
-                Some(message)
-            }
-            ModelReadiness::Downloading(message) => {
-                show_warning_overlay(app, &message);
+            ModelReadiness::Blocked(notice) | ModelReadiness::Downloading(notice) => {
+                let message = notice.message();
+                show_notice_overlay(app, notice);
                 Some(message)
             }
         }
@@ -473,10 +489,11 @@ fn model_readiness_for_status(
     if is_downloaded {
         return ModelReadiness::Ready;
     }
+    let model = name.to_string();
     if is_downloading {
-        return ModelReadiness::Downloading(format!("Downloading the {name} model…"));
+        return ModelReadiness::Downloading(IslandNotice::TranscriptionModelDownloading { model });
     }
-    ModelReadiness::Blocked(format!("Download the {name} model to dictate"))
+    ModelReadiness::Blocked(IslandNotice::TranscriptionModelMissing { model })
 }
 
 pub(crate) fn check_model_readiness(app: &AppHandle) -> ModelReadiness {
@@ -487,9 +504,9 @@ pub(crate) fn check_model_readiness(app: &AppHandle) -> ModelReadiness {
 
     let model_manager = app.state::<Arc<ModelManager>>();
     match model_manager.get_model_info(model_id) {
-        None => ModelReadiness::Blocked(format!(
-            "The {model_id} model is unavailable. Check Settings."
-        )),
+        None => ModelReadiness::Blocked(IslandNotice::TranscriptionModelUnknown {
+            model: model_id.to_string(),
+        }),
         Some(info) => {
             model_readiness_for_status(&info.name, info.is_downloaded, info.is_downloading)
         }
@@ -561,7 +578,7 @@ impl ShortcutAction for TranscribeAction {
                     apply_end_of_recording_action(
                         ah,
                         EndOfRecordingAction::ShowError(
-                            "Recording stopped unexpectedly — please try again.".to_string(),
+                            "Recording stopped. Try again.".to_string(),
                         ),
                         gen,
                         Vec::new(),
@@ -579,7 +596,7 @@ impl ShortcutAction for TranscribeAction {
                     apply_end_of_recording_action(
                         ah,
                         EndOfRecordingAction::ShowError(
-                            "Recording stop timed out — please try again.".to_string(),
+                            "Recording took too long to stop. Try again.".to_string(),
                         ),
                         gen,
                         Vec::new(),
@@ -686,7 +703,7 @@ pub static ACTION_MAP: LazyLock<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy
 mod decision_tests {
     use super::{
         decide_end_of_recording, is_current_operation, should_apply_start_feedback,
-        EndOfRecordingAction, RecordedAudio, TranscribedText,
+        EndOfRecordingAction, RecordedAudio, TranscribedText, COULDNT_TRANSCRIBE,
     };
     use crate::managers::transcription::TranscribeError;
     use crate::model_pass::ModelPass;
@@ -733,16 +750,30 @@ mod decision_tests {
     }
 
     #[test]
-    fn a_decode_failure_keeps_the_recording() {
+    fn a_decode_failure_keeps_the_recording_and_the_engine_words_out_of_the_island() {
         let a = decide_end_of_recording(
             RecordedAudio::Audible,
-            Err(TranscribeError::Failed("model not loaded".to_string())),
+            Err(TranscribeError::Failed(
+                "ggml_metal_init failed".to_string(),
+            )),
             None,
         );
         match a {
-            EndOfRecordingAction::DecodeFailed(msg) => {
-                assert!(msg.to_lowercase().contains("model not loaded"));
-            }
+            EndOfRecordingAction::DecodeFailed(msg) => assert_eq!(msg, COULDNT_TRANSCRIBE),
+            other => panic!("expected DecodeFailed, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_missing_model_keeps_the_sentence_written_for_people() {
+        let reason = "No transcription model is loaded. Choose one in Dictate › Transcribe.";
+        let a = decide_end_of_recording(
+            RecordedAudio::Audible,
+            Err(TranscribeError::ModelUnavailable(reason.to_string())),
+            None,
+        );
+        match a {
+            EndOfRecordingAction::DecodeFailed(msg) => assert_eq!(msg, reason),
             other => panic!("expected DecodeFailed, got {other:?}"),
         }
     }
@@ -967,8 +998,13 @@ mod tests {
         let readiness = model_readiness_for_status("Medium", false, false);
 
         match readiness {
-            ModelReadiness::Blocked(message) => {
-                assert_eq!(message, "Download the Medium model to dictate");
+            ModelReadiness::Blocked(notice) => {
+                assert_eq!(
+                    notice,
+                    IslandNotice::TranscriptionModelMissing {
+                        model: "Medium".to_string()
+                    }
+                );
             }
             _ => panic!("missing model must not start an implicit download"),
         }
@@ -979,8 +1015,13 @@ mod tests {
         let readiness = model_readiness_for_status("Medium", false, true);
 
         match readiness {
-            ModelReadiness::Downloading(message) => {
-                assert_eq!(message, "Downloading the Medium model…");
+            ModelReadiness::Downloading(notice) => {
+                assert_eq!(
+                    notice,
+                    IslandNotice::TranscriptionModelDownloading {
+                        model: "Medium".to_string()
+                    }
+                );
             }
             _ => panic!("active download should block recording"),
         }

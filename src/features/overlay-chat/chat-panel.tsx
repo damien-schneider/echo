@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { MotionValue } from "motion/react";
 import type { ReactNode } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import {
   type BundledChatModel,
   BundledModelSetup,
@@ -57,7 +57,7 @@ const ChatPromptPill = ({
     onClick={menu.toggle}
     onMouseDown={(event) => event.preventDefault()}
     size="sm"
-    title="Choose a prompt, or type / in the message"
+    title="Choose a prompt"
     type="button"
     variant="ghost"
   >
@@ -201,7 +201,9 @@ const usePromptedChat = (options: PromptedChatOptions) => {
       chatPrompt
         .choose(choice)
         .catch(() =>
-          chat.showError("Echo could not remember this prompt for next time.")
+          chat.showError(
+            "Couldn’t remember this prompt for next time. Try again."
+          )
         );
     },
     setInput: chat.setInput,

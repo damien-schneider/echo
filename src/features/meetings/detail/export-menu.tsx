@@ -5,11 +5,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@ctrl-ui/react/ui/dropdown-menu";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
-import { toast } from "sonner";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { reportFailure } from "@/lib/async/report-failure";
 import type { ExportFormat } from "@/lib/types";
-import { errorMessage } from "@/lib/utils";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const TRANSCRIPT_FORMATS = [
@@ -40,21 +39,15 @@ interface ExportMenuProps {
   meetingTitle: string;
 }
 
-export const ExportMenu = ({
-  audioSrc,
-  meetingId,
-  meetingTitle,
-}: ExportMenuProps) => {
+const useMeetingExport = (meetingId: number, meetingTitle: string) => {
   const [exporting, setExporting] = useState(false);
-  const exportMeeting = useMeetingStore((s) => s.exportMeeting);
+  const exportMeeting = useMeetingStore((state) => state.exportMeeting);
   const run = async (save: () => Promise<void>) => {
     setExporting(true);
     try {
       await save();
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Couldn't export the meeting — try again")
-      );
+      reportFailure("export the meeting", error);
     } finally {
       setExporting(false);
     }
@@ -70,8 +63,23 @@ export const ExportMenu = ({
   const exportAudio = (src: string) =>
     run(async () => {
       const response = await fetch(src);
+      if (!response.ok) {
+        throw new Error(`The recording answered ${response.status}`);
+      }
       saveBlob(await response.blob(), `${meetingTitle}.wav`);
     });
+  return { exportAudio, exportTranscript, exporting };
+};
+
+export function ExportMenu({
+  audioSrc,
+  meetingId,
+  meetingTitle,
+}: ExportMenuProps) {
+  const { exportAudio, exportTranscript, exporting } = useMeetingExport(
+    meetingId,
+    meetingTitle
+  );
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -104,4 +112,4 @@ export const ExportMenu = ({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-};
+}

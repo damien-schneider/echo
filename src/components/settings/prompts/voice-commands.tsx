@@ -1,11 +1,10 @@
-import { Button } from "@ctrl-ui/react/ui/button";
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { useNavigationStore } from "@/features/navigation/navigation-store";
-import { InfoList, InfoRow, RowTag } from "@/features/selection/info-list";
+import { ChooseLanguageModelButton } from "@/features/models/language-model-link";
+import { InfoList, InfoRow, RowTag } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
@@ -32,17 +31,8 @@ const VoiceCommandsAction = ({
 }) => {
   const isUpdating = useIsSettingUpdating("voice_commands");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const openPage = useNavigationStore((s) => s.openPage);
   if (!supported) {
-    return (
-      <Button
-        onClick={() => openPage("selection", "model")}
-        size="md"
-        variant="surface"
-      >
-        Choose model
-      </Button>
-    );
+    return <ChooseLanguageModelButton />;
   }
   return (
     <Switch
@@ -55,7 +45,7 @@ const VoiceCommandsAction = ({
 };
 
 const SpeakRepliesRow = ({ commandsEnabled }: { commandsEnabled: boolean }) => {
-  const speakReplies = useSetting("tts_enabled") ?? false;
+  const speakReplies = useSettingOrDefault("tts_enabled");
   const isUpdating = useIsSettingUpdating("tts_enabled");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
@@ -81,7 +71,7 @@ export const VoiceCommandsSettings = ({
   requiredModel?: string;
 }) => {
   const supported = requiredModel === undefined;
-  const commandsEnabled = (useSetting("voice_commands") ?? true) && supported;
+  const commandsEnabled = useSettingOrDefault("voice_commands") && supported;
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
@@ -94,7 +84,7 @@ export const VoiceCommandsSettings = ({
         description={
           supported
             ? "When no text field has focus, what you say runs as a command."
-            : `Voice commands need ${requiredModel}. Choose it in Model.`
+            : `Voice commands need ${requiredModel}. Choose it in Selection › Model.`
         }
         title="Voice commands"
       />

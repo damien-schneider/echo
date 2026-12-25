@@ -1,6 +1,10 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
-import { DotHeading } from "@/components/ui/section-heading";
-import { cn } from "@/lib/cn";
+import {
+  DotHeading,
+  pageTopClass,
+  siteColumnClass,
+} from "@/components/ui/section-heading";
 
 interface PageShellProps {
   actions?: ReactNode;
@@ -13,7 +17,6 @@ interface PageShellProps {
   title: string;
 }
 
-// Subpages share the hero's top offset so the absolute header never overlaps.
 export function PageShell({
   actions,
   children,
@@ -25,32 +28,17 @@ export function PageShell({
   title,
 }: PageShellProps) {
   return (
-    <div
-      className={cn(
-        "mx-auto w-full max-w-[1440px] px-5 pt-36 sm:px-10 lg:px-40 lg:pt-[196px]",
-        className
-      )}
-    >
+    <div className={cn(siteColumnClass, pageTopClass, className)}>
       <header className="flex max-w-[760px] flex-col gap-5">
-        {meta && (
-          <p className="font-medium font-mono text-[12px] text-fg-3 uppercase tracking-[0.6px]">
-            {meta}
-          </p>
-        )}
+        {meta && <p className="type-eyebrow text-e-fg-3">{meta}</p>}
         <DotHeading
           as="h1"
-          className={
-            compact
-              ? "sm:text-[40px] lg:text-[44px]"
-              : "sm:text-[48px] lg:text-[62px] lg:leading-[1.15]"
-          }
           muted={muted}
+          size={compact ? "page-compact" : "page"}
           title={title}
         />
         {lead && (
-          <div className="max-w-[600px] text-[17px] text-fg-2 leading-[1.55]">
-            {lead}
-          </div>
+          <div className="type-lead max-w-[600px] text-e-fg-2">{lead}</div>
         )}
         {actions && (
           <div className="flex flex-wrap items-center gap-3 pt-2">

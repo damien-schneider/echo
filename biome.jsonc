@@ -3,26 +3,17 @@
   "extends": ["ultracite/core", "ultracite/react"],
   "overrides": [
     {
-      "includes": ["src/**", "!src/overlay/**", "!src/features/overlay-*/**"],
+      "includes": [
+        "src/**",
+        "!src/overlay/**",
+        "!src/features/overlay-*/**",
+        "apps/web/src/**"
+      ],
       "plugins": [
         "./node_modules/@ctrl-ui/react/lint/no-component-style-classes.grit",
         "./node_modules/@ctrl-ui/react/lint/no-component-style-props.grit",
         "./node_modules/@ctrl-ui/react/lint/no-component-part-css.grit"
       ]
-    },
-    {
-      // Allow dangerouslySetInnerHTML in specific files for JSON-LD structured data injection
-      "includes": [
-        "apps/web/src/routes/__root.tsx",
-        "apps/web/src/components/landing/faq.tsx"
-      ],
-      "linter": {
-        "rules": {
-          "security": {
-            "noDangerouslySetInnerHtml": "off"
-          }
-        }
-      }
     },
     {
       // TanStack Router uses bracket notation in filenames (e.g. sitemap[.]xml.ts) — not kebab-case

@@ -1,7 +1,7 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
 export const overlayEventFailureMessage =
-  "Echo controls lost their connection. Reopen Echo and try again.";
+  "The island lost its connection. Reopen Echo and try again.";
 
 interface EventSubscriptionOptions {
   afterSubscribe?: () => Promise<void> | void;

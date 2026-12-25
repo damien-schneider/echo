@@ -11,7 +11,6 @@ interface DockSetting {
 const START_LIMIT = 1 / 3;
 const END_LIMIT = 2 / 3;
 
-/** Where the preview draws the island: its edge, and roughly where along it. */
 export const islandPlacement = ({ edge, offset }: DockSetting) => {
   const position = offset ?? 0.5;
   let along: DockAlong = "center";

@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
-import { formatElapsed } from "@/features/meeting/format-elapsed";
 import type {
   ActivityDecoration,
   ActivityVisualState,
@@ -12,6 +11,7 @@ import {
 } from "@/features/overlay-notification/message/island-activity";
 import { listenCancellable } from "@/lib/tauri-listener";
 import { type ActiveMeeting, ActiveMeetingSchema } from "@/lib/types";
+import { formatClock } from "@/lib/utils/time-format";
 
 export interface MeetingNotice {
   actionLabel: string | null;
@@ -55,7 +55,7 @@ export const meetingNoticeFor = ({
       visualState: "processing",
     };
   }
-  const elapsed = formatElapsed(Math.max(0, now - active.start_time * 1000));
+  const elapsed = formatClock(now / 1000 - active.start_time);
   return {
     actionLabel: "Stop the meeting",
     content: lineContent("meeting", elapsed),

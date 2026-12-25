@@ -1,5 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
+import { z } from "zod";
 import { create } from "zustand";
+import { latestOnly } from "@/lib/async/latest-only";
+import {
+  dataOr,
+  LOADING,
+  type Load,
+  loaded,
+  readCommand,
+  settle,
+} from "@/lib/async/load-state";
 import { generateMeetingSummary } from "@/lib/llm/meeting-summary";
 import {
   type ActiveMeeting,
@@ -8,7 +18,9 @@ import {
   type MeetingBatchProgress,
   MeetingSchema,
   type MeetingSegment,
+  MeetingSegmentSchema,
   type MeetingStatus,
+  MeetingStatusSchema,
   type StreamingFinal,
   type StreamingInterim,
   type StreamingSource,
@@ -21,9 +33,7 @@ export interface InterimSegmentState {
   tentativeText: string;
 }
 
-export type MeetingActivity = "idle" | "recording" | "processing";
-
-export type MeetingsLoadState = "loading" | "ready" | "error";
+type MeetingActivity = "idle" | "recording" | "processing";
 
 interface MeetingStore {
   // What the backend is doing, as it last pushed it; nothing on the page decides this.
@@ -44,13 +54,7 @@ interface MeetingStore {
   interimSegments: Record<StreamingSource, InterimSegmentState | null>;
   liveSegments: MeetingSegment[];
   loadMeetings: () => Promise<void>;
-  meetings: Meeting[];
-  meetingsLoad: MeetingsLoadState;
-  renameSpeaker: (
-    meetingId: number,
-    oldLabel: string,
-    newLabel: string
-  ) => Promise<void>;
+  meetings: Load<Meeting[]>;
   retranscribeMeeting: (id: number) => Promise<MeetingStatus>;
   selectedMeeting: Meeting | null;
   selectedMeetingId: number | null;
@@ -93,13 +97,59 @@ const idleMeeting = (): Partial<MeetingStore> => ({
   streamingFinals: [],
 });
 
+const readMeeting = async (id: number) =>
+  MeetingSchema.parse(await invoke<unknown>("get_meeting", { id }));
+
+const readSegments = async (meetingId: number) =>
+  MeetingSegmentSchema.array().parse(
+    await invoke<unknown>("get_meeting_segments", { meetingId })
+  );
+
+// Status changes, summaries and deletes all reload the list: only the newest read lands.
+const readMeetings = latestOnly(() =>
+  settle(() => readCommand("list_meetings", MeetingSchema.array()))
+);
+
 // The live page reads the recording's title and start from the list; a failed load shows on Past.
 export const refreshMeetings = () => {
-  useMeetingStore
-    .getState()
-    .loadMeetings()
-    .catch(() => undefined);
+  useMeetingStore.getState().loadMeetings();
 };
+
+const NO_MEETINGS: Meeting[] = [];
+
+/** The meetings once listed; none while loading or after a failed load. */
+export const meetingsOf = (state: Pick<MeetingStore, "meetings">) =>
+  dataOr(state.meetings, NO_MEETINGS);
+
+/** Shows the list loading again, then reads it: Try again after a failed load. */
+export const retryMeetings = () => {
+  useMeetingStore.setState({ meetings: LOADING });
+  refreshMeetings();
+};
+
+// id=0 marks not-yet-persisted; post-meeting batch creates canonical row.
+const streamedSegment = (event: StreamingFinal): MeetingSegment => ({
+  audio_source: event.source,
+  confidence: null,
+  end_ms: event.end_ms,
+  id: 0,
+  meeting_id: event.meeting_id,
+  speaker_label: event.source === "system" ? "Guest" : "Speaker",
+  start_ms: event.start_ms,
+  text: event.text,
+});
+
+const markProcessing = (
+  meetings: Load<Meeting[]>,
+  id: number
+): Load<Meeting[]> =>
+  meetings.status === "ready"
+    ? loaded(
+        meetings.data.map((meeting) =>
+          meeting.id === id ? { ...meeting, status: "processing" } : meeting
+        )
+      )
+    : meetings;
 
 export const useMeetingStore = create<MeetingStore>((set, get) => ({
   activity: "idle",
@@ -162,20 +212,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
           ...state.interimSegments,
           [event.source]: null,
         },
-        // id=0 marks not-yet-persisted; post-meeting batch creates canonical row.
-        streamingFinals: [
-          ...state.streamingFinals,
-          {
-            audio_source: event.source,
-            confidence: null,
-            end_ms: event.end_ms,
-            id: 0,
-            meeting_id: event.meeting_id,
-            speaker_label: event.source === "system" ? "Guest" : "Speaker",
-            start_ms: event.start_ms,
-            text: event.text,
-          },
-        ],
+        streamingFinals: [...state.streamingFinals, streamedSegment(event)],
       };
     });
   },
@@ -219,18 +256,20 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   elapsedMs: 0,
 
   exportMeeting: async (id, format) => {
-    const content = await invoke<string>("export_meeting", { format, id });
-    return content;
+    return z
+      .string()
+      .parse(await invoke<unknown>("export_meeting", { format, id }));
   },
 
   generateSummary: async (id) => {
-    const transcript = await invoke<string>(
-      "get_meeting_transcript_for_summary",
-      { meetingId: id }
+    const transcript = z.string().parse(
+      await invoke<unknown>("get_meeting_transcript_for_summary", {
+        meetingId: id,
+      })
     );
     const summary = await generateMeetingSummary(transcript);
     await invoke("save_meeting_summary", { meetingId: id, summary });
-    const meeting = await invoke<Meeting>("get_meeting", { id });
+    const meeting = await readMeeting(id);
     if (get().selectedMeetingId === id) {
       set({ selectedMeeting: meeting });
     }
@@ -239,30 +278,12 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   liveSegments: [],
 
   loadMeetings: async () => {
-    try {
-      const meetings = MeetingSchema.array().parse(
-        await invoke<unknown>("list_meetings")
-      );
-      set({ meetings, meetingsLoad: "ready" });
-    } catch (error) {
-      set({ meetingsLoad: "error" });
-      throw error;
+    const read = await readMeetings();
+    if (read.current) {
+      set({ meetings: read.value });
     }
   },
-  meetings: [],
-  meetingsLoad: "loading",
-
-  renameSpeaker: async (meetingId, oldLabel, newLabel) => {
-    await invoke("rename_meeting_speaker", {
-      meetingId,
-      newLabel,
-      oldLabel,
-    });
-    const segments = await invoke<MeetingSegment[]>("get_meeting_segments", {
-      meetingId,
-    });
-    set({ selectedSegments: segments });
-  },
+  meetings: LOADING,
 
   retranscribeMeeting: async (id) => {
     set((state) => ({
@@ -270,15 +291,13 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
       currentMeetingId: id,
       interimSegments: emptyInterimSegments(),
       liveSegments: [],
-      meetings: state.meetings.map((meeting) =>
-        meeting.id === id ? { ...meeting, status: "processing" } : meeting
-      ),
+      meetings: markProcessing(state.meetings, id),
       streamingFinals: [],
     }));
     try {
-      return await invoke<MeetingStatus>("retranscribe_meeting", {
-        meetingId: id,
-      });
+      return MeetingStatusSchema.parse(
+        await invoke<unknown>("retranscribe_meeting", { meetingId: id })
+      );
     } catch (error) {
       set({ currentMeetingId: null });
       throw error;
@@ -291,10 +310,10 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   selectMeeting: async (id) => {
     set({ selectedMeetingId: id });
     try {
-      const meeting = await invoke<Meeting>("get_meeting", { id });
-      const segments = await invoke<MeetingSegment[]>("get_meeting_segments", {
-        meetingId: id,
-      });
+      const [meeting, segments] = await Promise.all([
+        readMeeting(id),
+        readSegments(id),
+      ]);
       if (get().selectedMeetingId === id) {
         set({ selectedMeeting: meeting, selectedSegments: segments });
       }
@@ -309,7 +328,9 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   setElapsedMs: (ms) => set({ elapsedMs: ms }),
 
   startMeeting: async (title) => {
-    const id = await invoke<number>("start_meeting", { title: title ?? null });
+    const id = z
+      .number()
+      .parse(await invoke<unknown>("start_meeting", { title: title ?? null }));
     set({
       batchProgress: {},
       currentMeetingId: id,
@@ -337,7 +358,7 @@ export const useMeetingStore = create<MeetingStore>((set, get) => ({
   },
 }));
 
-export type PastPageView = "detail" | "list";
+type PastPageView = "detail" | "list";
 
 /** A past meeting shows once it has loaded; until then the list stays. */
 export const pastPageView = (

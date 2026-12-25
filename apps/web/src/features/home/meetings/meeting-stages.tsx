@@ -1,31 +1,70 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { DotIcon } from "@echo/ui/dot-icon";
+import {
+  DemoToggle,
+  demoAttributes,
+  stageFrameClass,
+} from "@/components/motion/demo-toggle";
+import { useProgressiveCount } from "@/components/motion/use-progressive-count";
+import { useStage } from "@/components/motion/use-stage";
+import { Caret } from "@/components/product/caret";
 import { Island, IslandButton } from "@/components/product/island";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { SpeakerLanes } from "@/features/home/meetings/speaker-lanes";
-import { cn } from "@/lib/cn";
+import { MockButton } from "@/components/product/mock-button";
+import {
+  meetingMinutes,
+  SpeakerLanes,
+} from "@/features/home/meetings/speaker-lanes";
 
-const stageClass = "rounded-[24px] bg-surface shadow-stage";
+const startSteps = [
+  { id: "recorded", ms: 2400 },
+  { id: "recording", ms: 4600 },
+] as const;
+
+// The clock runs about 170 times real speed: a 12:48 meeting plays in 4.4 s.
+const clockTickMs = 40;
+const clockTicks = 110;
+
+function formatElapsed(minutes: number) {
+  const whole = Math.floor(minutes);
+  const seconds = Math.round((minutes - whole) * 60);
+  return `${String(whole).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
 
 export function StartStage() {
+  const stage = useStage(startSteps);
+  const ticks = useProgressiveCount({
+    intervalMs: clockTickMs,
+    isActive: stage.id === "recording",
+    isPlaying: stage.isPlaying,
+    total: clockTicks,
+  });
+  const elapsed =
+    stage.id === "recording"
+      ? (meetingMinutes * ticks) / clockTicks
+      : meetingMinutes;
   return (
-    <div
-      aria-label="The island counting a running meeting, above two recording lanes for your mic and the call"
-      className={cn(stageClass, "relative h-[280px] overflow-hidden")}
-      role="img"
-    >
-      <Island className="mx-auto flex h-11 w-[310px] items-center gap-2.5 px-2.5">
-        <span className="size-[7px] rounded-full bg-rec shadow-rec" />
-        <span className="flex-1 font-medium font-mono text-[13px] text-fg-1">
-          12:48
-        </span>
-        <IslandButton glyph="minus" tone="ghost" />
-        <span className="flex h-7 items-center gap-1.5 rounded-full bg-linear-to-b from-raised-hi to-raised px-[11px] font-medium text-[12.5px] text-fg-1 shadow-raised">
-          <DotIcon className="size-[13px]" glyph="stop" />
-          Stop
-        </span>
-      </Island>
-      <div className="absolute inset-x-5 top-[100px] sm:inset-x-16">
-        <SpeakerLanes />
+    <div className="relative" ref={stage.ref} {...demoAttributes(stage)}>
+      <div
+        aria-label="The island counting a running meeting, above two recording lanes for your mic and the call"
+        className={cn(stageFrameClass, "relative h-[280px] overflow-hidden")}
+        role="img"
+      >
+        <Island className="mx-auto flex h-11 w-[calc(100%-112px)] max-w-[310px] items-center gap-2.5 px-2.5">
+          <span className="size-[7px] rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
+          <span className="type-mono flex-1 font-medium text-e-fg-1">
+            {formatElapsed(elapsed)}
+          </span>
+          <IslandButton glyph="minus" variant="ghost" />
+          <MockButton>
+            <DotIcon name="stop" />
+            Stop
+          </MockButton>
+        </Island>
+        <div className="absolute inset-x-5 top-[100px] sm:inset-x-16">
+          <SpeakerLanes elapsed={elapsed} />
+        </div>
       </div>
+      <DemoToggle stage={stage} />
     </div>
   );
 }
@@ -33,45 +72,79 @@ export function StartStage() {
 const liveLines = [
   {
     said: "If we move the launch to Monday, Northwind can join the review.",
-    speaker: "Speaker",
+    speaker: "You",
     stamp: "12:31",
   },
   {
-    said: "Monday works. I'll send Northwind the invite today.",
-    speaker: "Guest",
+    said: "Monday works. I’ll send Northwind the invite today.",
+    speaker: "Speaker 1",
     stamp: "12:39",
   },
   {
     said: "Then the pricing copy has to be final by Friday.",
-    speaker: "Guest",
+    speaker: "Speaker 2",
     stamp: "12:44",
+  },
+  {
+    said: "Tom, can you take the pricing copy",
+    speaker: "You",
+    stamp: "12:48",
   },
 ] as const;
 
-function TranscriptLine({
-  isLive = false,
-  said,
-  speaker,
-  stamp,
-}: {
-  isLive?: boolean;
+const liveSteps = [
+  { id: "talking", ms: 3200 },
+  { id: "cleared", ms: 600 },
+  { id: "line-1", ms: 1100 },
+  { id: "line-2", ms: 1100 },
+  { id: "line-3", ms: 1100 },
+] as const;
+
+type LiveStep = (typeof liveSteps)[number]["id"];
+
+const linesShown: Record<LiveStep, number> = {
+  cleared: 0,
+  "line-1": 1,
+  "line-2": 2,
+  "line-3": 3,
+  talking: 4,
+};
+
+interface TranscriptLineProps {
+  isLive: boolean;
+  isShown: boolean;
   said: string;
   speaker: string;
   stamp: string;
-}) {
+}
+
+function TranscriptLine({
+  isLive,
+  isShown,
+  said,
+  speaker,
+  stamp,
+}: TranscriptLineProps) {
   return (
-    <li className="flex gap-4">
+    <li
+      className={cn(
+        "flex gap-4 transition-opacity",
+        isShown
+          ? "opacity-100 duration-(--e-dur-3)"
+          : "opacity-0 duration-(--e-dur-1)"
+      )}
+    >
       <span className="flex w-[84px] shrink-0 items-center gap-2 self-start pt-[7px]">
         <span
           className={cn(
-            "size-[7px] rounded-full",
-            isLive ? "bg-lit shadow-glow" : "bg-fg-3"
+            "size-[7px] rounded-full transition-colors duration-(--e-dur-2)",
+            isLive ? "bg-e-lit shadow-[0_0_6px_var(--e-glow-3)]" : "bg-e-fg-3"
           )}
         />
         <span
           className={cn(
-            "font-medium text-[13px]",
-            isLive ? "text-fg-1" : "text-fg-2"
+            "type-label font-medium",
+            isLive ? "text-e-fg-1" : "text-e-fg-2"
           )}
         >
           {speaker}
@@ -79,16 +152,14 @@ function TranscriptLine({
       </span>
       <p
         className={cn(
-          "flex-1 text-[15px] leading-[1.5] sm:text-[17px]",
-          isLive ? "text-fg-1" : "text-fg-2"
+          "type-copy-sm sm:type-lead flex-1 leading-[1.5]",
+          isLive ? "text-e-fg-1" : "text-e-fg-2"
         )}
       >
         {said}
-        {isLive && (
-          <span className="ml-0.5 inline-block h-5 w-0.5 animate-caret rounded-[1px] bg-lit align-[-4px] shadow-glow" />
-        )}
+        <Caret className="ml-0.5 h-5 align-[-4px]" isVisible={isLive} />
       </p>
-      <span className="hidden pt-[5px] font-mono text-[12px] text-fg-4 sm:block">
+      <span className="type-mono hidden pt-[5px] text-e-fg-3 sm:block">
         {stamp}
       </span>
     </li>
@@ -96,33 +167,41 @@ function TranscriptLine({
 }
 
 export function LiveStage() {
+  const stage = useStage(liveSteps);
+  const shown = linesShown[stage.id];
+  const latest = liveLines[Math.max(0, shown - 1)] ?? liveLines[0];
   return (
-    <div
-      className={cn(stageClass, "flex flex-col gap-7 px-5 pt-7 pb-10 sm:px-10")}
-    >
-      <div className="flex items-center gap-2.5">
-        <span className="size-2 rounded-full bg-rec shadow-rec" />
-        <span className="flex-1 font-semibold text-[15px] text-fg-1">
-          Launch review
-        </span>
-        <span className="font-medium font-mono text-[13px] text-fg-1">
-          12:48
-        </span>
-      </div>
-      <ul
-        aria-label="Live transcript example"
-        className="flex flex-col gap-[18px]"
+    <div className="relative" ref={stage.ref} {...demoAttributes(stage)}>
+      <div
+        className={cn(
+          stageFrameClass,
+          "flex flex-col gap-7 px-5 pt-7 pb-12 sm:px-10"
+        )}
       >
-        {liveLines.map((line) => (
-          <TranscriptLine key={line.stamp} {...line} />
-        ))}
-        <TranscriptLine
-          isLive
-          said="Tom, can you take the pricing copy"
-          speaker="Speaker"
-          stamp="12:48"
-        />
-      </ul>
+        <div className="flex items-center gap-2.5">
+          <span className="size-2 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
+          <span className="type-copy-sm flex-1 font-semibold text-e-fg-1">
+            Launch review
+          </span>
+          <span className="type-mono font-medium text-e-fg-1">
+            {latest.stamp}
+          </span>
+        </div>
+        <ul
+          aria-label="Live transcript example"
+          className="flex flex-col gap-[18px]"
+        >
+          {liveLines.map((line, position) => (
+            <TranscriptLine
+              isLive={position === shown - 1}
+              isShown={position < shown}
+              key={line.stamp}
+              {...line}
+            />
+          ))}
+        </ul>
+      </div>
+      <DemoToggle stage={stage} />
     </div>
   );
 }

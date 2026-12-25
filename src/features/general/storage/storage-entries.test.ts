@@ -17,7 +17,6 @@ const profile = (
   is_recommended: false,
   label: "Medium",
   memory_mb: 857,
-  model_name: "Whisper Large v3 Turbo",
   partial_download_mb: null,
   size: "medium" as const,
   ...overrides,

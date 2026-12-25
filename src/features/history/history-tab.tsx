@@ -11,7 +11,7 @@ import { HistoryErrorState } from "@/features/history/states/history-error-state
 import { useHistoryRailBadges } from "@/features/history/use-history-rail-badges";
 import type { SubPageId } from "@/features/navigation/navigation";
 import { useActivePage } from "@/features/navigation/navigation-store";
-import { useStopPlaybackOnLeave } from "@/features/playback/playback-store";
+import { useStopPlaybackOnUnmount } from "@/features/playback/playback-store";
 import { TabPage } from "@/features/shell/tab-page";
 
 const HISTORY_PAGES: Record<SubPageId<"history">, () => ReactNode> = {
@@ -26,7 +26,7 @@ export function HistoryTab() {
   const page = useActivePage("history");
   useHistorySources();
   useHistoryRailBadges();
-  useStopPlaybackOnLeave();
+  useStopPlaybackOnUnmount();
   return (
     <TabPage
       actions={
@@ -45,8 +45,9 @@ export function HistoryTab() {
           detail={detail}
           onRetry={() => {
             reset();
-            useHistorySourcesStore.getState().retryAll();
+            useHistorySourcesStore.getState().retry();
           }}
+          subject="your history"
         />
       )}
       tab="history"

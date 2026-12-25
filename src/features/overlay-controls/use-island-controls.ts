@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { polishControlIntent } from "@/features/overlay-controls/recording-overlay-state";
 import { invokeOverlayControl } from "@/features/overlay-controls/runtime/control-invocation";
 import {
   beginIslandCollapse,
   finishIslandCollapse,
+  finishIslandLeave,
+  ISLAND_ACTIONS_EXIT_SECONDS,
   initialIslandControlMotionState,
   revealIslandControls,
 } from "@/features/overlay-controls/runtime/island-control-state";
@@ -25,11 +27,22 @@ interface IslandControlOptions {
 const requestNotification = (surface: NotificationRequest) =>
   invoke(NOTIFICATION_REQUEST_COMMAND, { surface }).catch(() => undefined);
 
+// the actions fade out in place first; only then does the shell fold over the spot they held
 const useIslandSurface = () => {
   const [surface, setSurface] = useState(initialIslandControlMotionState);
+  const isLeaving = surface.motionPhase === "leaving";
+  useEffect(() => {
+    if (!isLeaving) {
+      return;
+    }
+    const timer = setTimeout(
+      () => setSurface(finishIslandLeave),
+      ISLAND_ACTIONS_EXIT_SECONDS * 1000
+    );
+    return () => clearTimeout(timer);
+  }, [isLeaving]);
   return {
     collapseControls: () => setSurface(beginIslandCollapse),
-    dismissControls: () => setSurface(initialIslandControlMotionState),
     finishCollapse: () => setSurface(finishIslandCollapse),
     showControls: () => setSurface(revealIslandControls),
     surface,
@@ -61,26 +74,25 @@ export const useIslandControls = ({
   const island = useIslandSurface();
   const invokeControl = useControlInvocation();
   const openChat = () => {
-    island.dismissControls();
+    island.collapseControls();
     requestNotification("chat");
   };
   const polish = () => {
     if (polishControlIntent(polishStatus) === "run") {
       return invokeControl("polish");
     }
-    island.dismissControls();
+    island.collapseControls();
     requestNotification("panel");
   };
 
   return {
     collapseControls: island.collapseControls,
-    dismissControls: island.dismissControls,
     finishCollapse: island.finishCollapse,
     isControlsOpen: island.surface.isControlsOpen,
     motionPhase: island.surface.motionPhase,
     openChat,
     openSettings: () => {
-      island.dismissControls();
+      island.collapseControls();
       return invokeControl("open_settings");
     },
     polish,

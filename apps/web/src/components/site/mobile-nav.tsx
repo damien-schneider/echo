@@ -1,95 +1,159 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { Button, ButtonLink } from "@ctrl-ui/react/ui/button";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from "@ctrl-ui/react/ui/popover";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   primaryNavLinks,
   secondaryNavLinks,
 } from "@/components/site/site-nav-links";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { LumenButton, LumenButtonLink } from "@/components/ui/lumen-button";
+import { GlyphSwap } from "@/components/ui/swap";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { githubRepoUrl } from "@/lib/site-links";
 
 const navLinks = [...primaryNavLinks, ...secondaryNavLinks];
 
-// Escape closes the panel from anywhere and hands focus back to the toggle.
-function useEscapeKey(active: boolean, onEscape: () => void) {
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onEscape();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [active, onEscape]);
-}
+// 44 px pills 8 px inside a 30 px panel corner: 22 + 8 = 30, so every corner is concentric.
+const pillClass = "[--cui-button-height:44px]";
 
-function MobilePanel({ onClose }: { onClose: () => void }) {
+function MobileLinks({
+  onNavigate,
+}: {
+  onNavigate: (hash: string | null) => void;
+}) {
   return (
-    <nav
-      aria-label="Mobile"
-      className="absolute inset-x-3 top-[56px] flex flex-col gap-1 rounded-[24px] bg-surface-hi p-3 shadow-window"
-      id="echo-navigation"
-    >
+    <nav aria-label="Mobile" className="flex flex-col gap-1 p-2">
       {navLinks.map((link) => (
         <Link
-          className="rounded-full px-4 py-2.5 font-medium text-[15px] text-fg-2 hover:bg-fill-2 hover:text-fg-1"
+          className="type-copy-sm flex min-h-11 items-center rounded-full px-4 font-medium text-e-fg-2 transition-[background-color,color,scale] hover:bg-e-fill-1 hover:text-e-fg-1 active:scale-[0.99] active:bg-e-fill-2"
           hash={link.hash}
           key={link.hash}
-          onClick={onClose}
+          onClick={() => onNavigate(link.hash)}
           to="/"
         >
           {link.label}
         </Link>
       ))}
       <div className="mt-2 flex gap-2">
-        <LumenButtonLink
-          className="flex-1"
+        <ButtonLink
+          className={cn("flex-1", pillClass)}
           href={githubRepoUrl}
-          onClick={onClose}
+          onClick={() => onNavigate(null)}
           rel="noopener noreferrer"
+          size="md"
           target="_blank"
+          variant="surface"
         >
           GitHub
-        </LumenButtonLink>
-        <LumenButtonLink
-          className="flex-1"
-          onClick={onClose}
+        </ButtonLink>
+        <ButtonLink
+          className={cn("flex-1", pillClass)}
+          onClick={() => onNavigate("download")}
           render={<Link hash="download" to="/" />}
-          tone="primary"
+          size="md"
+          variant="solid"
         >
           Download
-        </LumenButtonLink>
+        </ButtonLink>
       </div>
     </nav>
   );
 }
 
-export function MobileNav() {
+// Focus stays in a modal popover only if it holds a close control; this one shows itself only to the keyboard.
+function KeyboardClose() {
+  return (
+    <span className="absolute top-2 right-2 opacity-0 transition-opacity has-[:focus-visible]:opacity-100">
+      <PopoverClose
+        render={
+          <Button
+            aria-label="Close navigation"
+            className={pillClass}
+            iconOnly
+            size="md"
+            variant="ghost"
+          />
+        }
+      >
+        <DotIcon name="close" />
+      </PopoverClose>
+    </span>
+  );
+}
+
+// After an in-page link, focus moves on to that section instead of back to the menu button.
+function useMenuState() {
   const [isOpen, setIsOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  useEscapeKey(isOpen, () => {
-    setIsOpen(false);
-    toggleRef.current?.focus();
-  });
+  const destination = useRef<string | null>(null);
+  return {
+    isOpen,
+    navigate: (hash: string | null) => {
+      destination.current = hash;
+      setIsOpen(false);
+    },
+    onOpenChange: (open: boolean) => {
+      if (open) {
+        destination.current = null;
+      }
+      setIsOpen(open);
+    },
+    onOpenChangeComplete: (open: boolean) => {
+      if (!open && destination.current) {
+        document
+          .getElementById(destination.current)
+          ?.focus({ preventScroll: true });
+      }
+    },
+    returnsFocus: () => destination.current === null,
+  };
+}
+
+// Popover gives outside-press, Escape and focus return for free.
+export function MobileNav() {
+  const menu = useMenuState();
   return (
     <div className="flex items-center gap-1 lg:hidden">
       <ThemeToggle />
-      <LumenButton
-        aria-controls="echo-navigation"
-        aria-expanded={isOpen}
-        aria-label="Toggle navigation"
-        iconOnly
-        onClick={() => setIsOpen(!isOpen)}
-        ref={toggleRef}
-        tone="ghost"
+      <Popover
+        modal
+        onOpenChange={menu.onOpenChange}
+        onOpenChangeComplete={menu.onOpenChangeComplete}
+        open={menu.isOpen}
       >
-        <DotIcon glyph={isOpen ? "close" : "menu"} />
-      </LumenButton>
-      {isOpen && <MobilePanel onClose={() => setIsOpen(false)} />}
+        <PopoverTrigger
+          render={
+            <Button
+              aria-expanded={menu.isOpen}
+              aria-label="Toggle navigation"
+              iconOnly
+              size="md"
+              variant="ghost"
+            />
+          }
+        >
+          <GlyphSwap
+            current={menu.isOpen ? "close" : "menu"}
+            glyphs={["menu", "close"]}
+          />
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="relative w-[calc(100vw-24px)] max-w-[360px] [--cui-popup-radius:30px]"
+          finalFocus={menu.returnsFocus}
+          id="echo-navigation"
+          padding="none"
+          sideOffset={8}
+        >
+          <MobileLinks onNavigate={menu.navigate} />
+          <KeyboardClose />
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

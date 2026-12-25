@@ -12,8 +12,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@ctrl-ui/react/ui/popover";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   LANGUAGES,
@@ -21,20 +21,45 @@ import {
 } from "@/lib/constants/languages";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
-/** The language you dictate in, picked from a searchable list. */
+
+const AUTO_DETECT = "Auto-detect";
+
+const LanguageList = ({
+  onSelect,
+}: {
+  onSelect: (language: TranscriptionLanguage) => void;
+}) => (
+  <Command>
+    <CommandInput placeholder="Search languages…" />
+    <CommandList>
+      <CommandEmpty>No language found.</CommandEmpty>
+      <CommandGroup>
+        {LANGUAGES.map((language) => (
+          <CommandItem
+            key={language.value}
+            onSelect={() => onSelect(language.value)}
+            value={language.label}
+          >
+            {language.label}
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    </CommandList>
+  </Command>
+);
+
 export const LanguageSelector = () => {
-  const selectedLanguage = useSetting("selected_language") || "auto";
+  const selectedLanguage = useSettingOrDefault("selected_language");
   const isLanguageUpdating = useIsSettingUpdating("selected_language");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const [isOpen, setIsOpen] = useState(false);
+  // The list's own label ("Auto-detect"), so the trigger and the list agree
   const selectedLanguageName =
-    selectedLanguage === "auto"
-      ? "Auto"
-      : (LANGUAGES.find((lang) => lang.value === selectedLanguage)?.label ??
-        "Auto");
+    LANGUAGES.find((lang) => lang.value === selectedLanguage)?.label ??
+    AUTO_DETECT;
   const handleLanguageSelect = async (language: TranscriptionLanguage) => {
     setIsOpen(false);
     await updateSetting("selected_language", language);
@@ -60,23 +85,7 @@ export const LanguageSelector = () => {
           <DotIcon className="text-e-fg-3" name="chevron-down" size={12} />
         </PopoverTrigger>
         <PopoverContent align="end" className="w-64" padding="none">
-          <Command>
-            <CommandInput placeholder="Search languages…" />
-            <CommandList>
-              <CommandEmpty>No language found.</CommandEmpty>
-              <CommandGroup>
-                {LANGUAGES.map((language) => (
-                  <CommandItem
-                    key={language.value}
-                    onSelect={() => handleLanguageSelect(language.value)}
-                    value={language.label}
-                  >
-                    {language.label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
+          <LanguageList onSelect={handleLanguageSelect} />
         </PopoverContent>
       </Popover>
     </SettingRow>

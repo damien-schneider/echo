@@ -1,4 +1,28 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ReactNode } from "react";
+import {
+  DemoToggle,
+  demoAttributes,
+  stageFrameClass,
+} from "@/components/motion/demo-toggle";
+import { useStage } from "@/components/motion/use-stage";
+import { MockButton } from "@/components/product/mock-button";
+import { Swap } from "@/components/ui/swap";
+import { staggerDelay } from "@/lib/stagger";
+
+const notesSteps = [
+  { id: "written", ms: 3800 },
+  { id: "summarizing", ms: 1500 },
+] as const;
+
+function writtenClass(isWritten: boolean, position: number) {
+  return cn(
+    "transition-opacity",
+    isWritten
+      ? cn("opacity-100 duration-(--e-dur-3)", staggerDelay(position * 3))
+      : "opacity-0 duration-(--e-dur-1)"
+  );
+}
 
 const decisions = [
   "The launch moves to Monday at 10.",
@@ -17,14 +41,16 @@ const openQuestions = [
 
 function NotesGroup({
   children,
+  className,
   label,
 }: {
   children: ReactNode;
+  className: string;
   label: string;
 }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <h4 className="font-medium text-[13px] text-fg-3">{label}</h4>
+    <div className={cn("flex flex-col gap-2.5", className)}>
+      <h4 className="type-label font-medium text-e-fg-3">{label}</h4>
       {children}
     </div>
   );
@@ -34,12 +60,9 @@ function Points({ points }: { points: readonly string[] }) {
   return (
     <ul className="flex flex-col gap-2.5">
       {points.map((point) => (
-        <li
-          className="flex gap-3.5 text-[16px] text-fg-1 leading-[1.55]"
-          key={point}
-        >
+        <li className="type-copy flex gap-3.5 text-e-fg-1" key={point}>
           <span className="flex h-[25px] w-1.5 shrink-0 items-center">
-            <span className="size-[5px] rounded-full bg-fg-3" />
+            <span className="size-[5px] rounded-full bg-e-fg-3" />
           </span>
           {point}
         </li>
@@ -48,50 +71,69 @@ function Points({ points }: { points: readonly string[] }) {
   );
 }
 
-export function NotesStage() {
+function NotesBody({ isWritten }: { isWritten: boolean }) {
   return (
-    <article
-      aria-label="Example meeting notes"
-      className="flex flex-col gap-7 rounded-[24px] bg-surface px-5 pt-7 pb-8 shadow-stage sm:px-10"
-    >
-      <header className="flex flex-wrap items-center gap-2.5">
-        <p className="flex-1 font-semibold text-[15px] text-fg-1">
-          Launch review
+    <div className="flex max-w-[720px] flex-col gap-7">
+      <NotesGroup className={writtenClass(isWritten, 0)} label="TL;DR">
+        <p className="type-lead text-e-fg-1 leading-[1.5]">
+          The launch moves to Monday so Northwind can join the review. The
+          pricing copy is the last open piece.
         </p>
-        <span className="font-mono text-[12px] text-fg-3">
-          32 min · You, Léa, Tom
-        </span>
-      </header>
-      <div className="flex max-w-[720px] flex-col gap-7">
-        <NotesGroup label="TL;DR">
-          <p className="text-[18px] text-fg-1 leading-[1.5]">
-            The launch moves to Monday so Northwind can join the review. The
-            pricing copy is the last open piece.
+      </NotesGroup>
+      <NotesGroup className={writtenClass(isWritten, 1)} label="Decisions">
+        <Points points={decisions} />
+      </NotesGroup>
+      <NotesGroup className={writtenClass(isWritten, 2)} label="Action items">
+        <dl className="type-copy flex flex-col gap-2.5 text-e-fg-1">
+          {actionItems.map((item) => (
+            <div className="flex gap-4" key={item.owner}>
+              <dt className="w-28 shrink-0 font-semibold">{item.owner}</dt>
+              <dd>{item.task}</dd>
+            </div>
+          ))}
+        </dl>
+      </NotesGroup>
+      <NotesGroup className={writtenClass(isWritten, 3)} label="Open questions">
+        <Points points={openQuestions} />
+      </NotesGroup>
+    </div>
+  );
+}
+
+export function NotesStage() {
+  const stage = useStage(notesSteps);
+  const isWritten = stage.id === "written";
+  return (
+    <div className="relative" ref={stage.ref} {...demoAttributes(stage)}>
+      <article
+        aria-label="Example meeting notes"
+        className={cn(
+          stageFrameClass,
+          "flex flex-col gap-7 px-5 pt-7 pb-8 sm:px-10"
+        )}
+      >
+        <header className="flex flex-wrap items-center gap-2.5">
+          <p className="type-copy-sm flex-1 font-semibold text-e-fg-1">
+            Launch review
           </p>
-        </NotesGroup>
-        <NotesGroup label="Decisions">
-          <Points points={decisions} />
-        </NotesGroup>
-        <NotesGroup label="Action items">
-          <dl className="flex flex-col gap-2.5 text-[16px] text-fg-1 leading-[1.55]">
-            {actionItems.map((item) => (
-              <div className="flex gap-4" key={item.owner}>
-                <dt className="w-28 shrink-0 font-semibold">{item.owner}</dt>
-                <dd>{item.task}</dd>
-              </div>
-            ))}
-          </dl>
-        </NotesGroup>
-        <NotesGroup label="Open questions">
-          <Points points={openQuestions} />
-        </NotesGroup>
-      </div>
-      <footer className="flex items-center gap-3.5">
-        <span className="flex h-7 items-center rounded-full bg-linear-to-b from-raised-hi to-raised px-[11px] font-medium text-[12.5px] text-fg-1 shadow-raised">
-          Export
-        </span>
-        <span className="text-[13px] text-fg-3">Markdown, TXT, SRT or VTT</span>
-      </footer>
-    </article>
+          <Swap
+            className="type-mono justify-items-end text-e-fg-3"
+            current={stage.id}
+            items={[
+              { content: "32 min · 3 speakers", id: "written" },
+              { content: "Writing notes…", id: "summarizing" },
+            ]}
+          />
+        </header>
+        <NotesBody isWritten={isWritten} />
+        <footer className="flex items-center gap-3.5 pr-10">
+          <MockButton>Export</MockButton>
+          <span className="type-label text-e-fg-3">
+            Markdown, TXT, SRT or VTT
+          </span>
+        </footer>
+      </article>
+      <DemoToggle stage={stage} />
+    </div>
   );
 }

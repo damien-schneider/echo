@@ -50,7 +50,7 @@ pub(super) fn available_model_catalog() -> HashMap<String, ModelInfo> {
         ModelInfo {
             id: "diarization-sortformer".to_string(),
             name: "NVIDIA Sortformer".to_string(),
-            description: "End-to-end speaker diarization (max 4 speakers)".to_string(),
+            description: "Tells up to four voices apart.".to_string(),
             filename: "diar_streaming_sortformer_4spk-v2.onnx".to_string(),
             url: Some("https://huggingface.co/altunenes/parakeet-rs/resolve/main/diar_streaming_sortformer_4spk-v2.onnx".to_string()),
             size_mb: 470,
@@ -73,7 +73,9 @@ pub(super) fn available_model_catalog() -> HashMap<String, ModelInfo> {
         ModelInfo {
             id: VOXTRAL_MODEL_ID.to_string(),
             name: "Voxtral Mini 4B Realtime".to_string(),
-            description: "Live and post-meeting transcription for meetings".to_string(),
+            description:
+                "A faster, more accurate live transcript. Needs Apple Silicon and 16 GB of memory."
+                    .to_string(),
             filename: "Voxtral-Mini-4B-Realtime-2602-Q4_K_M.gguf".to_string(),
             url: Some(VOXTRAL_MODEL_URL.to_string()),
             size_mb: 2_831,

@@ -1,7 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { m } from "motion/react";
 import { useEffect, useEffectEvent, useState } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { IslandCloseButton } from "@/features/overlay-notification/activity/island-buttons";
 
 interface TranscriptPanelProps {
@@ -92,13 +92,13 @@ export const TranscriptPanel = ({
   };
   return (
     <dialog
-      aria-label="Dictated text Echo could not place"
+      aria-label="Dictated text Echo couldn’t place"
       className="echo-island-panel m-0 flex flex-col gap-3 border-0"
       open={true}
     >
       <div className="flex items-center gap-2.5">
         <DotIcon className="text-e-fg-2" name="waveform" size={15} />
-        <p className="min-w-0 flex-1 truncate text-[12.5px] text-e-fg-3">
+        <p className="type-section-desc min-w-0 flex-1 truncate text-e-fg-3">
           {hasFailed ? SEND_FAILED_HEADLINE : TRANSCRIPT_HEADLINE}
         </p>
         <IslandCloseButton
@@ -107,7 +107,7 @@ export const TranscriptPanel = ({
           tone="ghost"
         />
       </div>
-      <p className="max-h-[68px] overflow-y-auto pr-2 text-[16px] text-e-fg-1 leading-[1.4]">
+      <p className="type-body-lg max-h-[68px] overflow-y-auto pr-2 text-e-fg-1 leading-[22px]">
         {text}
       </p>
       <TranscriptActions isCopied={isCopied} onCopy={copy} onSend={send} />

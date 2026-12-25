@@ -3,7 +3,7 @@ use std::sync::{Mutex, PoisonError};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIcon;
-use tauri::{AppHandle, Manager, Theme};
+use tauri::{AppHandle, Emitter, Manager, Theme, Wry};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TrayIconState {
@@ -82,6 +82,17 @@ fn tray_image(app: &AppHandle, icon_path: &str) -> tauri::Result<Image<'static>>
 }
 
 pub fn update_tray_menu(app: &AppHandle, state: &TrayIconState) {
+    match build_tray_menu(app, state) {
+        Ok(menu) => {
+            let tray = app.state::<TrayIcon>();
+            let _ = tray.set_menu(Some(menu));
+            let _ = tray.set_icon_as_template(true);
+        }
+        Err(error) => warn!("Tray menu not updated: {error}"),
+    }
+}
+
+fn build_tray_menu(app: &AppHandle, state: &TrayIconState) -> tauri::Result<Menu<Wry>> {
     #[cfg(target_os = "macos")]
     let (settings_accelerator, quit_accelerator) = (Some("Cmd+,"), Some("Cmd+Q"));
     #[cfg(not(target_os = "macos"))]
@@ -94,56 +105,59 @@ pub fn update_tray_menu(app: &AppHandle, state: &TrayIconState) {
         "Echo"
     };
     let version_label = format!("{product_label} v{}", env!("CARGO_PKG_VERSION"));
-    let version_i = MenuItem::with_id(app, "version", &version_label, false, None::<&str>)
-        .expect("failed to create version item");
-    let settings_i = MenuItem::with_id(app, "settings", "Settings...", true, settings_accelerator)
-        .expect("failed to create settings item");
+    let version_i = MenuItem::with_id(app, "version", &version_label, false, None::<&str>)?;
+    let settings_i = MenuItem::with_id(app, "settings", "Settings…", true, settings_accelerator)?;
     let check_updates_i = MenuItem::with_id(
         app,
         "check_updates",
-        "Check for Updates...",
+        "Check for updates…",
         !cfg!(debug_assertions),
         None::<&str>,
-    )
-    .expect("failed to create check updates item");
-    let quit_i = MenuItem::with_id(app, "quit", "Quit", true, quit_accelerator)
-        .expect("failed to create quit item");
-    let separator = || PredefinedMenuItem::separator(app).expect("failed to create separator");
+    )?;
+    let quit_i = MenuItem::with_id(app, "quit", "Quit", true, quit_accelerator)?;
+    let top_separator = PredefinedMenuItem::separator(app)?;
+    let bottom_separator = PredefinedMenuItem::separator(app)?;
 
-    let menu = match state {
+    match state {
         TrayIconState::Recording | TrayIconState::Transcribing => {
-            let cancel_i = MenuItem::with_id(app, "cancel", "Cancel", true, None::<&str>)
-                .expect("failed to create cancel item");
+            let cancel_i = MenuItem::with_id(app, "cancel", "Cancel", true, None::<&str>)?;
+            let cancel_separator = PredefinedMenuItem::separator(app)?;
             Menu::with_items(
                 app,
                 &[
                     &version_i,
-                    &separator(),
+                    &top_separator,
                     &cancel_i,
-                    &separator(),
+                    &cancel_separator,
                     &settings_i,
                     &check_updates_i,
-                    &separator(),
+                    &bottom_separator,
                     &quit_i,
                 ],
             )
-            .expect("failed to create menu")
         }
         TrayIconState::Idle => Menu::with_items(
             app,
             &[
                 &version_i,
-                &separator(),
+                &top_separator,
                 &settings_i,
                 &check_updates_i,
-                &separator(),
+                &bottom_separator,
                 &quit_i,
             ],
-        )
-        .expect("failed to create menu"),
-    };
+        ),
+    }
+}
 
-    let tray = app.state::<TrayIcon>();
-    let _ = tray.set_menu(Some(menu));
-    let _ = tray.set_icon_as_template(true);
+/// Main window opens the About dialog, where the check's progress shows.
+pub(crate) const OPEN_ABOUT_EVENT: &str = "open-about";
+
+/// A check asked for from the tray shows its progress where the user looks next.
+pub(crate) fn check_for_updates(app: &AppHandle) {
+    crate::startup::show_main_window(app);
+    if let Err(error) = app.emit_to(crate::startup::MAIN_WINDOW_LABEL, OPEN_ABOUT_EVENT, ()) {
+        warn!("Failed to open the About dialog: {error}");
+    }
+    crate::updates::check_in_background(app);
 }

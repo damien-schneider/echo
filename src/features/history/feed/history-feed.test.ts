@@ -2,9 +2,9 @@ import { describe, expect, it } from "bun:test";
 import {
   combineSources,
   dictationText,
-  feedCounts,
   feedFor,
   fileSourceOf,
+  filterCount,
   type SourceLoads,
   sourcesFor,
 } from "@/features/history/feed/history-feed";
@@ -74,15 +74,6 @@ describe("the history feed", () => {
     ]);
   });
 
-  it("counts each filter", () => {
-    expect(feedCounts(sources)).toEqual({
-      all: 4,
-      captures: 1,
-      dictations: 2,
-      typed: 1,
-    });
-  });
-
   it("names the app only when the entry knows it", () => {
     const [first, second, third] = feedFor("all", {
       ...sources,
@@ -115,31 +106,66 @@ describe("a dictation", () => {
 
 describe("combining the sources a page needs", () => {
   const loaded = {
-    captures: { entries: [capture(1, 1)], status: "loaded" },
-    dictations: { entries: [dictation(1, 1)], status: "loaded" },
-    typed: { message: "database is locked", status: "failed" },
+    captures: { data: [capture(1, 1)], status: "ready" },
+    dictations: { data: [dictation(1, 1)], status: "ready" },
+    typed: { detail: "database is locked", status: "error" },
   } as const satisfies SourceLoads;
 
-  it("fails when a needed source failed", () => {
-    expect(combineSources(loaded, sourcesFor("all"))).toEqual({
-      message: "database is locked",
-      status: "failed",
+  it("shows what loaded and names the source that failed", () => {
+    const view = combineSources(loaded, sourcesFor("all"));
+
+    expect(view.status).toBe("ready");
+    expect(view.status === "ready" && view.failures).toEqual([
+      { detail: "database is locked", source: "typed" },
+    ]);
+    expect(view.status === "ready" && view.sources.dictations).toHaveLength(1);
+  });
+
+  it("fails when every needed source failed", () => {
+    expect(combineSources(loaded, sourcesFor("typed"))).toEqual({
+      failures: [{ detail: "database is locked", source: "typed" }],
+      status: "error",
     });
   });
 
   it("ignores a source the page does not show", () => {
     const view = combineSources(loaded, sourcesFor("dictations"));
 
-    expect(view.status).toBe("loaded");
-    expect(view.status === "loaded" && view.sources.captures).toEqual([]);
+    expect(view.status).toBe("ready");
+    expect(view.status === "ready" && view.sources.captures).toEqual([]);
+    expect(view.status === "ready" && view.failures).toEqual([]);
   });
 
   it("waits until every needed source is in", () => {
     expect(
       combineSources(
         { ...loaded, captures: { status: "loading" } },
-        sourcesFor("captures")
+        sourcesFor("all")
       )
     ).toEqual({ status: "loading" });
+  });
+});
+
+describe("rail counts", () => {
+  const loads = {
+    captures: { data: [capture(1, 1)], status: "ready" },
+    dictations: {
+      data: [dictation(1, 1), dictation(2, 2)],
+      status: "ready",
+    },
+    typed: { detail: "database is locked", status: "error" },
+  } as const satisfies SourceLoads;
+
+  it("counts the entries of each filter that loaded", () => {
+    expect(filterCount("all", loads)).toBe(3);
+    expect(filterCount("dictations", loads)).toBe(2);
+    expect(filterCount("captures", loads)).toBe(1);
+  });
+
+  it("shows no count for a filter that failed or is still loading", () => {
+    expect(filterCount("typed", loads)).toBeNull();
+    expect(
+      filterCount("all", { ...loads, captures: { status: "loading" } })
+    ).toBeNull();
   });
 });

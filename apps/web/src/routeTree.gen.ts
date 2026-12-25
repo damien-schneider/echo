@@ -20,16 +20,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as VsIndexRouteImport } from './routes/vs/index'
-import { Route as VsAppleDictationRouteImport } from './routes/vs/apple-dictation'
-import { Route as VsBuzzRouteImport } from './routes/vs/buzz'
-import { Route as VsDragonRouteImport } from './routes/vs/dragon'
-import { Route as VsHandyRouteImport } from './routes/vs/handy'
-import { Route as VsMacwhisperRouteImport } from './routes/vs/macwhisper'
-import { Route as VsOtterAiRouteImport } from './routes/vs/otter-ai'
-import { Route as VsSuperWhisperRouteImport } from './routes/vs/super-whisper'
-import { Route as VsVoiceinkRouteImport } from './routes/vs/voiceink'
-import { Route as VsWhisperDesktopRouteImport } from './routes/vs/whisper-desktop'
-import { Route as VsWisprFlowRouteImport } from './routes/vs/wispr-flow'
+import { Route as VsSlugRouteImport } from './routes/vs/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -86,54 +77,9 @@ const VsIndexRoute = VsIndexRouteImport.update({
   path: '/vs/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VsAppleDictationRoute = VsAppleDictationRouteImport.update({
-  id: '/vs/apple-dictation',
-  path: '/vs/apple-dictation',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsBuzzRoute = VsBuzzRouteImport.update({
-  id: '/vs/buzz',
-  path: '/vs/buzz',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsDragonRoute = VsDragonRouteImport.update({
-  id: '/vs/dragon',
-  path: '/vs/dragon',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsHandyRoute = VsHandyRouteImport.update({
-  id: '/vs/handy',
-  path: '/vs/handy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsMacwhisperRoute = VsMacwhisperRouteImport.update({
-  id: '/vs/macwhisper',
-  path: '/vs/macwhisper',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsOtterAiRoute = VsOtterAiRouteImport.update({
-  id: '/vs/otter-ai',
-  path: '/vs/otter-ai',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsSuperWhisperRoute = VsSuperWhisperRouteImport.update({
-  id: '/vs/super-whisper',
-  path: '/vs/super-whisper',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsVoiceinkRoute = VsVoiceinkRouteImport.update({
-  id: '/vs/voiceink',
-  path: '/vs/voiceink',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsWhisperDesktopRoute = VsWhisperDesktopRouteImport.update({
-  id: '/vs/whisper-desktop',
-  path: '/vs/whisper-desktop',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VsWisprFlowRoute = VsWisprFlowRouteImport.update({
-  id: '/vs/wispr-flow',
-  path: '/vs/wispr-flow',
+const VsSlugRoute = VsSlugRouteImport.update({
+  id: '/vs/$slug',
+  path: '/vs/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -147,16 +93,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/blog/$slug': typeof BlogSlugRoute
-  '/vs/apple-dictation': typeof VsAppleDictationRoute
-  '/vs/buzz': typeof VsBuzzRoute
-  '/vs/dragon': typeof VsDragonRoute
-  '/vs/handy': typeof VsHandyRoute
-  '/vs/macwhisper': typeof VsMacwhisperRoute
-  '/vs/otter-ai': typeof VsOtterAiRoute
-  '/vs/super-whisper': typeof VsSuperWhisperRoute
-  '/vs/voiceink': typeof VsVoiceinkRoute
-  '/vs/whisper-desktop': typeof VsWhisperDesktopRoute
-  '/vs/wispr-flow': typeof VsWisprFlowRoute
+  '/vs/$slug': typeof VsSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/vs/': typeof VsIndexRoute
 }
@@ -170,16 +107,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/blog/$slug': typeof BlogSlugRoute
-  '/vs/apple-dictation': typeof VsAppleDictationRoute
-  '/vs/buzz': typeof VsBuzzRoute
-  '/vs/dragon': typeof VsDragonRoute
-  '/vs/handy': typeof VsHandyRoute
-  '/vs/macwhisper': typeof VsMacwhisperRoute
-  '/vs/otter-ai': typeof VsOtterAiRoute
-  '/vs/super-whisper': typeof VsSuperWhisperRoute
-  '/vs/voiceink': typeof VsVoiceinkRoute
-  '/vs/whisper-desktop': typeof VsWhisperDesktopRoute
-  '/vs/wispr-flow': typeof VsWisprFlowRoute
+  '/vs/$slug': typeof VsSlugRoute
   '/blog': typeof BlogIndexRoute
   '/vs': typeof VsIndexRoute
 }
@@ -194,16 +122,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/blog/$slug': typeof BlogSlugRoute
-  '/vs/apple-dictation': typeof VsAppleDictationRoute
-  '/vs/buzz': typeof VsBuzzRoute
-  '/vs/dragon': typeof VsDragonRoute
-  '/vs/handy': typeof VsHandyRoute
-  '/vs/macwhisper': typeof VsMacwhisperRoute
-  '/vs/otter-ai': typeof VsOtterAiRoute
-  '/vs/super-whisper': typeof VsSuperWhisperRoute
-  '/vs/voiceink': typeof VsVoiceinkRoute
-  '/vs/whisper-desktop': typeof VsWhisperDesktopRoute
-  '/vs/wispr-flow': typeof VsWisprFlowRoute
+  '/vs/$slug': typeof VsSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/vs/': typeof VsIndexRoute
 }
@@ -219,16 +138,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/blog/$slug'
-    | '/vs/apple-dictation'
-    | '/vs/buzz'
-    | '/vs/dragon'
-    | '/vs/handy'
-    | '/vs/macwhisper'
-    | '/vs/otter-ai'
-    | '/vs/super-whisper'
-    | '/vs/voiceink'
-    | '/vs/whisper-desktop'
-    | '/vs/wispr-flow'
+    | '/vs/$slug'
     | '/blog/'
     | '/vs/'
   fileRoutesByTo: FileRoutesByTo
@@ -242,16 +152,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/blog/$slug'
-    | '/vs/apple-dictation'
-    | '/vs/buzz'
-    | '/vs/dragon'
-    | '/vs/handy'
-    | '/vs/macwhisper'
-    | '/vs/otter-ai'
-    | '/vs/super-whisper'
-    | '/vs/voiceink'
-    | '/vs/whisper-desktop'
-    | '/vs/wispr-flow'
+    | '/vs/$slug'
     | '/blog'
     | '/vs'
   id:
@@ -265,16 +166,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/blog/$slug'
-    | '/vs/apple-dictation'
-    | '/vs/buzz'
-    | '/vs/dragon'
-    | '/vs/handy'
-    | '/vs/macwhisper'
-    | '/vs/otter-ai'
-    | '/vs/super-whisper'
-    | '/vs/voiceink'
-    | '/vs/whisper-desktop'
-    | '/vs/wispr-flow'
+    | '/vs/$slug'
     | '/blog/'
     | '/vs/'
   fileRoutesById: FileRoutesById
@@ -289,16 +181,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   BlogSlugRoute: typeof BlogSlugRoute
-  VsAppleDictationRoute: typeof VsAppleDictationRoute
-  VsBuzzRoute: typeof VsBuzzRoute
-  VsDragonRoute: typeof VsDragonRoute
-  VsHandyRoute: typeof VsHandyRoute
-  VsMacwhisperRoute: typeof VsMacwhisperRoute
-  VsOtterAiRoute: typeof VsOtterAiRoute
-  VsSuperWhisperRoute: typeof VsSuperWhisperRoute
-  VsVoiceinkRoute: typeof VsVoiceinkRoute
-  VsWhisperDesktopRoute: typeof VsWhisperDesktopRoute
-  VsWisprFlowRoute: typeof VsWisprFlowRoute
+  VsSlugRoute: typeof VsSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
   VsIndexRoute: typeof VsIndexRoute
 }
@@ -382,74 +265,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/vs/apple-dictation': {
-      id: '/vs/apple-dictation'
-      path: '/vs/apple-dictation'
-      fullPath: '/vs/apple-dictation'
-      preLoaderRoute: typeof VsAppleDictationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/buzz': {
-      id: '/vs/buzz'
-      path: '/vs/buzz'
-      fullPath: '/vs/buzz'
-      preLoaderRoute: typeof VsBuzzRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/dragon': {
-      id: '/vs/dragon'
-      path: '/vs/dragon'
-      fullPath: '/vs/dragon'
-      preLoaderRoute: typeof VsDragonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/handy': {
-      id: '/vs/handy'
-      path: '/vs/handy'
-      fullPath: '/vs/handy'
-      preLoaderRoute: typeof VsHandyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/macwhisper': {
-      id: '/vs/macwhisper'
-      path: '/vs/macwhisper'
-      fullPath: '/vs/macwhisper'
-      preLoaderRoute: typeof VsMacwhisperRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/otter-ai': {
-      id: '/vs/otter-ai'
-      path: '/vs/otter-ai'
-      fullPath: '/vs/otter-ai'
-      preLoaderRoute: typeof VsOtterAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/super-whisper': {
-      id: '/vs/super-whisper'
-      path: '/vs/super-whisper'
-      fullPath: '/vs/super-whisper'
-      preLoaderRoute: typeof VsSuperWhisperRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/voiceink': {
-      id: '/vs/voiceink'
-      path: '/vs/voiceink'
-      fullPath: '/vs/voiceink'
-      preLoaderRoute: typeof VsVoiceinkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/whisper-desktop': {
-      id: '/vs/whisper-desktop'
-      path: '/vs/whisper-desktop'
-      fullPath: '/vs/whisper-desktop'
-      preLoaderRoute: typeof VsWhisperDesktopRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vs/wispr-flow': {
-      id: '/vs/wispr-flow'
-      path: '/vs/wispr-flow'
-      fullPath: '/vs/wispr-flow'
-      preLoaderRoute: typeof VsWisprFlowRouteImport
+    '/vs/$slug': {
+      id: '/vs/$slug'
+      path: '/vs/$slug'
+      fullPath: '/vs/$slug'
+      preLoaderRoute: typeof VsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -465,16 +285,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   BlogSlugRoute: BlogSlugRoute,
-  VsAppleDictationRoute: VsAppleDictationRoute,
-  VsBuzzRoute: VsBuzzRoute,
-  VsDragonRoute: VsDragonRoute,
-  VsHandyRoute: VsHandyRoute,
-  VsMacwhisperRoute: VsMacwhisperRoute,
-  VsOtterAiRoute: VsOtterAiRoute,
-  VsSuperWhisperRoute: VsSuperWhisperRoute,
-  VsVoiceinkRoute: VsVoiceinkRoute,
-  VsWhisperDesktopRoute: VsWhisperDesktopRoute,
-  VsWisprFlowRoute: VsWisprFlowRoute,
+  VsSlugRoute: VsSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
   VsIndexRoute: VsIndexRoute,
 }

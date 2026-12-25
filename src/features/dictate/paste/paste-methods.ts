@@ -1,3 +1,4 @@
+import { shortcutName } from "@/features/shortcuts/shortcut-keys";
 import type { OsPlatform } from "@/lib/os";
 import type { PasteMethod } from "@/lib/types";
 
@@ -7,8 +8,12 @@ export interface PasteMethodOption {
   value: PasteMethod;
 }
 
-const pasteKeys = (platform: OsPlatform) =>
-  platform === "mac" ? "⌘V" : "Ctrl+V";
+/** The system paste keys in a sentence: "⌘ V" on a Mac, "Ctrl V" elsewhere. */
+export const pasteKeysName = (platform: OsPlatform) =>
+  shortcutName(platform === "mac" ? "cmd+v" : "ctrl+v", platform);
+
+const shiftInsertName = (platform: OsPlatform) =>
+  shortcutName("shift+insert", platform);
 
 const PASTE_METHODS_BY_PLATFORM: Record<OsPlatform, readonly PasteMethod[]> = {
   // Typing it out duplicates text on macOS, so the backend only offers it on Linux.
@@ -18,10 +23,11 @@ const PASTE_METHODS_BY_PLATFORM: Record<OsPlatform, readonly PasteMethod[]> = {
 };
 
 const describe = (method: PasteMethod, platform: OsPlatform) => {
-  const keys = pasteKeys(platform);
+  const keys = pasteKeysName(platform);
+  const shiftInsert = shiftInsertName(platform);
   const options: Record<PasteMethod, Omit<PasteMethodOption, "value">> = {
     clipboard_only: {
-      description: `Nothing is pasted. Press ${keys} when you are ready.`,
+      description: `Nothing is pasted. Press ${keys} when you’re ready.`,
       label: "Copy only",
     },
     ctrl_v: {
@@ -33,14 +39,14 @@ const describe = (method: PasteMethod, platform: OsPlatform) => {
       label: "Type it out",
     },
     shift_insert: {
-      description: "For terminals that ignore Ctrl+V.",
-      label: "Paste with Shift+Insert",
+      description: `For terminals that ignore ${keys}.`,
+      label: `Paste with ${shiftInsert}`,
     },
   };
   return { ...options[method], value: method };
 };
 
-/** How text can arrive on this system; Wayland can only copy. */
+/** Wayland can only copy. */
 export const pasteMethodOptions = (
   platform: OsPlatform,
   isWayland: boolean

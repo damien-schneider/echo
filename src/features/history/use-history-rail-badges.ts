@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import {
-  combineSources,
   type FeedFilter,
-  feedCounts,
-  SOURCE_NAMES,
+  filterCount,
+  type SourceLoads,
 } from "@/features/history/feed/history-feed";
 import { useHistorySourcesStore } from "@/features/history/feed/history-sources-store";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import {
+  type FileTranscriptionItem,
   isFinishedJob,
   useFileTranscriptionStore,
 } from "@/stores/file-transcription-store";
@@ -19,28 +19,34 @@ const FILTERS = [
   "captures",
 ] as const satisfies readonly FeedFilter[];
 
+const countBadge = (count: number | null) => (count ? { count } : null);
+
+// Empty and still-loading pages show no badge rather than a zero.
+export const historyRailBadges = (
+  sources: SourceLoads,
+  jobs: readonly FileTranscriptionItem[]
+) => [
+  ...FILTERS.map((filter) => ({
+    badge: countBadge(filterCount(filter, sources)),
+    page: filter,
+  })),
+  {
+    badge: countBadge(jobs.filter((job) => !isFinishedJob(job)).length),
+    page: "files" as const,
+  },
+];
+
 const publishRailBadges = () => {
   const { setRailBadge } = useNavigationStore.getState();
-  const view = combineSources(useHistorySourcesStore.getState(), SOURCE_NAMES);
-  const counts = view.status === "loaded" ? feedCounts(view.sources) : null;
-  for (const filter of FILTERS) {
-    setRailBadge(
-      "history",
-      filter,
-      counts?.[filter] ? { count: counts[filter] } : null
-    );
-  }
-  const runningFiles = useFileTranscriptionStore
-    .getState()
-    .items.filter((item) => !isFinishedJob(item)).length;
-  setRailBadge(
-    "history",
-    "files",
-    runningFiles > 0 ? { count: runningFiles } : null
+  const badges = historyRailBadges(
+    useHistorySourcesStore.getState(),
+    useFileTranscriptionStore.getState().items
   );
+  for (const { badge, page } of badges) {
+    setRailBadge("history", page, badge);
+  }
 };
 
-/** Rail counts: entries per filter once loaded, files still being transcribed. */
 export const useHistoryRailBadges = () => {
   useEffect(() => {
     publishRailBadges();

@@ -15,7 +15,7 @@ import {
   type OverlayWindowChannel,
 } from "@/features/overlay-controls/runtime/overlay-windows";
 
-export interface OverlaySurfaceState {
+interface OverlaySurfaceState {
   isReady: boolean;
   surface: OverlaySurface | null;
 }

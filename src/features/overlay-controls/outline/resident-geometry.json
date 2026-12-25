@@ -1,0 +1,5 @@
+{
+  "dock": { "depth": 40, "gripAlong": 30, "length": 200 },
+  "restingSliver": { "height": 8, "width": 72 },
+  "surfaceInset": 4
+}

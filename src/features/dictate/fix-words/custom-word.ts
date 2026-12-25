@@ -2,9 +2,8 @@ const MAX_WORD_LENGTH = 50;
 const UNSAFE_CHARACTERS = /[<>"'&]/g;
 const WHITESPACE = /\s/;
 
-export type WordCheck = { word: string } | { problem: string };
+type WordCheck = { word: string } | { problem: string };
 
-/** The custom word to save from what the person typed, or why it can't be saved. */
 export const customWordToAdd = (
   input: string,
   existing: readonly string[]

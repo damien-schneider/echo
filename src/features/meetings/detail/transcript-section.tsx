@@ -1,16 +1,9 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { toast } from "sonner";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { speakerNamer } from "@/features/meetings/lib/speakers";
-import { SpeakerLine } from "@/features/meetings/shared/speaker-line";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import { CopyAction } from "@/features/controls/copy-action";
+import { speakerNamer, speakerStamp } from "@/features/meetings/lib/speakers";
+import { SpeakerLine } from "@/features/meetings/transcript/speaker-line";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { MeetingSegment } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { formatClock } from "@/lib/utils/time-format";
-
-/** Heads each paragraph of the copied transcript. */
-const lineKey = (speaker: string, startMs: number) =>
-  `${speaker} · ${formatClock(startMs / 1000)}`;
 
 interface TranscriptLineProps {
   active: boolean;
@@ -20,32 +13,34 @@ interface TranscriptLineProps {
   text: string;
 }
 
-const TranscriptLine = ({
+function TranscriptLine({
   active,
+  onPlay,
   speaker,
   startMs,
-  onPlay,
   text,
-}: TranscriptLineProps) => (
-  <li>
-    <button
-      aria-current={active ? "true" : undefined}
-      className="group hover-fill pressable flex w-full flex-col gap-[5px] rounded-(--radius-panel) px-3 py-[9px] text-left"
-      onClick={onPlay}
-      type="button"
-    >
-      <SpeakerLine isCurrent={active} speaker={speaker} startMs={startMs} />
-      <span
-        className={cn(
-          "text-[14px] leading-[1.45] transition-colors group-hover:text-e-fg-1",
-          active ? "text-e-fg-1" : "text-e-fg-2"
-        )}
+}: TranscriptLineProps) {
+  return (
+    <li>
+      <button
+        aria-current={active ? "true" : undefined}
+        className="group hover-fill pressable flex w-full flex-col gap-[5px] rounded-(--radius-panel) px-3 py-[9px] text-left"
+        onClick={onPlay}
+        type="button"
       >
-        {text}
-      </span>
-    </button>
-  </li>
-);
+        <SpeakerLine isCurrent={active} speaker={speaker} startMs={startMs} />
+        <span
+          className={cn(
+            "type-body-sm leading-[1.45] transition-colors group-hover:text-e-fg-1",
+            active ? "text-e-fg-1" : "text-e-fg-2"
+          )}
+        >
+          {text}
+        </span>
+      </button>
+    </li>
+  );
+}
 
 interface TranscriptSectionProps {
   emptyNote: string;
@@ -54,47 +49,35 @@ interface TranscriptSectionProps {
   segments: readonly MeetingSegment[];
 }
 
-export const TranscriptSection = ({
+export function TranscriptSection({
   emptyNote,
   onPlayFrom,
   positionMs,
   segments,
-}: TranscriptSectionProps) => {
+}: TranscriptSectionProps) {
   const name = speakerNamer(segments);
   const active =
     positionMs > 0
       ? segments.findLastIndex((segment) => segment.start_ms <= positionMs)
       : -1;
-  const copyTranscript = () => {
-    const text = segments
+  const transcriptText = () =>
+    segments
       .map(
         (segment) =>
-          `${lineKey(name(segment), segment.start_ms)}\n${segment.text}`
+          `${speakerStamp(name(segment), segment.start_ms)}\n${segment.text}`
       )
       .join("\n\n");
-    navigator.clipboard
-      .writeText(text)
-      .then(() => toast.success("Transcript copied"))
-      .catch(() => toast.error("Couldn't copy the transcript"));
-  };
   const hasLines = segments.length > 0;
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
         action={
           hasLines ? (
-            <Button
-              aria-label="Copy transcript"
-              iconOnly
-              onClick={copyTranscript}
-              size="md"
-              variant="ghost"
-            >
-              <DotIcon name="copy" />
-            </Button>
+            <CopyAction subject="transcript" text={transcriptText} />
           ) : null
         }
         description={hasLines ? "Click a line to play from there." : emptyNote}
+        headingLevel="h3"
         title="Transcript"
       />
       {hasLines ? (
@@ -113,4 +96,4 @@ export const TranscriptSection = ({
       ) : null}
     </div>
   );
-};
+}

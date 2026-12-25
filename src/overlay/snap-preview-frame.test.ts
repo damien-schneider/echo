@@ -6,10 +6,10 @@ import {
 
 const RIGHT_DOCK = {
   anchor: "right",
-  height: 228,
+  height: 200,
   width: 40,
   x: 1400,
-  y: 336,
+  y: 350,
 } as const;
 
 describe("snap preview payloads", () => {
@@ -43,8 +43,8 @@ describe("snap preview motion", () => {
       previewGlides(RIGHT_DOCK, {
         anchor: "top",
         height: 40,
-        width: 228,
-        x: 606,
+        width: 200,
+        x: 620,
         y: 0,
       })
     ).toBe(true);

@@ -1,5 +1,5 @@
-import type { WeekDay } from "@/features/history/feed/history-time";
-import { cn } from "@/lib/utils";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import type { WeekDay } from "@/features/history/time/history-time";
 
 const BEAD_SIZES = [
   "size-1",
@@ -26,16 +26,64 @@ const beadStep = (count: number, busiest: number) =>
 
 export const dayGroupId = (key: string) => `history-day-${key}`;
 
-const jumpTo = (key: string) =>
-  document
-    .getElementById(dayGroupId(key))
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-
 const entriesLabel = (count: number) =>
   count === 1 ? "1 entry" : `${count} entries`;
 
-/** Last seven days on a dotted track; bead size follows how much was kept that day. */
-export function WeekStrip({ days }: { days: readonly WeekDay[] }) {
+interface WeekStripProps {
+  days: readonly WeekDay[];
+  onJump: (dayKey: string) => void;
+}
+
+interface WeekDayBeadProps {
+  day: WeekDay;
+  onJump: (dayKey: string) => void;
+  step: number;
+}
+
+const WeekDayBead = ({ day, onJump, step }: WeekDayBeadProps) => (
+  <li className="w-20">
+    <button
+      aria-label={`${day.longLabel}, ${entriesLabel(day.count)}`}
+      className="hover-fill pressable flex w-full flex-col items-center rounded-(--radius-panel) py-2.5"
+      disabled={day.count === 0}
+      onClick={() => onJump(day.key)}
+      type="button"
+    >
+      <span
+        className={cn(
+          "type-hint h-3.5 leading-[14px]",
+          day.isToday ? "font-semibold text-e-fg-1" : "font-medium text-e-fg-3"
+        )}
+      >
+        {day.label}
+      </span>
+      <span className="flex h-9 items-center justify-center">
+        {day.isToday ? (
+          <span className="size-2.5 rounded-full bg-e-lit shadow-[0_0_8px_var(--e-glow-3),0_0_18px_var(--e-glow-2)]" />
+        ) : (
+          <span
+            className={cn(
+              "rounded-full bg-e-lit shadow-[0_0_8px_var(--e-glow-3)]",
+              BEAD_SIZES[step],
+              BEAD_OPACITIES[step]
+            )}
+          />
+        )}
+      </span>
+      <span
+        className={cn(
+          "type-figure-sm mt-1",
+          day.isToday ? "text-e-fg-1" : "text-e-fg-2"
+        )}
+      >
+        {day.date}
+      </span>
+    </button>
+  </li>
+);
+
+/** Bead size follows how much was kept that day. */
+export function WeekStrip({ days, onJump }: WeekStripProps) {
   const busiest = Math.max(...days.map((day) => day.count));
   return (
     <nav aria-label="This week" className="relative h-[104px] px-[18px]">
@@ -44,52 +92,14 @@ export function WeekStrip({ days }: { days: readonly WeekDay[] }) {
         className="absolute top-[41px] right-[78px] left-[58px] h-[2.4px] bg-[length:7px_2.4px] bg-[radial-gradient(circle,var(--e-lit)_1.2px,transparent_1.3px)] opacity-25"
       />
       <ol className="relative flex h-full justify-between">
-        {days.map((day) => {
-          const step = beadStep(day.count, busiest);
-          return (
-            <li className="w-20" key={day.key}>
-              <button
-                aria-label={`${day.longLabel}, ${entriesLabel(day.count)}`}
-                className="hover-fill pressable flex w-full flex-col items-center rounded-(--radius-panel) py-2.5"
-                disabled={day.count === 0}
-                onClick={() => jumpTo(day.key)}
-                type="button"
-              >
-                <span
-                  className={cn(
-                    "h-3.5 text-[11px] leading-[14px]",
-                    day.isToday
-                      ? "font-semibold text-e-fg-1"
-                      : "font-medium text-e-fg-3"
-                  )}
-                >
-                  {day.label}
-                </span>
-                <span className="flex h-9 items-center justify-center">
-                  {day.isToday ? (
-                    <span className="size-2.5 rounded-full bg-e-lit shadow-[0_0_8px_var(--e-glow-3),0_0_18px_var(--e-glow-2)]" />
-                  ) : (
-                    <span
-                      className={cn(
-                        "rounded-full bg-e-lit shadow-[0_0_8px_var(--e-glow-3)]",
-                        BEAD_SIZES[step],
-                        BEAD_OPACITIES[step]
-                      )}
-                    />
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "mt-1 font-dot font-extrabold text-[22px] leading-none",
-                    day.isToday ? "text-e-fg-1" : "text-e-fg-2"
-                  )}
-                >
-                  {day.date}
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {days.map((day) => (
+          <WeekDayBead
+            day={day}
+            key={day.key}
+            onJump={onJump}
+            step={beadStep(day.count, busiest)}
+          />
+        ))}
       </ol>
     </nav>
   );

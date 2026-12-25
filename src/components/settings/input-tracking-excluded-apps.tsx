@@ -9,16 +9,16 @@ import {
 } from "@ctrl-ui/react/ui/autocomplete";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { InputGroupAddon } from "@ctrl-ui/react/ui/input-group";
+import { DotIcon } from "@echo/ui/dot-icon";
 import { useState } from "react";
 import {
   type InstalledApp,
   useInstalledApps,
 } from "@/components/settings/keyboard-tracking/use-installed-apps";
-import { DotIcon } from "@/components/ui/dot-icon";
 import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
@@ -37,7 +37,7 @@ const AddAppField = ({
   return (
     <Autocomplete
       disabled={disabled}
-      items={apps.status === "ready" ? apps.choices : []}
+      items={apps.choices}
       itemToStringValue={(app: InstalledApp) => app.name}
       onValueChange={setQuery}
       value={query}
@@ -50,7 +50,7 @@ const AddAppField = ({
       </AutocompleteInputGroup>
       <AutocompleteContent align="end">
         <AutocompleteEmpty>
-          {apps.status === "error" ? "Couldn't list your apps." : emptyText}
+          {apps.status === "error" ? "Couldn’t list your apps." : emptyText}
         </AutocompleteEmpty>
         <AutocompleteList>
           {(app: InstalledApp) => (
@@ -72,7 +72,7 @@ const AddAppField = ({
 };
 
 export const InputTrackingExcludedApps = () => {
-  const excludedApps = useSetting("input_tracking_excluded_apps") ?? [];
+  const excludedApps = useSettingOrDefault("input_tracking_excluded_apps");
   const isUpdating = useIsSettingUpdating("input_tracking_excluded_apps");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const apps = useInstalledApps(excludedApps);
@@ -99,7 +99,7 @@ export const InputTrackingExcludedApps = () => {
             const name = apps.nameOf(bundleId);
             return (
               <li
-                className="flex h-7 items-center gap-0.5 rounded-full bg-e-fill-1 pr-0.5 pl-3 text-[13px] text-e-fg-1"
+                className="type-label flex h-7 items-center gap-0.5 rounded-full bg-e-fill-1 pr-0.5 pl-3 text-e-fg-1"
                 key={bundleId}
               >
                 <span className="max-w-40 truncate">{name}</span>

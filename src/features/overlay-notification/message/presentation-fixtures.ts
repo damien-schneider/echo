@@ -1,10 +1,10 @@
 import type { useOverlayEvents } from "@/features/overlay-controls/use-overlay-events";
 import type { MeetingNotice } from "@/features/overlay-notification/meeting-notice";
 import { lineContent } from "@/features/overlay-notification/message/island-activity";
+import type { NoticeKeys } from "@/features/overlay-notification/message/island-notice";
 import type { UpdateNotice } from "@/features/overlay-notification/update-notice";
 
-/// Test inputs for the notification presentation: quiet events, a running meeting, an offered update.
-export type OverlayEvents = ReturnType<typeof useOverlayEvents>;
+type OverlayEvents = ReturnType<typeof useOverlayEvents>;
 
 export const events = (
   overrides: Partial<OverlayEvents> = {}
@@ -14,6 +14,7 @@ export const events = (
   eventError: null,
   isSurfaceReady: true,
   isVisible: false,
+  notice: null,
   remedy: null,
   state: "recording",
   streamingText: "",
@@ -22,15 +23,18 @@ export const events = (
   ...overrides,
 });
 
+// A Mac user's default bindings.
+export const noticeKeys: NoticeKeys = { dictate: "⌥ Space", polish: "⌥ 1" };
+
 export const meetingNotice = (
   overrides: Partial<MeetingNotice> = {}
 ): MeetingNotice => ({
   actionLabel: "Stop the meeting",
-  content: lineContent("meeting", "00:12:05"),
+  content: lineContent("meeting", "12:05"),
   decoration: "microphone",
   isDismissible: true,
   key: "recording-7",
-  text: "00:12:05",
+  text: "12:05",
   visualState: "steady",
   ...overrides,
 });

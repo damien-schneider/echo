@@ -1,83 +1,152 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { StorageBar } from "@/features/general/storage/storage-bar";
+import { StorageBar } from "@/features/general/storage/bar/storage-bar";
 import {
+  type StorageEntry,
   splitSize,
   summarizeStorage,
 } from "@/features/general/storage/storage-entries";
-import { StorageModelRow } from "@/features/general/storage/storage-model-row";
+import {
+  STORAGE_ROW_CLASS,
+  StorageModelRow,
+} from "@/features/general/storage/storage-model-row";
 import { useStorageEntries } from "@/features/general/storage/use-storage-entries";
+import { CouldntLoad } from "@/features/load-states/couldnt-load";
+import { SkeletonBar } from "@/features/load-states/skeleton";
 import { StatFigure } from "@/features/settings/stat-figure";
 import { thisDevice } from "@/lib/os";
 
-const StorageNotice = ({
-  children,
-  onRetry,
-}: {
-  children: string;
-  onRetry?: () => void;
-}) => (
-  <div className="flex items-center justify-between gap-3 px-6">
-    <p
-      className="type-row-desc text-e-fg-3"
-      role={onRetry ? "alert" : "status"}
-    >
-      {children}
-    </p>
-    {onRetry ? (
-      <Button onClick={onRetry} size="md" variant="surface">
-        Try again
-      </Button>
-    ) : null}
-  </div>
+const LOADING_ROWS = ["row-1", "row-2", "row-3", "row-4"] as const;
+
+// The ready page's rows at their real height, so nothing moves when the sizes land.
+const MeasuringRows = () => (
+  <ul aria-hidden="true" className="settings-panel flex flex-col">
+    {LOADING_ROWS.map((id) => (
+      <li className={STORAGE_ROW_CLASS} key={id}>
+        <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+          <span className="flex h-[20px] items-center">
+            <SkeletonBar className="h-2.5 w-28" />
+          </span>
+          <span className="flex h-[17.5px] items-center">
+            <SkeletonBar className="h-2 w-52 max-w-full" />
+          </span>
+        </div>
+        <span className="h-9 w-[206px] shrink-0" />
+      </li>
+    ))}
+  </ul>
 );
 
-export function StoragePage() {
-  const { act, entries, error, isLoading, retry, rowError } =
-    useStorageEntries();
-  if (isLoading && entries.length === 0) {
-    return <StorageNotice>Measuring your models…</StorageNotice>;
-  }
+interface StorageSummaryProps {
+  entries: StorageEntry[];
+  measuring: boolean;
+}
+
+const StorageSummary = ({ entries, measuring }: StorageSummaryProps) => {
   const summary = summarizeStorage(entries);
   const used = splitSize(summary.usedMb);
   const pending = splitSize(summary.pendingMb);
   return (
-    <section aria-label="Storage" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-[18px] px-6 pt-2 pb-1">
-        <div className="flex items-end justify-between gap-4">
+    <div className="flex flex-col gap-[18px] px-6 pt-2 pb-1">
+      <div className="flex items-end justify-between gap-4">
+        <StatFigure
+          caption={`On ${thisDevice()}`}
+          unit={measuring ? undefined : used.unit}
+          value={measuring ? "—" : used.value}
+        />
+        {summary.pendingCaption ? (
           <StatFigure
-            caption={`On ${thisDevice()}`}
-            unit={used.unit}
-            value={used.value}
+            align="end"
+            caption={summary.pendingCaption}
+            unit={pending.unit}
+            value={`+${pending.value}`}
           />
-          {summary.pendingCaption ? (
-            <StatFigure
-              align="end"
-              caption={summary.pendingCaption}
-              unit={pending.unit}
-              value={`+${pending.value}`}
-            />
-          ) : null}
-        </div>
-        {entries.length > 0 ? <StorageBar entries={entries} /> : null}
+        ) : null}
       </div>
-      {error ? <StorageNotice onRetry={retry}>{error}</StorageNotice> : null}
-      {entries.length === 0 && !error ? (
-        <StorageNotice>{`No models on ${thisDevice()} yet.`}</StorageNotice>
+      {measuring ? (
+        <div className="h-3 w-full rounded-full bg-e-fill-1" />
       ) : (
-        <ul
-          aria-label="Models on disk"
-          className="settings-panel flex flex-col"
-        >
-          {entries.map((entry) => (
-            <StorageModelRow
-              entry={entry}
-              error={rowError(entry)}
-              key={entry.id}
-              onAction={(action) => act(entry, action)}
-            />
-          ))}
-        </ul>
+        <StorageBar entries={entries} />
       )}
+    </div>
+  );
+};
+
+type StorageModelsProps = StorageSummaryProps &
+  Pick<ReturnType<typeof useStorageEntries>, "act" | "rowError">;
+
+const StorageModels = ({
+  act,
+  entries,
+  measuring,
+  rowError,
+}: StorageModelsProps) => {
+  if (measuring) {
+    return (
+      <>
+        <p className="sr-only" role="status">
+          Measuring your models…
+        </p>
+        <MeasuringRows />
+      </>
+    );
+  }
+  if (entries.length === 0) {
+    return (
+      <p className="type-row-desc px-6 text-e-fg-3" role="status">
+        {`No models on ${thisDevice()} yet.`}
+      </p>
+    );
+  }
+  return (
+    <ul aria-label="Models on disk" className="settings-panel flex flex-col">
+      {entries.map((entry) => (
+        <StorageModelRow
+          entry={entry}
+          error={rowError(entry)}
+          key={entry.id}
+          onAction={(action) => act(entry, action)}
+        />
+      ))}
+    </ul>
+  );
+};
+
+export function StoragePage() {
+  const { act, entries, failure, isLoading, retry, rowError } =
+    useStorageEntries();
+  // a total missing one source would jump when it lands, so measure until all are in
+  const measuring = isLoading;
+  if (failure && entries.length === 0 && !isLoading) {
+    return (
+      <CouldntLoad
+        detail={failure.detail}
+        onRetry={retry}
+        subject="your models"
+      />
+    );
+  }
+  return (
+    <section
+      aria-busy={measuring}
+      aria-label="Storage"
+      className="flex flex-col gap-3"
+    >
+      <StorageSummary entries={entries} measuring={measuring} />
+      {failure ? (
+        <div className="flex px-6">
+          <CouldntLoad
+            detail={failure.detail}
+            layout="inline"
+            onRetry={retry}
+            subject="all of your models"
+          />
+        </div>
+      ) : null}
+      <StorageModels
+        act={act}
+        entries={entries}
+        measuring={measuring}
+        rowError={rowError}
+      />
     </section>
   );
 }

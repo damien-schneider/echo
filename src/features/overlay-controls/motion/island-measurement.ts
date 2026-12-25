@@ -2,10 +2,12 @@ import { useLayoutEffect, useState } from "react";
 import type { IslandCornerRadii } from "@/features/overlay-controls/motion/island-corners";
 import type { IslandSize } from "@/features/overlay-controls/runtime/overlay-surface";
 
-export interface IslandMeasurement {
+interface IslandMeasurement {
   /// The content root's own corners — the island wears them so whatever sits in a corner stays concentric.
   corners: IslandCornerRadii | null;
   size: IslandSize;
+  /// The layer measured — a new one means new content, even at the same key.
+  source: HTMLElement;
 }
 
 const readCorners = (root: Element | null): IslandCornerRadii | null => {
@@ -24,6 +26,7 @@ const readCorners = (root: Element | null): IslandCornerRadii | null => {
 const readIsland = (element: HTMLElement): IslandMeasurement => ({
   corners: readCorners(element.firstElementChild),
   size: { height: element.offsetHeight, width: element.offsetWidth },
+  source: element,
 });
 
 const cornersMatch = (
@@ -43,6 +46,7 @@ const measurementsMatch = (
   next: IslandMeasurement
 ) =>
   current !== null &&
+  current.source === next.source &&
   current.size.height === next.size.height &&
   current.size.width === next.size.width &&
   cornersMatch(current.corners, next.corners);

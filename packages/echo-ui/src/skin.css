@@ -1,5 +1,6 @@
-/* ctrl-ui base variables, remapped onto the Echo palette so every control matches.
-   Re-declared on nested .dark (the island notch) so they resolve to dark values there. */
+@import "./skin-inputs.css";
+
+/* Re-declared on nested .dark (the island notch) so the remapped ctrl-ui variables resolve to dark there. */
 :root,
 [data-skin="echo"],
 [data-skin="echo"] .dark {
@@ -54,23 +55,30 @@
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 240ms;
-  /* Raised surfaces: the design's raised pill, lit pill and recessed well. */
   --e-raised-fill: linear-gradient(180deg, var(--e-raised-hi), var(--e-raised));
-  --e-raised-hover-fill:
-    linear-gradient(var(--hover-fill), var(--hover-fill)), var(--e-raised-fill);
-  --e-raised-shadow: 0 2px 6px var(--e-shadow-1), inset 0 1px 0 #ffffff24;
+  --e-raised-shadow:
+    0 2px 6px var(--e-shadow-1), inset 0 1px 0 var(--e-highlight-2);
   --e-lit-fill: linear-gradient(180deg, var(--e-lit), var(--e-lit-low));
   --e-lit-shadow:
     inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-3),
     0 4px 12px var(--e-shadow-2), 0 0 16px var(--e-glow-1);
-  --e-well-shadow: inset 0 1px 3px var(--e-inset-3), inset 0 -1px 0 #ffffff14;
-  --e-field-shadow: inset 0 1px 0 #ffffff17;
+  --e-well-shadow:
+    inset 0 1px 3px var(--e-inset-3), inset 0 -1px 0 var(--e-highlight-1);
+  --e-field-shadow: inset 0 1px 0 var(--e-highlight-1);
   --e-key-shadow:
-    inset 0 1px 0 #ffffff14, inset 0 -2px 0 var(--e-inset-2),
+    inset 0 1px 0 var(--e-highlight-1), inset 0 -2px 0 var(--e-inset-2),
     0 2px 0 var(--e-shadow-3), 0 4px 8px var(--e-shadow-1);
+  --e-card-shadow:
+    inset 0 1px 0 var(--e-highlight-1), 0 1px 1px var(--e-shadow-3),
+    0 6px 16px var(--e-shadow-1);
+  --e-window-shadow:
+    inset 0 1px 0 var(--e-highlight-1), 0 1px 1px var(--e-shadow-3),
+    0 24px 48px var(--e-shadow-2);
+  --e-stage-shadow:
+    inset 0 1px 0 var(--e-highlight-1), 0 24px 60px var(--e-shadow-2);
   --e-thumb-fill: linear-gradient(180deg, var(--e-thumb-hi), var(--e-thumb));
   --e-thumb-shadow:
-    inset 0 1px 1px #ffffff33, inset 0 -2px 4px var(--e-inset-2),
+    inset 0 1px 1px var(--e-highlight-3), inset 0 -2px 4px var(--e-inset-2),
     0 1px 1px var(--e-shadow-3), 0 4px 10px var(--e-shadow-2);
   --e-window-fill:
     radial-gradient(62% 42% at 42% -2%, var(--e-haze-1), var(--e-haze-0)),
@@ -91,6 +99,11 @@
     --cui-button-font-weight: 500;
     --cui-button-press-scale: 0.97;
     letter-spacing: -0.1px;
+    /* The recipe only eases scale; hover, press and tone changes ease too. */
+    transition-timing-function: var(--e-ease-out);
+    transition-duration: var(--e-dur-1);
+    transition-property:
+      scale, translate, color, background-color, border-color, box-shadow;
   }
 
   [data-skin="echo"] :where([data-control-family="button"][data-size="xs"]) {
@@ -117,41 +130,90 @@
     --cui-button-font-size: 16px;
   }
 
-  /* L Button tone="raised" */
   [data-skin="echo"]
-  :where([data-control-family="button"][data-variant="surface"]) {
+    :where([data-control-family="button"][data-variant="surface"]) {
     --cui-button-background: transparent;
-    --cui-button-background-image: var(--e-raised-fill);
+    /* The tint sits over the raised gradient: a fill under an opaque image never shows, so hover read as nothing in light. */
+    --e-surface-tint: transparent;
+    --cui-button-background-image:
+      linear-gradient(var(--e-surface-tint), var(--e-surface-tint)),
+      var(--e-raised-fill);
     --cui-button-foreground: var(--e-fg-1);
     --cui-button-hover-background: transparent;
-    --cui-button-hover-background-image: var(--e-raised-hover-fill);
+    --cui-button-hover-background-image: var(--cui-button-background-image);
     --cui-button-hover-foreground: var(--e-fg-1);
     --cui-button-shadow: var(--e-raised-shadow);
-    --cui-button-active-background: var(--e-fill-2);
-    --cui-button-active-hover-background: var(--e-fill-2);
+    --cui-button-active-background: transparent;
+    --cui-button-active-hover-background: transparent;
+    transition-property:
+      scale, translate, color, background-color, border-color, box-shadow,
+      --e-surface-tint;
   }
 
-  /* L Button tone="primary" */
   [data-skin="echo"]
-  :where([data-control-family="button"][data-variant="solid"]) {
+    :where(
+      [data-control-family="button"][data-variant="surface"]:is(
+        [data-active="true"],
+        [data-popup-open]
+      )
+    ) {
+    --e-surface-tint: var(--e-fill-2);
+  }
+
+  [data-skin="echo"]
+    :where([data-control-family="button"][data-variant="solid"]) {
     --cui-button-background: var(--e-lit-low);
-    --cui-button-background-image: var(--e-lit-fill);
+    /* Hover eases the gradient's lower stop up to lit (a registered colour) instead of swapping to a flat fill. */
+    --e-solid-low: var(--e-lit-low);
+    --cui-button-background-image: linear-gradient(
+      180deg,
+      var(--e-lit),
+      var(--e-solid-low)
+    );
     --cui-button-foreground: var(--e-on-lit);
     --cui-button-hover-background: var(--e-lit);
-    --cui-button-hover-background-image: none;
+    --cui-button-hover-background-image: var(--cui-button-background-image);
     --cui-button-hover-foreground: var(--e-on-lit);
     --cui-button-shadow: var(--e-lit-shadow);
     --cui-button-font-weight: 600;
+    transition-property:
+      scale, translate, color, background-color, border-color, box-shadow,
+      --e-solid-low;
   }
 
-  /* L Button tone="ghost" */
+  @media (hover: hover) {
+    [data-skin="echo"]
+      :where(
+        [data-control-family="button"][data-variant="solid"]:hover:not(
+          :disabled,
+          [data-disabled],
+          [aria-disabled="true"],
+          :has(:disabled)
+        )
+      ) {
+      --e-solid-low: var(--e-lit);
+    }
+
+    [data-skin="echo"]
+      :where(
+        [data-control-family="button"][data-variant="surface"]:hover:not(
+          :disabled,
+          [data-disabled],
+          [aria-disabled="true"],
+          :has(:disabled)
+        )
+      ) {
+      --e-surface-tint: var(--e-fill-2);
+    }
+  }
+
   [data-skin="echo"]
-  :where(
-    [data-control-family="button"]:is(
-      [data-variant="ghost"],
-      [data-variant="quiet"]
-    )
-  ) {
+    :where(
+      [data-control-family="button"]:is(
+        [data-variant="ghost"],
+        [data-variant="quiet"]
+      )
+    ) {
     --cui-button-foreground: var(--e-fg-2);
     --cui-button-hover-background: var(--hover-fill);
     --cui-button-hover-foreground: var(--e-fg-1);
@@ -174,6 +236,15 @@
     --dialog-inset: calc(var(--spacing) * 5);
     --cui-popup-close-inset: var(--dialog-inset);
     --cui-popup-radius: 26px;
+    transition-timing-function: var(--e-ease-out);
+    /* Opaque within --e-dur-1 while the scale settles, so the page barely shows through the text. */
+    transition-duration: var(--e-dur-1), var(--e-dur-2);
+  }
+
+  /* A dialog opened without the keyboard focuses its panel, which is not a control, so it draws no ring. */
+  [data-skin="echo"]
+  :where([data-control-family="popup"][data-surface="modal"]):focus-visible {
+    outline-style: none;
   }
 
   [data-skin="echo"] :where([data-control-family="popup"]) {
@@ -185,9 +256,11 @@
     --cui-popup-item-font-size: 13.5px;
   }
 
-  /* ctrl-ui inverts tooltips; on Echo's own popup surface that text would vanish. */
+  /* ctrl-ui inverts tooltip text for a dark bubble; on the raised surface it must stay fg-1. */
   [data-skin="echo"]
-  :where([data-control-family="popup"][data-popup-kind="tooltip"]) {
+  :where(
+    [data-control-family="popup"][data-popup-kind="tooltip"][data-popup-part="surface"]
+  ) {
     --cui-popup-foreground: var(--e-fg-1);
     --cui-popup-tooltip-arrow-radius: 8px;
   }
@@ -202,171 +275,23 @@
     transition: none;
   }
 
-  /* Setting rows: the settings-panel around them draws the card, no dividers. */
-  [data-skin="echo"]
-  :where(
-    [data-control-family="field"][data-field-kind="field"][data-slot="group"][data-variant="card"]
-  ) {
-    --cui-field-group-background: transparent;
-    --cui-field-group-border-width: 0px;
-    --cui-field-group-radius: 0px;
-    --cui-field-group-padding-block: 13px;
-    --cui-field-group-padding-inline: 10px;
-    --cui-field-group-separator-color: transparent;
-    overflow: visible;
-  }
-
-  [data-skin="echo"]
-    :where([data-control-family="field"][data-field-kind="field"]) {
-    --cui-field-label-font-size: 13.5px;
-    --cui-field-label-font-weight: 500;
-    --cui-field-description-font-size: 12px;
-  }
-
-  /* L Search / text inputs: recessed pill */
-  [data-skin="echo"]
-  :where([data-control-family="field"][data-control="true"]) {
-    --cui-field-radius: 18px;
-    --cui-field-background: var(--e-fill-1);
-    --cui-field-hover-background: var(--e-fill-2);
-    --cui-field-border-color: transparent;
-    --cui-field-focus-border-color: var(--e-edge-strong);
-    --cui-field-shadow: var(--e-field-shadow);
-    --cui-field-height: 36px;
-    --cui-field-padding-inline: 14px;
-    --cui-field-font-size: 13.5px;
-  }
-
-  /* L Select tone="raised" */
-  [data-skin="echo"]
-  :where(
-    [data-control-family="field"][data-field-kind="select"][data-slot="trigger"]
-  ) {
-    --cui-field-radius: 9999px;
-    --cui-field-background: var(--e-raised-hi);
-    --cui-field-hover-background: var(--e-fill-2);
-    --cui-field-shadow: var(--e-raised-shadow);
-    --cui-field-padding-inline: 14px;
-    --cui-field-font-weight: 500;
-  }
-
-  [data-skin="echo"] :where([data-control-family="field"][data-size="sm"]) {
-    --cui-field-height: 28px;
-    --cui-field-padding-inline: 11px;
-    --cui-field-font-size: 12.5px;
-  }
-
-  /* L Switch: 56×22 track, 34×26 knob overhanging the track by 2px. */
-  [data-skin="echo"] :where([data-control-family="switch"][data-slot="root"]) {
-    --cui-switch-inline-size: 56px;
-    --cui-switch-height: 22px;
-    --cui-switch-padding: -2px;
-    --cui-switch-thumb-inline-size: 34px;
-    --cui-switch-thumb-press-inline-size: 38px;
-    --cui-switch-border-width: 0px;
-    --cui-switch-background: var(--e-fill-2);
-    --cui-switch-hover-background: var(--e-fill-3);
-    --cui-switch-press-background: var(--e-fill-3);
-    --cui-switch-shadow:
-      inset 0 1px 2px var(--e-inset-2), inset 0 -1px 0 #ffffff0f;
-    --cui-switch-checked-background: var(--e-lit-track);
-    --cui-switch-checked-hover-background: var(--e-lit-track-hi);
-    --cui-switch-checked-press-background: var(--e-lit-track-hi);
-    --cui-switch-thumb-background: var(--e-knob-off);
-    --cui-switch-thumb-shadow:
-      inset 0 1px 0 #ffffff66, inset 0 -1.5px 2px var(--e-inset-1),
-      0 1px 1px var(--e-shadow-3), 0 4px 10px var(--e-shadow-2);
-  }
-
-  [data-skin="echo"]
-    :where([data-control-family="switch"][data-slot="root"][data-checked]) {
-    --cui-switch-thumb-background: var(--e-knob);
-    --cui-switch-shadow:
-      inset 0 1px 2px var(--e-inset-1), 0 0 12px var(--e-glow-1);
-    --cui-switch-thumb-shadow:
-      inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-2),
-      0 4px 10px var(--e-shadow-2), 0 0 16px var(--e-glow-1);
-  }
-
-  [data-skin="echo"] :where([data-control-family="switch"][data-slot="thumb"]) {
-    margin: -2px;
-  }
-
-  /* L Segmented: deep well, raised thumb. */
-  [data-skin="echo"] :where([data-control-family="tabs"][data-slot="root"]) {
-    --cui-tabs-trigger-radius: 9999px;
-    --cui-tabs-list-padding: 4px;
-    --cui-tabs-list-background: var(--e-bg-deep);
-    --cui-tabs-list-shadow: var(--e-well-shadow);
-    --cui-tabs-indicator-background: var(--e-thumb);
-    --cui-tabs-indicator-background-image: var(--e-thumb-fill);
-    --cui-tabs-indicator-shadow: var(--e-thumb-shadow);
-    --cui-tabs-foreground: var(--e-fg-3);
-    --cui-tabs-hover-foreground: var(--e-fg-2);
-    --cui-tabs-active-foreground: var(--e-fg-1);
-    --cui-tabs-font-size: 13px;
-    --cui-tabs-font-weight: 500;
-    --cui-tabs-trigger-padding-inline: 14px;
-  }
-
-  [data-skin="echo"] :where([data-control-family="tabs"][data-slot="list"]) {
-    --cui-tabs-trigger-height: 28px;
-  }
-
-  [data-skin="echo"]
-    :where([data-control-family="tabs"][data-slot="list"][data-size="md"]) {
-    --cui-tabs-trigger-height: 36px;
-    --cui-tabs-font-size: 13.5px;
-    --cui-tabs-trigger-padding-inline: 16px;
-  }
-
-  /* ctrl-ui tabs only offer a hover text color. */
-  @media (hover: hover) {
+  /* Touch: md and lg controls reach a 44 px target; sm stays for dense rows. */
+  @media (pointer: coarse) {
     [data-skin="echo"]
       :where(
-        [data-control-family="tabs"][data-slot="tab"]:hover:not(
-          [aria-selected="true"],
-          [data-disabled]
+        [data-control-family="button"][data-control="true"]:not(
+          [data-size="xs"],
+          [data-size="sm"],
+          [data-size="lg"]
         )
       ) {
-      background-color: var(--hover-fill);
+      --cui-button-height: 44px;
     }
-  }
 
-  /* L Key */
-  [data-skin="echo"] :where([data-control-family="kbd"][data-slot="root"]) {
-    --cui-kbd-radius: 6px;
-    --cui-kbd-background: var(--e-surface-hi);
-    --cui-kbd-foreground: var(--e-fg-1);
-    --cui-kbd-border-color: var(--e-edge);
-    --cui-kbd-shadow: var(--e-key-shadow);
-    --cui-kbd-padding-inline: 6px;
-    --cui-kbd-font-size: 11px;
-  }
-
-  /* Volume track: lit fill on a recessed groove, knob like the switch. */
-  [data-skin="echo"]
-  :where(
-    [data-control-family="range"][data-range-kind="slider"][data-slot="root"]
-  ) {
-    --cui-range-track-size: 8px;
-    --cui-range-track-background: var(--e-fill-2);
-    --cui-range-track-dragging-background: var(--e-fill-2);
-    --cui-range-indicator-background: var(--e-lit-track);
-    --cui-range-indicator-dragging-background: var(--e-lit-track-hi);
-    --cui-range-thumb-radius: 10px;
-    --cui-range-thumb-inline-size: 32px;
-    --cui-range-thumb-block-size: 20px;
-    --cui-range-thumb-background: var(--e-knob);
-    --cui-range-thumb-hover-background: var(--e-knob-hi);
-    --cui-range-thumb-border-color: transparent;
-    --cui-range-thumb-shadow:
-      inset 0 -1.5px 2px var(--e-inset-1), 0 1px 1px var(--e-shadow-2),
-      0 4px 10px var(--e-shadow-2);
-  }
-
-  [data-skin="echo"] :where([data-control-family="scroll-area"]) {
-    --cui-scroll-area-thumb-background: var(--e-fill-3);
+    [data-skin="echo"]
+      :where([data-control-family="tabs"][data-slot="list"][data-size="md"]) {
+      --cui-tabs-trigger-height: 44px;
+    }
   }
 }
 
@@ -377,4 +302,16 @@
     --duration-base: 0ms;
     --duration-slow: 0ms;
   }
+}
+
+@property --e-solid-low {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --e-surface-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
 }

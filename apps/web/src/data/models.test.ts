@@ -1,17 +1,30 @@
 import { expect, test } from "bun:test";
-import { formatMegabytes } from "@/components/product/unit-dots";
-import { defaultMegabytes, modelJobs, modelSize } from "@/data/models";
+import {
+  defaultMegabytes,
+  dictationDefaultMegabytes,
+  findModel,
+  formatMegabytes,
+  modelJobs,
+  totalDefaultMegabytes,
+} from "@/data/models";
 
 test("default download adds the default model of every job", () => {
-  const perJob = modelJobs.map((job) => defaultMegabytes(job));
-  expect(perJob).toEqual([574, 2497, 3301]);
-  const total = perJob.reduce((sum, megabytes) => sum + megabytes, 0);
-  expect(formatMegabytes(total)).toBe("6.4 GB");
+  expect(modelJobs.map((job) => defaultMegabytes(job))).toEqual([
+    574, 2497, 470,
+  ]);
+  expect(totalDefaultMegabytes).toBe(3541);
+  expect(formatMegabytes(totalDefaultMegabytes)).toBe("3.5 GB");
+  expect(dictationDefaultMegabytes).toBe(574);
 });
 
-test("model sizes are looked up by id", () => {
-  expect(modelSize("voxtral-realtime")).toBe(2831);
-  expect(modelSize("missing")).toBeNull();
+test("Voxtral is an upgrade, not a default", () => {
+  expect(findModel("voxtral-realtime")?.isDefault).toBe(false);
+  expect(findModel("sortformer")?.isDefault).toBe(true);
+});
+
+test("models are looked up by id", () => {
+  expect(findModel("voxtral-realtime")?.megabytes).toBe(2831);
+  expect(findModel("whisper-medium")?.name).toBe("Medium");
 });
 
 test("sizes under a gigabyte stay in megabytes", () => {

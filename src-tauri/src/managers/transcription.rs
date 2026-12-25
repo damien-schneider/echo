@@ -57,8 +57,21 @@ pub fn transcription_timeout(audio_len_samples: usize) -> Duration {
     Duration::from_secs(scaled.max(MIN_TRANSCRIPTION_TIMEOUT_SECS))
 }
 
+/// No model could decode; the sentence is written for people, unlike an engine failure.
+#[derive(Debug)]
+pub(crate) struct ModelUnavailable(pub(crate) String);
+
+impl std::fmt::Display for ModelUnavailable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ModelUnavailable {}
+
 #[derive(Debug)]
 pub enum TranscribeError {
+    ModelUnavailable(String),
     Failed(String),
     TimedOut,
 }
@@ -66,6 +79,7 @@ pub enum TranscribeError {
 impl std::fmt::Display for TranscribeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            TranscribeError::ModelUnavailable(msg) => write!(f, "no model to decode with: {msg}"),
             TranscribeError::Failed(msg) => write!(f, "transcription failed: {msg}"),
             TranscribeError::TimedOut => write!(f, "transcription timed out"),
         }
@@ -73,6 +87,24 @@ impl std::fmt::Display for TranscribeError {
 }
 
 impl std::error::Error for TranscribeError {}
+
+impl TranscribeError {
+    /// What the UI may show; engine detail stays in the log.
+    pub(crate) fn user_message(&self) -> &str {
+        match self {
+            TranscribeError::ModelUnavailable(message) => message,
+            TranscribeError::Failed(_) => "Couldn’t transcribe this recording.",
+            TranscribeError::TimedOut => "Transcription took too long. Try again.",
+        }
+    }
+}
+
+fn decode_failure(error: &anyhow::Error) -> TranscribeError {
+    match error.downcast_ref::<ModelUnavailable>() {
+        Some(ModelUnavailable(message)) => TranscribeError::ModelUnavailable(message.clone()),
+        None => TranscribeError::Failed(format!("{error:#}")),
+    }
+}
 use tauri::AppHandle;
 
 #[derive(Clone, Debug, Serialize)]
@@ -250,7 +282,7 @@ impl TranscriptionManager {
         };
         match run_with_timeout(decode, limit) {
             Ok(Ok(decoded)) => Ok(decoded),
-            Ok(Err(e)) => Err(TranscribeError::Failed(e.to_string())),
+            Ok(Err(e)) => Err(decode_failure(&e)),
             Err(TimedOut) => {
                 cancel.cancel();
                 Err(TranscribeError::TimedOut)

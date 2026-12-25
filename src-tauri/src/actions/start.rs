@@ -11,7 +11,7 @@ use crate::managers::audio::{AudioRecordingManager, RecordingAttempt};
 use crate::managers::transcription::TranscriptionManager;
 use crate::model_pass::routed_model_pass;
 use crate::overlay::{
-    mark_recording_live, show_preparing_overlay, show_tool_overlay, show_warning_overlay,
+    mark_recording_live, show_notice_overlay, show_preparing_overlay, IslandNotice,
 };
 use crate::settings::get_settings;
 use crate::tray::{change_tray_icon, TrayIconState};
@@ -62,27 +62,23 @@ pub(crate) fn start_dictation(app: &AppHandle, binding_id: &str) -> Result<(), S
 
 fn refuse_if_blocked(app: &AppHandle) -> Result<(), String> {
     if crate::is_file_transcription_active() {
-        return Err(warned(
-            app,
-            "File transcription in progress. Please wait...",
-        ));
+        return Err(noticed(app, IslandNotice::FileTranscriptionRunning));
     }
     if let Some(block) = check_model_readiness(app).report_block(app) {
         return Err(block);
     }
     require_microphone_access(app)?;
     if previous_dictation_is_settling() {
-        return Err(warned(
-            app,
-            "Still finishing the previous dictation — try again in a moment",
-        ));
+        return Err(noticed(app, IslandNotice::PreviousDictationSettling));
     }
     Ok(())
 }
 
-fn warned(app: &AppHandle, message: &str) -> String {
-    show_warning_overlay(app, message);
-    message.to_string()
+/// The island words the code; the caller keeps the plain sentence.
+fn noticed(app: &AppHandle, notice: IslandNotice) -> String {
+    let message = notice.message();
+    show_notice_overlay(app, notice);
+    message
 }
 
 fn warm_up_model_pass(app: &AppHandle) {
@@ -152,13 +148,11 @@ fn report_failed_start(app: &AppHandle, generation: u64) {
         return;
     }
     crate::dictation::abandon(app);
-    show_warning_overlay(app, "Microphone unavailable — check your input device");
+    show_notice_overlay(app, IslandNotice::MicrophoneUnavailable);
     change_tray_icon(app, TrayIconState::Idle);
 }
 
 static ACCESS_REQUEST_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
-
-const MICROPHONE_OFF: &str = "Microphone is off for Echo — enable it in System Settings";
 
 /// A dictation without microphone access only records silence — resolve access before capture.
 fn require_microphone_access(app: &AppHandle) -> Result<(), String> {
@@ -168,12 +162,12 @@ fn require_microphone_access(app: &AppHandle) -> Result<(), String> {
     }
     warn!("Microphone access is {status}");
     let is_denied = status == "denied";
-    let message = if is_denied {
-        MICROPHONE_OFF
+    let notice = if is_denied {
+        IslandNotice::MicrophoneOff
     } else {
-        "Allow microphone access in the dialog to dictate"
+        IslandNotice::MicrophoneAccessAsked
     };
-    show_warning_overlay(app, message);
+    let message = noticed(app, notice);
     if !ACCESS_REQUEST_IN_FLIGHT.swap(true, Ordering::AcqRel) {
         let app = app.clone();
         std::thread::spawn(move || {
@@ -181,7 +175,7 @@ fn require_microphone_access(app: &AppHandle) -> Result<(), String> {
             ACCESS_REQUEST_IN_FLIGHT.store(false, Ordering::Release);
         });
     }
-    Err(message.to_string())
+    Err(message)
 }
 
 /// Never starts the dictation itself: by the time access is granted the key is long released.
@@ -192,10 +186,10 @@ fn resolve_microphone_access(app: &AppHandle, is_denied: bool) {
         );
         if dialog_granted_access() {
             info!("Microphone access granted");
-            show_tool_overlay(app, "Microphone enabled — press the shortcut again");
+            show_notice_overlay(app, IslandNotice::MicrophoneEnabled);
             return;
         }
-        show_warning_overlay(app, MICROPHONE_OFF);
+        show_notice_overlay(app, IslandNotice::MicrophoneOff);
     }
     if let Err(error) = open_microphone_settings(app.clone()) {
         warn!("{error}");

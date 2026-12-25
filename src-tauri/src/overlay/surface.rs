@@ -6,13 +6,14 @@ use super::layout::{
 use super::monitor::OverlayNotchGeometry;
 use crate::settings::{OverlayDockEdge, OverlayPosition};
 
+/// Shared with the island's CSS and the e2e fixture via resident-geometry.json; a test keeps them equal.
 pub(super) const SURFACE_INSET: f64 = 4.0;
-/// Resident sizes include both shoulders — mirrored by dock-silhouette.ts.
+/// Resident sizes include both shoulders, as drawn by dock-silhouette.ts.
 const RESTING_SLIVER: (f64, f64) = (72.0, 8.0);
 /// The opened dock is the same object at every edge, only turned.
 const DOCK_LENGTH: f64 = 200.0;
 const DOCK_DEPTH: f64 = 40.0;
-/// Centre of the rounded end the grip sits in — mirrored by resident-island.css.
+/// Centre of the rounded end the grip sits in.
 const GRIP_ALONG: f64 = 30.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

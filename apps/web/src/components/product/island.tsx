@@ -1,7 +1,8 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { cn } from "@/lib/cn";
-import type { DotGlyph } from "@/lib/dot-glyphs";
+import { MockButton } from "@/components/product/mock-button";
 
 type IslandSize = "sm" | "lg";
 
@@ -16,12 +17,12 @@ interface IslandProps {
   size?: IslandSize;
 }
 
-// Notch that hangs from the screen edge; always dark, whatever the page theme.
+// Always dark, whatever the page theme.
 export function Island({ children, className, size = "sm" }: IslandProps) {
   return (
     <div
       className={cn(
-        "dark relative bg-island text-fg-1 before:absolute before:top-0 after:absolute after:top-0",
+        "dark relative bg-e-island text-e-fg-1 before:absolute before:top-0 after:absolute after:top-0",
         islandShapes[size],
         className
       )}
@@ -31,41 +32,66 @@ export function Island({ children, className, size = "sm" }: IslandProps) {
   );
 }
 
+interface FoldingIslandProps extends IslandProps {
+  isOpen: boolean;
+}
+
+// Folding ends transparent, so no sliver stays behind; the content leaves first and comes back last.
+export function FoldingIsland({
+  children,
+  className,
+  isOpen,
+  size,
+}: FoldingIslandProps) {
+  return (
+    <Island
+      className={cn(
+        "origin-top transition-[scale,opacity] duration-(--e-dur-3)",
+        isOpen
+          ? "scale-100 opacity-100 ease-(--e-ease-out)"
+          : "scale-x-[0.2] scale-y-[0.06] opacity-0 ease-(--e-ease-in)",
+        className
+      )}
+      size={size}
+    >
+      <span
+        className={cn(
+          "absolute inset-0 transition-opacity",
+          isOpen
+            ? "opacity-100 delay-(--e-dur-1) duration-(--e-dur-2)"
+            : "opacity-0 duration-(--e-dur-1)"
+        )}
+      >
+        {children}
+      </span>
+    </Island>
+  );
+}
+
 export function IslandLevelLine({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "absolute bottom-0 left-1/2 h-px -translate-x-1/2 animate-level bg-linear-to-r from-haze-0 via-lit to-haze-0",
+        "absolute bottom-0 left-1/2 h-px -translate-x-1/2 animate-level bg-linear-to-r from-e-haze-0 via-e-lit to-e-haze-0",
         className
       )}
     />
   );
 }
 
-// Decorative: island mock-ups show controls but are not interactive.
 export function IslandButton({
   glyph,
-  tone,
+  variant,
   className,
 }: {
   className?: string;
-  glyph: DotGlyph;
-  tone: "raised" | "primary" | "ghost";
+  glyph: DotGlyphName;
+  variant: "surface" | "solid" | "ghost";
 }) {
   return (
-    <span
-      className={cn(
-        "flex size-7 items-center justify-center rounded-full",
-        tone === "raised" &&
-          "bg-linear-to-b from-raised-hi to-raised text-fg-1 shadow-raised",
-        tone === "primary" &&
-          "bg-linear-to-b from-lit to-lit-low text-on-lit shadow-lit",
-        tone === "ghost" && "text-fg-2",
-        className
-      )}
-    >
-      <DotIcon className="size-[13px]" glyph={glyph} />
-    </span>
+    <MockButton className={className} iconOnly variant={variant}>
+      <DotIcon name={glyph} />
+    </MockButton>
   );
 }

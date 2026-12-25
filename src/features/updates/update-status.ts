@@ -26,7 +26,7 @@ export const idleUpdateSnapshot: UpdateSnapshot = {
 };
 
 const BRIDGE_FAILURE_MESSAGE =
-  "Echo could not reach its updater. Reopen Echo and try again.";
+  "Couldn’t reach the updater. Reopen Echo and try again.";
 
 /// A broken command or unreadable payload is a local failure, not something the backend published.
 export const updateBridgeFailure = (
@@ -53,10 +53,11 @@ export const canInstallUpdate = (snapshot: UpdateSnapshot) => {
   return snapshot.phase === "error" && snapshot.version !== null;
 };
 
+export const UPDATE_DOWNLOADING = "Downloading update…";
+export const UPDATE_FAILED = "The update failed.";
+
 const downloadText = (progress: number | null) =>
-  progress === null
-    ? "Downloading update…"
-    : `Downloading update… ${progress}%`;
+  progress === null ? UPDATE_DOWNLOADING : `${UPDATE_DOWNLOADING} ${progress}%`;
 
 export const updateStatusText = ({
   error,
@@ -76,7 +77,7 @@ export const updateStatusText = ({
     case "installing":
       return "Installing update…";
     case "error":
-      return error ?? "The update failed.";
+      return error ?? UPDATE_FAILED;
     default:
       return "";
   }

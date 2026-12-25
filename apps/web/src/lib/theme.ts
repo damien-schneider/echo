@@ -16,7 +16,19 @@ export function isDarkTheme() {
   return document.documentElement.classList.contains("dark");
 }
 
-export function setDarkTheme(dark: boolean) {
+function setDarkTheme(dark: boolean) {
   localStorage.setItem(themeStorageKey, dark ? "dark" : "light");
   document.documentElement.classList.toggle("dark", dark);
+}
+
+// The whole page cross-fades between themes instead of every colour snapping at once.
+export function switchTheme(dark: boolean) {
+  const prefersStill = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+  if (prefersStill || !("startViewTransition" in document)) {
+    setDarkTheme(dark);
+    return;
+  }
+  document.startViewTransition(() => setDarkTheme(dark));
 }

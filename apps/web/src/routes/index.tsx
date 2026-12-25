@@ -8,10 +8,17 @@ import { MeetingsSection } from "@/features/home/meetings/meetings-section";
 import { ModelsSection } from "@/features/home/models-section";
 import { PrivacySection } from "@/features/home/privacy-section";
 import { ShortcutsSection } from "@/features/home/shortcuts/shortcuts-section";
+import { pageHead } from "@/features/seo/page-head";
+import { siteDescription, siteTitle } from "@/features/seo/site-meta";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
   head: () => ({
+    ...pageHead({
+      description: siteDescription,
+      path: "/",
+      title: siteTitle,
+    }),
     scripts: [
       {
         children: faqPageSchema(featuredFaqEntries),

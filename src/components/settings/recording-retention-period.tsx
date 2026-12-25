@@ -9,7 +9,7 @@ import { SettingRow } from "@/features/settings/setting-row";
 import type { RecordingRetentionPeriod } from "@/lib/types";
 import {
   useIsSettingUpdating,
-  useSetting,
+  useSettingOrDefault,
   useSettingsStore,
 } from "@/stores/settings-store";
 
@@ -25,8 +25,7 @@ const RETENTION_OPTIONS = [
 }[];
 
 export const RecordingRetentionPeriodSelector = () => {
-  const retention =
-    useSetting("recording_retention_period") || "preserve_limit";
+  const retention = useSettingOrDefault("recording_retention_period");
   const updating = useIsSettingUpdating("recording_retention_period");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (

@@ -16,6 +16,7 @@ mod macos_panel;
 #[cfg(target_os = "macos")]
 mod macos_selection_gesture;
 mod monitor;
+mod notice;
 #[cfg(target_os = "macos")]
 mod screen_follow;
 mod snap;
@@ -34,9 +35,10 @@ use tauri::{AppHandle, Manager, State};
 
 pub(crate) use activity::{
     emit_levels, emit_transcription_progress, hide_recording_overlay, mark_recording_live,
-    show_model_required_overlay, show_preparing_overlay, show_processing_overlay,
-    show_tool_overlay, show_transcribing_overlay, show_warning_overlay,
+    show_notice_overlay, show_preparing_overlay, show_processing_overlay, show_tool_overlay,
+    show_transcribing_overlay, show_warning_overlay,
 };
+pub(crate) use notice::IslandNotice;
 pub(crate) use window_modes::update_overlay_position;
 pub(crate) use window_setup::create_recording_overlay;
 
@@ -312,7 +314,10 @@ pub(crate) fn get_overlay_activity(app_handle: AppHandle) -> Option<&'static str
     live_dictation::shown_phase(&app_handle)
 }
 
+/// The island's own settings page — what its gear configures.
+pub(crate) const ISLAND_SETTINGS_PAGE: &str = "general/island";
+
 #[tauri::command]
 pub(crate) fn open_settings_from_overlay(app_handle: AppHandle) {
-    crate::startup::show_settings(&app_handle);
+    crate::startup::show_settings_page(&app_handle, ISLAND_SETTINGS_PAGE);
 }

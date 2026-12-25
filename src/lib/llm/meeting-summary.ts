@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { z } from "zod";
+import { readCommand } from "@/lib/async/load-state";
 import { PolishStatusSchema } from "@/lib/types";
 
 // A summary that cannot run until its model is downloaded from Models.
@@ -66,11 +68,17 @@ async function localEngine(): Promise<SummaryEngine> {
       `Download ${polish.data.model?.name ?? "the language model"} in Selection › Model to summarize meetings.`
     );
   }
-  const charBudget = await invoke<number>("local_summary_char_budget");
+  const charBudget = await readCommand(
+    "local_summary_char_budget",
+    z.number().positive()
+  );
   return {
     charBudget,
     run: (prompt) =>
-      invoke<string>("summarize_text_local", { prompt, system: SYSTEM_PROMPT }),
+      readCommand("summarize_text_local", z.string(), {
+        prompt,
+        system: SYSTEM_PROMPT,
+      }),
   };
 }
 

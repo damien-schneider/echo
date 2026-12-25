@@ -60,7 +60,7 @@ pub(super) fn build_snap_preview(app_handle: &AppHandle) -> Result<WebviewWindow
         SNAP_PREVIEW_LABEL,
         tauri::WebviewUrl::App("src/overlay/snap-preview.html".into()),
     )
-    .title("Echo Dock Preview")
+    .title("Echo island snap preview")
     .position(monitor_bounds.x, monitor_bounds.y)
     .inner_size(monitor_bounds.width, monitor_bounds.height)
     .resizable(false)
@@ -325,8 +325,14 @@ pub(super) fn finish_drag(app_handle: &AppHandle) -> Result<(), String> {
         settings.overlay_dock_edge = session.placement.dock_edge;
         settings.overlay_dock_offset = session.placement.dock_offset;
     });
+    announce_new_place(app_handle);
     land_drop(app_handle);
     Ok(())
+}
+
+/// The main window re-reads settings, so General › Island shows where the island went.
+fn announce_new_place(app_handle: &AppHandle) {
+    settings::announce_settings_change(app_handle, "overlay_dock_edge");
 }
 
 pub(super) fn set_dock_edge(app_handle: &AppHandle, edge: &str) -> Result<(), String> {
@@ -335,6 +341,7 @@ pub(super) fn set_dock_edge(app_handle: &AppHandle, edge: &str) -> Result<(), St
         settings.overlay_position = OverlayPosition::Edge;
         settings.overlay_dock_edge = dock_edge;
     });
+    announce_new_place(app_handle);
     update_overlay_position(app_handle);
     Ok(())
 }

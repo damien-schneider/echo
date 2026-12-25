@@ -1,5 +1,7 @@
 use transcribe_cpp::Error as EngineError;
 
+use crate::copy::THIS_DEVICE;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum LoadFailureCause {
     FileMissing,
@@ -29,19 +31,19 @@ pub(super) fn load_failure_cause(
 pub(super) fn load_failure_message(model_name: &str, cause: &LoadFailureCause) -> String {
     match cause {
         LoadFailureCause::FileMissing => format!(
-            "The {model_name} transcription model is missing from this computer. Download it again in Settings → Models."
+            "The {model_name} transcription model is missing from {THIS_DEVICE}. Download it again in Dictate › Transcribe."
         ),
         LoadFailureCause::FileUnreadable => format!(
-            "The {model_name} transcription model file is damaged. Delete it in Settings → Models, then download it again."
+            "The {model_name} transcription model is damaged. Remove it in General › Storage, then download it again in Dictate › Transcribe."
         ),
         LoadFailureCause::OutOfMemory => format!(
-            "There is not enough free memory to load the {model_name} transcription model. Close other apps, or choose a smaller model in Settings → Models."
+            "Not enough free memory to load the {model_name} transcription model. Close other apps, or choose a smaller model in Dictate › Transcribe."
         ),
-        LoadFailureCause::Backend(detail) => format!(
-            "The {model_name} transcription model could not start on this computer's graphics backend ({detail}). Restart Echo and try again."
+        LoadFailureCause::Backend(_) => format!(
+            "The {model_name} transcription model couldn’t start on {THIS_DEVICE}’s graphics. Restart Echo, then try again."
         ),
-        LoadFailureCause::Other(detail) => format!(
-            "The {model_name} transcription model could not be loaded ({detail}). Restart Echo; if it keeps failing, delete the model in Settings → Models and download it again."
+        LoadFailureCause::Other(_) => format!(
+            "Couldn’t load the {model_name} transcription model. Restart Echo. If it keeps failing, remove it in General › Storage and download it again."
         ),
     }
 }
@@ -49,6 +51,7 @@ pub(super) fn load_failure_message(model_name: &str, cause: &LoadFailureCause) -
 #[cfg(test)]
 mod tests {
     use super::{load_failure_cause, load_failure_message, LoadFailureCause};
+    use crate::copy::THIS_DEVICE;
     use anyhow::Context;
     use transcribe_cpp::Error as EngineError;
 
@@ -68,7 +71,7 @@ mod tests {
 
         assert_eq!(
             message_for(&error, false),
-            "The Medium transcription model is missing from this computer. Download it again in Settings → Models."
+            format!("The Medium transcription model is missing from {THIS_DEVICE}. Download it again in Dictate › Transcribe.")
         );
     }
 
@@ -88,7 +91,7 @@ mod tests {
 
         assert_eq!(
             message_for(&error, true),
-            "The Medium transcription model file is damaged. Delete it in Settings → Models, then download it again."
+            "The Medium transcription model is damaged. Remove it in General › Storage, then download it again in Dictate › Transcribe."
         );
     }
 
@@ -98,30 +101,34 @@ mod tests {
 
         assert_eq!(
             message_for(&error, true),
-            "There is not enough free memory to load the Medium transcription model. Close other apps, or choose a smaller model in Settings → Models."
+            "Not enough free memory to load the Medium transcription model. Close other apps, or choose a smaller model in Dictate › Transcribe."
         );
     }
 
     #[test]
-    fn a_backend_failure_names_what_the_backend_reported() {
+    fn a_backend_failure_keeps_the_backend_words_out_of_the_message() {
         let error = engine_failure(EngineError::Backend("Metal device unavailable".to_string()));
 
         assert_eq!(
             message_for(&error, true),
-            "The Medium transcription model could not start on this computer's graphics backend (Metal device unavailable). Restart Echo and try again."
+            format!("The Medium transcription model couldn’t start on {THIS_DEVICE}’s graphics. Restart Echo, then try again.")
         );
     }
 
     #[test]
-    fn an_unexpected_engine_failure_keeps_its_own_words() {
+    fn an_unexpected_engine_failure_keeps_its_detail_for_the_log_only() {
         let error = engine_failure(EngineError::VersionMismatch(
             "library 0.4.2, headers 0.4.1".to_string(),
         ));
 
         assert_eq!(
             message_for(&error, true),
-            "The Medium transcription model could not be loaded (native library version mismatch: library 0.4.2, headers 0.4.1). Restart Echo; if it keeps failing, delete the model in Settings → Models and download it again."
+            "Couldn’t load the Medium transcription model. Restart Echo. If it keeps failing, remove it in General › Storage and download it again."
         );
+        assert!(matches!(
+            load_failure_cause(&error, true),
+            LoadFailureCause::Other(detail) if detail.contains("library 0.4.2")
+        ));
     }
 
     #[test]

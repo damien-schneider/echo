@@ -35,6 +35,7 @@ import {
   initialChatSurface,
 } from "@/features/overlay-notification/chat-surface-state";
 import { useMeetingNotice } from "@/features/overlay-notification/meeting-notice";
+import { useNoticeKeys } from "@/features/overlay-notification/message/island-notice";
 import { createNotificationPresentation } from "@/features/overlay-notification/notification-presentation";
 import { updateNoticeFor } from "@/features/overlay-notification/update-notice";
 import { useOverlayKey } from "@/features/overlay-notification/use-overlay-key";
@@ -44,7 +45,7 @@ import {
   initialModelState,
   type ModelState,
   subscribeModelState,
-} from "@/lib/model-state";
+} from "@/lib/models/model-state";
 import { listenCancellable } from "@/lib/tauri-listener";
 
 /// Rust holds the text until the surface is dismissed, so the panel can always re-read what it is showing.
@@ -235,6 +236,18 @@ const finishRecording = async () => {
   }
 };
 
+// Escape cancels a running operation; the finish key ends a recording that can still finish.
+const usePresentationKeys = (
+  presentation: ReturnType<typeof createNotificationPresentation>
+) => {
+  useOverlayKey("cancel", presentation.escapeIntent === "cancel_operation");
+  useOverlayKey(
+    "finish",
+    presentation.activityAction?.intent === "finish_recording" &&
+      !presentation.activityAction.isPending
+  );
+};
+
 export const useNotificationController = () => {
   const voice = useMotionValue(0);
   const textScrollRef = useRef<HTMLOutputElement>(null);
@@ -253,6 +266,7 @@ export const useNotificationController = () => {
   const heldTranscript = useHeldTranscript(request === "transcript");
   const presentation = createNotificationPresentation({
     events,
+    keys: useNoticeKeys(),
     meetingNotice: meeting.notice,
     modelState,
     request,
@@ -277,12 +291,7 @@ export const useNotificationController = () => {
     presentation.hasActiveOperation,
     clearRequest
   );
-  useOverlayKey("cancel", presentation.escapeIntent === "cancel_operation");
-  useOverlayKey(
-    "finish",
-    presentation.activityAction?.intent === "finish_recording" &&
-      !presentation.activityAction.isPending
-  );
+  usePresentationKeys(presentation);
   useFollowLatestText(events.streamingText, textScrollRef);
 
   /// Takes back only what the HUD asked for — passive activity behind it resurfaces.
@@ -299,6 +308,7 @@ export const useNotificationController = () => {
     chatContext,
     chatGeneration,
     contentKey: overlayContentKey({
+      hasWords: presentation.activityContent.layout === "live",
       mode: renderMode ?? "recording",
       overlayState: events.state,
       polishState: polish.status.state,

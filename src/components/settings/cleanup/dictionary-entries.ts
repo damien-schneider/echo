@@ -73,3 +73,30 @@ export const parseDictionaryFile = (text: string): DictionaryEntry[] | null => {
   }
   return entries;
 };
+
+const withVariants = (entry: DictionaryEntry, variants: readonly string[]) => ({
+  canonical: entry.canonical,
+  variants: [...new Set([...entry.variants, ...variants])],
+});
+
+/** Adds an imported list to yours; a spelling you already have gains the new variants. */
+export const mergeEntries = (
+  dictionary: readonly DictionaryEntry[],
+  imported: readonly DictionaryEntry[]
+): DictionaryEntry[] => {
+  const merged = dictionary.map((entry) =>
+    withVariants(
+      entry,
+      imported
+        .filter((added) => sameSpelling(added.canonical, entry.canonical))
+        .flatMap((added) => added.variants)
+    )
+  );
+  const fresh = imported.filter(
+    (added) =>
+      !dictionary.some((entry) =>
+        sameSpelling(entry.canonical, added.canonical)
+      )
+  );
+  return [...merged, ...fresh];
+};

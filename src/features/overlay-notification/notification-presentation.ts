@@ -23,10 +23,11 @@ import {
   type ActivityContent,
   activityContentFor,
 } from "@/features/overlay-notification/message/island-activity";
+import type { NoticeKeys } from "@/features/overlay-notification/message/island-notice";
 import type { UpdateNotice } from "@/features/overlay-notification/update-notice";
-import type { ModelState } from "@/lib/model-state";
+import type { ModelState } from "@/lib/models/model-state";
 
-export interface NotificationPresentation {
+interface NotificationPresentation {
   activityAction: ActivityAction | null;
   activityContent: ActivityContent;
   activityDecoration: ActivityDecoration;
@@ -40,6 +41,7 @@ export interface NotificationPresentation {
 
 interface NotificationPresentationOptions {
   events: ReturnType<typeof useOverlayEvents>;
+  keys: NoticeKeys;
   meetingNotice: MeetingNotice | null;
   modelState: ModelState;
   request: NotificationRequest | null;
@@ -116,8 +118,57 @@ const isActivityShown = ({
 };
 
 /// A null mode means nothing to say — the window collapses back into the notch.
+interface OwnActivityOptions {
+  events: NotificationPresentationOptions["events"];
+  isVisible: boolean;
+  keys: NotificationPresentationOptions["keys"];
+  phases: {
+    isPolishing: boolean;
+    isPreparing: boolean;
+    isRecording: boolean;
+    isTranscribing: boolean;
+  };
+  showsDownload: boolean;
+  text: string;
+}
+
+// What the island says about its own work when no meeting or update notice takes the notch.
+const ownActivity = ({
+  events,
+  isVisible,
+  keys,
+  phases,
+  showsDownload,
+  text,
+}: OwnActivityOptions): ActivityShape => {
+  const hasError = events.eventError !== null;
+  return {
+    content: activityContentFor({
+      activityError: events.eventError,
+      download: events.download,
+      isVisible,
+      keys,
+      notice: events.notice,
+      state: events.state,
+      streamingText: events.streamingText,
+      text,
+    }),
+    decoration: activityDecorationFor({ ...phases, hasError, showsDownload }),
+    text,
+    visualState: activityVisualStateFor({
+      hasError,
+      isProcessing:
+        phases.isPolishing ||
+        phases.isPreparing ||
+        phases.isTranscribing ||
+        showsDownload,
+    }),
+  };
+};
+
 export const createNotificationPresentation = ({
   events,
+  keys,
   meetingNotice,
   modelState,
   request,
@@ -154,34 +205,17 @@ export const createNotificationPresentation = ({
     streamingText: events.streamingText,
     warningMessage: events.warningMessage,
   });
-  const activity: ActivityShape = meeting ??
-    notice ?? {
-      content: activityContentFor({
-        activityError,
-        download: events.download,
-        isVisible,
-        state: events.state,
-        streamingText: events.streamingText,
-        text: activityText,
-      }),
-      decoration: activityDecorationFor({
-        hasError: activityError !== null,
-        isPolishing,
-        isPreparing,
-        isRecording,
-        isTranscribing,
-        showsDownload: showsBackgroundDownload,
-      }),
+  const activity: ActivityShape =
+    meeting ??
+    notice ??
+    ownActivity({
+      events,
+      isVisible,
+      keys,
+      phases: { isPolishing, isPreparing, isRecording, isTranscribing },
+      showsDownload: showsBackgroundDownload,
       text: activityText,
-      visualState: activityVisualStateFor({
-        hasError: activityError !== null,
-        isProcessing:
-          isPolishing ||
-          isPreparing ||
-          isTranscribing ||
-          showsBackgroundDownload,
-      }),
-    };
+    });
 
   return {
     activityAction: activityActionFor({

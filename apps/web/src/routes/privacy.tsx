@@ -1,64 +1,59 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/site/page-shell";
 import { H2, P } from "@/components/ui/typography";
+import { pageHead } from "@/features/seo/page-head";
 
 export const Route = createFileRoute("/privacy")({
   component: PrivacyPage,
-  head: () => ({
-    meta: [
-      { title: "Privacy Policy — Echo Speech-to-Text" },
-      {
-        content:
-          "Echo's privacy policy. Echo processes all audio locally on your device. No data is ever sent to any server — your voice stays yours.",
-        name: "description",
-      },
-      {
-        content: "noindex, follow",
-        name: "robots",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      description:
+        "Echo runs on your computer. What stays local, and the few requests Echo and this website make.",
+      noIndex: true,
+      path: "/privacy",
+      title: "Privacy policy · Echo",
+    }),
 });
 
 function PrivacyPage() {
   return (
-    <PageShell meta="Last updated November 20, 2025" title="Privacy Policy">
+    <PageShell meta="Last updated December 18, 2026" title="Privacy policy">
       <Prose>
-        <H2>1. Introduction</H2>
+        <H2>1. What stays on your computer</H2>
         <P>
-          Echo ("we", "our", or "us") is committed to protecting your privacy.
-          This Privacy Policy explains how your personal information is
-          collected, used, and disclosed by Echo.
+          Echo runs every model on your computer: speech recognition, speaker
+          labels, meeting summaries and the language model behind Polish and
+          Chat. Your voice, transcripts, meetings, notes and history stay on
+          your computer. We don’t run servers that receive them, and Echo has no
+          account.
         </P>
 
-        <H2>2. Data Collection</H2>
+        <H2>2. Requests Echo makes</H2>
         <P>
-          Echo is designed to be a private, offline-first application. We do not
-          collect, store, or transmit your voice data, transcriptions, or any
-          other personal information to our servers or third parties.
-        </P>
-        <P>
-          All speech processing happens locally on your device using the Whisper
-          model.
+          Echo connects to the internet in two cases. When you download a model,
+          it fetches the file from Hugging Face (huggingface.co). When it checks
+          for updates, it asks GitHub (github.com) for the latest release.
+          Hugging Face and GitHub may log your IP address under their own
+          privacy policies. Neither request contains your audio or text.
         </P>
 
-        <H2>3. Analytics</H2>
+        <H2>3. Requests this website makes</H2>
         <P>
-          We do not use any third-party analytics services that track your usage
-          of the application.
+          This website asks the GitHub API (api.github.com) from your browser
+          for the latest version, its download links and the star count. It
+          stores your light or dark theme choice in your browser. It sets no
+          cookies and uses no analytics.
         </P>
 
-        <H2>4. Updates</H2>
+        <H2>4. Analytics</H2>
         <P>
-          The application may check GitHub for updates. This process involves a
-          standard HTTPS request to GitHub's servers, which may log your IP
-          address in accordance with GitHub's privacy policy.
+          Neither Echo nor this website uses analytics or tracking services.
         </P>
 
-        <H2>5. Contact Us</H2>
+        <H2>5. Contact</H2>
         <P>
-          If you have any questions about this Privacy Policy, please contact us
-          via our GitHub repository.
+          Questions about this policy are welcome as an issue on our GitHub
+          repository.
         </P>
       </Prose>
     </PageShell>

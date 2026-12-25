@@ -92,3 +92,24 @@ fn titling_a_saved_entry_leaves_a_newer_entry_alone() {
     assert_eq!(column(&db_path, transcribed_file, "title"), "File: memo");
     assert_eq!(column(&db_path, later_dictation, "title"), "Dictation");
 }
+
+#[test]
+fn a_smaller_size_counts_only_the_unsaved_entries_it_would_delete() {
+    let dir = TempDir::new().unwrap();
+    let db_path = history_db(&dir);
+    let recordings_dir = dir.path().join("recordings");
+    let kept = save(&db_path, &recordings_dir, "kept on purpose");
+    for text in ["one", "two", "three"] {
+        save(&db_path, &recordings_dir, text);
+    }
+    let conn = connect(&db_path).unwrap();
+    conn.execute(
+        "UPDATE transcription_history SET saved = 1 WHERE id = ?1",
+        params![kept],
+    )
+    .unwrap();
+
+    assert_eq!(unsaved_beyond(&conn, 1).unwrap(), 2);
+    assert_eq!(unsaved_beyond(&conn, 3).unwrap(), 0);
+    assert_eq!(unsaved_beyond(&conn, 0).unwrap(), 3);
+}

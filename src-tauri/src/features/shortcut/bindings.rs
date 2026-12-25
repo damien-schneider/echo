@@ -9,9 +9,7 @@ use tauri::AppHandle;
 
 use super::combo::Combo;
 use super::failures;
-use super::init::{
-    claim_shortcut, holds_binding, register_shortcut, registration_refusal, unregister_shortcut,
-};
+use super::init::{claim_shortcut, holds_binding, register_shortcut, unregister_shortcut};
 use crate::actions::ACTION_MAP;
 use crate::settings::{self, ShortcutBinding};
 
@@ -43,13 +41,13 @@ fn plan_rebind(
     let previous = bindings
         .get(id)
         .cloned()
-        .ok_or_else(|| format!("Binding with id '{id}' not found"))?;
+        .ok_or_else(|| format!("Echo has no shortcut called '{id}'."))?;
     let combo = Combo::usable(raw)?.to_string();
     let owner = bindings
         .iter()
         .find(|(other_id, other)| *other_id != id && is_same_combo(&other.current_binding, &combo));
     if let Some((_, owner)) = owner {
-        return Err(format!("'{combo}' is already the {} shortcut", owner.name));
+        return Err(format!("These keys already run {}.", owner.name));
     }
     let keeps_combo = is_same_combo(&previous.current_binding, &combo);
     let updated = ShortcutBinding {
@@ -70,8 +68,13 @@ fn persist_binding(app: &AppHandle, binding: ShortcutBinding) {
 }
 
 fn claim_combo(app: &AppHandle, binding: &ShortcutBinding) -> Result<(), String> {
-    claim_shortcut(app, binding.clone())
-        .map_err(|reason| registration_refusal(&binding.current_binding, &reason))?;
+    claim_shortcut(app, binding.clone()).map_err(|reason| {
+        warn!(
+            "change_binding '{}' refused: {reason}",
+            binding.current_binding
+        );
+        reason
+    })?;
     failures::clear(app, &binding.id);
     Ok(())
 }
@@ -128,9 +131,7 @@ async fn rebind_through_portal(app: &AppHandle, rebind: Rebind) -> Result<(), St
         Err(error) => {
             error!("[Shortcuts] Failed to open Wayland configure dialog: {error}");
             persist_binding(app, previous);
-            Err(format!(
-                "Could not open shortcut configuration. Ensure the Global Shortcuts portal is available (GNOME 45+ / KDE Plasma 6+). Details: {error}"
-            ))
+            Err("Couldn’t open the system shortcut settings. They need GNOME 45 or KDE Plasma 6 or later.".to_string())
         }
     }
 }

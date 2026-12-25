@@ -3,6 +3,16 @@ use crate::managers::transcription::{transcription_timeout, TranscriptionManager
 use std::sync::Arc;
 use tauri::{AppHandle, State};
 
+fn missing_entry(id: i64) -> String {
+    log::warn!("History entry {id} not found");
+    "This entry no longer exists.".to_string()
+}
+
+fn unsaved_text(error: anyhow::Error) -> String {
+    log::error!("Failed to update history entry: {error:#}");
+    "Couldn’t save the new text.".to_string()
+}
+
 #[tauri::command]
 pub async fn get_history_entries(
     _app: AppHandle,
@@ -61,25 +71,42 @@ pub async fn retranscribe_history_entry(
         .get_entry_by_id(id)
         .await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| format!("History entry not found: {}", id))?;
+        .ok_or_else(|| missing_entry(id))?;
 
     let audio_samples = history_manager
         .load_audio_for_entry(&entry.file_name)
-        .map_err(|e| format!("Failed to load audio file: {}", e))?;
+        .map_err(|e| {
+            log::error!("Failed to load audio for history entry {id}: {e:#}");
+            "Couldn’t find the recording for this entry.".to_string()
+        })?;
 
     transcription_manager.initiate_model_load();
 
     let timeout = transcription_timeout(audio_samples.len());
     let new_transcription = transcription_manager
         .transcribe_with_timeout(audio_samples, timeout)
-        .map_err(|e| format!("Transcription failed: {}", e))?;
+        .map_err(|e| {
+            log::error!("Retranscribing history entry {id} failed: {e}");
+            e.user_message().to_string()
+        })?;
 
     history_manager
         .retranscribe_entry(id, new_transcription.clone())
         .await
-        .map_err(|e| format!("Failed to update history entry: {}", e))?;
+        .map_err(unsaved_text)?;
 
     Ok(new_transcription)
+}
+
+#[tauri::command]
+pub async fn count_history_entries_beyond_limit(
+    history_manager: State<'_, Arc<HistoryManager>>,
+    limit: usize,
+) -> Result<usize, String> {
+    history_manager.entries_beyond_limit(limit).map_err(|e| {
+        log::error!("Couldn't count history entries beyond {limit}: {e:#}");
+        "Couldn’t count the entries to delete.".to_string()
+    })
 }
 
 #[tauri::command]
@@ -95,7 +122,8 @@ pub async fn update_history_limit(
 
     history_manager.cleanup_old_entries().map_err(|e| {
         crate::settings::update_settings(&app, |s| s.history_limit = previous);
-        e.to_string()
+        log::error!("Couldn't trim history to {limit} entries: {e:#}");
+        "Couldn’t delete the oldest entries.".to_string()
     })
 }
 
@@ -138,7 +166,7 @@ pub async fn reprocess_history_entry(
         .get_entry_by_id(id)
         .await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| format!("History entry not found: {}", id))?;
+        .ok_or_else(|| missing_entry(id))?;
 
     let final_text = post_processed_text
         .clone()
@@ -147,7 +175,7 @@ pub async fn reprocess_history_entry(
     history_manager
         .update_post_processed_text(id, post_processed_text, post_process_prompt)
         .await
-        .map_err(|e| format!("Failed to update history entry: {}", e))?;
+        .map_err(unsaved_text)?;
 
     Ok(final_text)
 }
@@ -161,7 +189,7 @@ pub async fn get_history_entry_transcription(
         .get_entry_by_id(id)
         .await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| format!("History entry not found: {}", id))?;
+        .ok_or_else(|| missing_entry(id))?;
 
     Ok(entry.transcription_text)
 }

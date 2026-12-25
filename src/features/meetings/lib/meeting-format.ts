@@ -1,8 +1,7 @@
 import type { Meeting } from "@/lib/types";
-import { groupByDay } from "@/lib/utils/time-format";
+import { dateOfUnixSeconds, groupByDay } from "@/lib/utils/time-format";
 
-export const wholeMinutes = (ms: number) =>
-  Math.max(1, Math.floor(ms / 60_000));
+const wholeMinutes = (ms: number) => Math.max(1, Math.floor(ms / 60_000));
 
 /** Meeting length in whole minutes, like a timer: "14 min", "1 h 12 min". */
 export const formatLength = (ms: number | null | undefined) => {
@@ -19,7 +18,7 @@ export const formatLength = (ms: number | null | undefined) => {
 };
 
 export const meetingDate = (meeting: Pick<Meeting, "start_time">) =>
-  new Date(meeting.start_time * 1000);
+  dateOfUnixSeconds(meeting.start_time);
 
 /** Newest first, grouped by local day: "Today", "Yesterday", "Monday"… */
 export const groupMeetingsByDay = (meetings: readonly Meeting[], now: Date) =>

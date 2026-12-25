@@ -123,7 +123,7 @@ export const spanTheNotch = (
   return { ...frame, width, x: center - width / 2 };
 };
 
-export interface BridgedIsland {
+interface BridgedIsland {
   frame: OverlayBox;
   strip: number;
 }

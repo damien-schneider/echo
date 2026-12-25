@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { formatMegabytes, totalDefaultMegabytes } from "@/data/models";
 
 const DARK_CLASS = /dark/;
 const HERO_TITLE = /Speak into any app/;
@@ -79,7 +80,9 @@ test("models section sums the default downloads", async ({
   await expect(
     models.getByRole("heading", { level: 2, name: MODELS_TITLE })
   ).toBeVisible();
-  await expect(models.getByText("6.4 GB").first()).toBeVisible();
+  await expect(
+    models.getByText(formatMegabytes(totalDefaultMegabytes)).first()
+  ).toBeVisible();
   await models.screenshot({ path: testInfo.outputPath("models.png") });
 });
 

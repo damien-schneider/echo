@@ -1,5 +1,7 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { flushSync } from "react-dom";
+import { MetaLine } from "@/features/entry-list/meta-line";
 import { ExportMenu } from "@/features/meetings/detail/export-menu";
 import {
   formatLength,
@@ -10,7 +12,7 @@ import {
   StatusNote,
   TranscribeButton,
 } from "@/features/meetings/past/entry-status";
-import { MetaLine } from "@/features/meetings/shared/meta-line";
+import { meetingEntryId } from "@/features/meetings/past/meeting-entry";
 import { useTranscribeMeeting } from "@/features/meetings/shared/use-transcribe-meeting";
 import type { Meeting } from "@/lib/types";
 import { clockTime, dayLabel } from "@/lib/utils/time-format";
@@ -25,7 +27,7 @@ interface DetailHeadProps {
   speakers: number;
 }
 
-const TranscribeAction = ({ meeting }: { meeting: Meeting }) => {
+function TranscribeAction({ meeting }: { meeting: Meeting }) {
   const transcription = useTranscribeMeeting();
   const busy = transcription.pendingId === meeting.id;
   const run = () => transcription.transcribe(meeting.id);
@@ -39,6 +41,7 @@ const TranscribeAction = ({ meeting }: { meeting: Meeting }) => {
         disabled={transcription.blocked}
         onTranscribe={run}
         status={meeting.status}
+        subject={meeting.title}
       />
     );
   }
@@ -53,14 +56,26 @@ const TranscribeAction = ({ meeting }: { meeting: Meeting }) => {
       {busy ? "Transcribing…" : "Retranscribe"}
     </Button>
   );
+}
+
+const MEETING_BACK_ID = "meeting-detail-back";
+
+/** Where the detail starts: scrolled into view and focused, as a page change would be. */
+export const focusMeetingHead = () => {
+  const back = document.getElementById(MEETING_BACK_ID);
+  back?.focus({ preventScroll: true });
+  back?.scrollIntoView({ block: "nearest" });
 };
 
-export const DetailHead = ({
-  audioSrc,
-  meeting,
-  speakers,
-}: DetailHeadProps) => {
-  const unselectMeeting = useMeetingStore((s) => s.unselectMeeting);
+// The list renders in this same task, so the row the meeting was opened from can take focus back.
+const backToList = (meetingId: number) => {
+  flushSync(() => useMeetingStore.getState().unselectMeeting());
+  const row = document.getElementById(meetingEntryId(meetingId));
+  row?.focus({ preventScroll: true });
+  row?.scrollIntoView({ block: "nearest" });
+};
+
+export function DetailHead({ audioSrc, meeting, speakers }: DetailHeadProps) {
   const date = meetingDate(meeting);
   return (
     <div className="flex flex-col gap-3 px-6">
@@ -68,16 +83,15 @@ export const DetailHead = ({
         <Button
           aria-label="Back to past meetings"
           iconOnly
-          onClick={unselectMeeting}
+          id={MEETING_BACK_ID}
+          onClick={() => backToList(meeting.id)}
           size="md"
           variant="ghost"
         >
           <DotIcon className="rotate-180" name="chevron-right" />
         </Button>
-        <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-          <h2 className="truncate font-semibold text-[20px] text-e-fg-1 tracking-[-0.3px]">
-            {meeting.title}
-          </h2>
+        <div className="flex min-w-0 grow basis-80 flex-col gap-[5px]">
+          <h2 className="type-heading truncate text-e-fg-1">{meeting.title}</h2>
           <MetaLine
             lead={dayLabel(date, new Date())}
             parts={[
@@ -87,7 +101,7 @@ export const DetailHead = ({
             ]}
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <TranscribeAction meeting={meeting} />
           <ExportMenu
             audioSrc={audioSrc}
@@ -103,4 +117,4 @@ export const DetailHead = ({
       ) : null}
     </div>
   );
-};
+}

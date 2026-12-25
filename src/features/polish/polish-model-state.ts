@@ -1,4 +1,5 @@
 import { DownloadProgressSchema } from "@/features/model-download/download-state";
+import { DOWNLOAD_FAILED } from "@/lib/copy";
 import { type PolishStatus, PolishStatusSchema } from "@/lib/types";
 
 export interface PolishModelProgress {
@@ -7,19 +8,14 @@ export interface PolishModelProgress {
 }
 
 export const initialPolishModelStatus: PolishStatus = {
-  message: "Checking the local Polish model",
+  message: "Checking the language model…",
   state: "preparing",
 };
 
 const failureStatuses = {
-  download: {
-    message:
-      "The language model download failed. Check your connection and storage, then retry.",
-    state: "repair",
-  },
+  download: { message: DOWNLOAD_FAILED, state: "repair" },
   setup: {
-    message:
-      "Echo could not connect to its language model service. Reopen Echo and try again.",
+    message: "Couldn’t start the language model. Choose Repair.",
     state: "repair",
   },
 } satisfies Record<"download" | "setup", PolishStatus>;
@@ -185,7 +181,7 @@ export const handlePolishDownloadProgress = ({
     return;
   }
   statusSynchronizer.accept({
-    message: "Downloading Polish model",
+    message: "Downloading the language model…",
     state: "downloading",
   });
   setProgress({ percentage: progress, phase: "download" });
@@ -205,7 +201,7 @@ export const handlePolishVerificationProgress = ({
     return;
   }
   statusSynchronizer.accept({
-    message: "Verifying Polish model",
+    message: "Verifying the language model…",
     state: "verifying",
   });
   setProgress({ percentage: progress, phase: "verification" });
@@ -247,8 +243,8 @@ export const runPolishModelCommand = async ({
   statusSynchronizer.accept({
     message:
       pendingState === "downloading"
-        ? "Downloading Polish model"
-        : "Preparing Polish model",
+        ? "Downloading the language model…"
+        : "Preparing the language model…",
     state: pendingState,
   });
   try {

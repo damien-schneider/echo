@@ -177,7 +177,7 @@ fn hallucination_only_decode_keeps_the_recording_without_pasting() {
 }
 
 #[test]
-fn whisper_error_keeps_the_recording() {
+fn whisper_error_keeps_the_recording_and_its_own_words_off_screen() {
     let action = run_stop_flow(
         || Err(TranscribeError::Failed("model not loaded".to_string())),
         Duration::from_secs(1),
@@ -187,7 +187,7 @@ fn whisper_error_keeps_the_recording() {
     );
     match action {
         EndOfRecordingAction::DecodeFailed(msg) => {
-            assert!(msg.contains("model not loaded"), "got: {msg}");
+            assert!(!msg.contains("model not loaded"), "got: {msg}");
         }
         other => panic!("expected DecodeFailed, got {other:?}"),
     }

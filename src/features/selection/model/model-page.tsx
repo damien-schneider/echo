@@ -1,5 +1,8 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { usePolishCatalog } from "@/components/settings/models/use-polish-catalog";
+import {
+  type PolishCatalog,
+  usePolishCatalog,
+} from "@/components/settings/models/use-polish-catalog";
+import { CouldntLoad } from "@/features/load-states/couldnt-load";
 import {
   type PolishModelRowInput,
   polishCatalogRows,
@@ -9,7 +12,16 @@ import { ModelFacts } from "@/features/selection/model/model-facts";
 import { PolishModelOption } from "@/features/selection/model/model-option";
 import { WhereItRuns } from "@/features/selection/model/where-it-runs";
 import { ChoiceList } from "@/features/settings/choice-list";
+import { ChoiceListSkeleton } from "@/features/settings/choice-list-skeleton";
 import { thisDevice } from "@/lib/os";
+import type { PolishStatus } from "@/lib/types";
+
+const LANGUAGE_MODEL = {
+  description: `Rewrites, answers and summarizes, on ${thisDevice()}.`,
+  title: "Language model",
+};
+
+const LOADING_ROWS = ["loading-1", "loading-2", "loading-3"] as const;
 
 /** The model being switched to, else the one in use. */
 const pickedModelId = (rows: readonly PolishModelRowInput[]) => {
@@ -20,43 +32,22 @@ const pickedModelId = (rows: readonly PolishModelRowInput[]) => {
   return picked?.model.id ?? null;
 };
 
-const RewritingModels = () => {
-  const { status } = usePolishModel();
-  const { action, actionError, catalog, catalogError, retry, run, transfers } =
-    usePolishCatalog();
-  if (catalogError) {
-    return (
-      <div className="flex items-center gap-3 px-6">
-        <p className="type-row-desc flex-1 text-e-rec-text" role="alert">
-          {catalogError}
-        </p>
-        <Button onClick={retry} size="md" variant="surface">
-          Retry
-        </Button>
-      </div>
-    );
-  }
-  if (!catalog) {
-    return (
-      <p className="type-row-desc px-6 text-e-fg-3" role="status">
-        Loading language models…
-      </p>
-    );
-  }
-  const activeModel = catalog.models.find((model) => model.is_active);
-  const rows = polishCatalogRows({
-    action,
-    actionError,
-    catalog,
-    status,
-    transfers,
-  });
+type CatalogState = ReturnType<typeof usePolishCatalog>;
+
+interface LoadedModelsProps extends Omit<CatalogState, "catalog" | "retry"> {
+  catalog: PolishCatalog;
+  status: PolishStatus;
+}
+
+function LoadedModels({ run, ...state }: LoadedModelsProps) {
+  const { models } = state.catalog;
+  const activeModel = models.find((model) => model.is_active);
+  const rows = polishCatalogRows(state);
   return (
     <div className="flex flex-col gap-5">
       <ChoiceList
-        description={`Rewrites, answers and summarizes, on ${thisDevice()}.`}
+        {...LANGUAGE_MODEL}
         onValueChange={(id) => run("select_polish_model", id)}
-        title="Rewriting model"
         value={pickedModelId(rows)}
       >
         {rows.map((row) => (
@@ -68,17 +59,41 @@ const RewritingModels = () => {
           />
         ))}
       </ChoiceList>
-      {activeModel ? (
-        <ModelFacts model={activeModel} models={catalog.models} />
-      ) : null}
+      {activeModel ? <ModelFacts model={activeModel} models={models} /> : null}
     </div>
   );
-};
+}
+
+function LanguageModels() {
+  const { status } = usePolishModel();
+  const { catalog, retry, ...catalogState } = usePolishCatalog();
+  if (catalog.status === "loading") {
+    return (
+      <ChoiceListSkeleton
+        {...LANGUAGE_MODEL}
+        message="Loading language models…"
+        rows={LOADING_ROWS}
+      />
+    );
+  }
+  if (catalog.status === "error") {
+    return (
+      <CouldntLoad
+        detail={catalog.detail}
+        onRetry={retry}
+        subject="the language models"
+      />
+    );
+  }
+  return (
+    <LoadedModels {...catalogState} catalog={catalog.data} status={status} />
+  );
+}
 
 export function ModelPage() {
   return (
     <>
-      <RewritingModels />
+      <LanguageModels />
       <WhereItRuns />
     </>
   );

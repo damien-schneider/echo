@@ -1,5 +1,5 @@
+import { cn } from "@ctrl-ui/react/lib/cn";
 import type { ComponentProps } from "react";
-import { cn } from "@/lib/cn";
 
 export function EchoLogo({ className, ...props }: ComponentProps<"svg">) {
   return (

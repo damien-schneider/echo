@@ -2,6 +2,7 @@ use super::generation::{OverlayGeneration, OverlayGenerationToken};
 #[cfg(target_os = "linux")]
 use super::layout::{update_wayland_anchors, OverlayPlacement};
 use super::live_dictation;
+use super::notice::IslandNotice;
 #[cfg(target_os = "linux")]
 use super::window::RECORDING_OVERLAY_LABEL;
 use super::window_modes::{self, update_overlay_position};
@@ -16,6 +17,8 @@ use tauri::{AppHandle, Emitter};
 static OVERLAY_GENERATION: OverlayGeneration = OverlayGeneration::new();
 
 const WARNING_STATE: &str = "warning";
+const TOOL_STATE: &str = "tool";
+const CONFIRMATION_DURATION: Duration = Duration::from_secs(3);
 
 /// What the island offers to do about the message it carries — `None` leaves it read-only.
 pub(crate) const DOWNLOAD_TRANSCRIPTION_MODEL: &str = "download_transcription_model";
@@ -25,6 +28,7 @@ struct OverlayPresentation<'a> {
     state: &'a str,
     message: &'a str,
     duration: Option<Duration>,
+    notice: Option<IslandNotice>,
 }
 
 struct PendingOverlayPresentation {
@@ -32,6 +36,7 @@ struct PendingOverlayPresentation {
     duration: Option<Duration>,
     generation: OverlayGenerationToken,
     message: String,
+    notice: Option<IslandNotice>,
     state: String,
 }
 
@@ -156,19 +161,31 @@ pub(crate) fn show_warning_overlay(app_handle: &AppHandle, message: &str) {
             state: WARNING_STATE,
             message,
             duration: Some(warning_duration(message)),
+            notice: None,
         },
     );
 }
 
-/// A block the user can clear from the island: it waits, and hands over the download that lifts it.
-pub(crate) fn show_model_required_overlay(app_handle: &AppHandle, message: &str) {
+/// A missing model waits on the island with the download that lifts it; a confirmation leaves soon.
+pub(crate) fn show_notice_overlay(app_handle: &AppHandle, notice: IslandNotice) {
+    let message = notice.message();
+    let (action, state, duration) = match &notice {
+        IslandNotice::TranscriptionModelMissing { .. } => {
+            (Some(DOWNLOAD_TRANSCRIPTION_MODEL), WARNING_STATE, None)
+        }
+        confirmation if confirmation.is_confirmation() => {
+            (None, TOOL_STATE, Some(CONFIRMATION_DURATION))
+        }
+        _ => (None, WARNING_STATE, Some(warning_duration(&message))),
+    };
     show_overlay_presentation(
         app_handle,
         OverlayPresentation {
-            action: Some(DOWNLOAD_TRANSCRIPTION_MODEL),
-            state: WARNING_STATE,
-            message,
-            duration: None,
+            action,
+            state,
+            message: &message,
+            duration,
+            notice: Some(notice),
         },
     );
 }
@@ -178,9 +195,10 @@ pub(crate) fn show_tool_overlay(app_handle: &AppHandle, message: &str) {
         app_handle,
         OverlayPresentation {
             action: None,
-            state: "tool",
+            state: TOOL_STATE,
             message,
-            duration: Some(Duration::from_secs(3)),
+            duration: Some(CONFIRMATION_DURATION),
+            notice: None,
         },
     );
 }
@@ -193,6 +211,7 @@ pub(crate) fn show_processing_overlay(app_handle: &AppHandle, message: &str) {
             state: "processing",
             message,
             duration: None,
+            notice: None,
         },
     );
 }
@@ -203,6 +222,7 @@ fn show_overlay_presentation(app_handle: &AppHandle, presentation: OverlayPresen
         duration: presentation.duration,
         generation: OVERLAY_GENERATION.begin(),
         message: presentation.message.to_string(),
+        notice: presentation.notice,
         state: presentation.state.to_string(),
     };
     let dispatch_handle = app_handle.clone();
@@ -253,7 +273,8 @@ fn render_overlay_presentation(app_handle: &AppHandle, pending: PendingOverlayPr
         serde_json::json!({
             "action": pending.action,
             "state": pending.state,
-            "message": pending.message
+            "message": pending.message,
+            "notice": pending.notice
         }),
     );
 
@@ -321,7 +342,7 @@ mod tests {
     #[test]
     fn a_warning_that_is_a_whole_sentence_stays_long_enough_to_be_read() {
         let sentence =
-            "Allow Echo in Accessibility settings to paste — your text is on the clipboard";
+            "Allow Echo in Accessibility settings to paste. Your text is on the clipboard.";
 
         assert!(super::warning_duration(sentence) >= Duration::from_secs(5));
     }

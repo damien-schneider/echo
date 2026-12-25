@@ -6,7 +6,8 @@ const PAUSE_MS = 800;
 
 /// Arms on the drop below speech, not per sample: a voice held at the clamp sends no change events.
 export const useVoicePause = (voice: MotionValue<number>) => {
-  const [isPaused, setPaused] = useState(true);
+  // a mark mounted mid-speech starts speaking, not paused
+  const [isPaused, setPaused] = useState(() => voice.get() < SPEAKING_LEVEL);
 
   useEffect(() => {
     let pause: ReturnType<typeof setTimeout> | undefined;

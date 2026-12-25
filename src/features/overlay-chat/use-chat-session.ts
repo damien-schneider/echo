@@ -1,13 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import { z } from "zod";
 import {
   buildChatSystemPrompt,
   CHAT_ANSWER_EVENT,
   ChatAnswerEventSchema,
   type ChatMessage,
+  type ChatNotice,
   type ChatPrompt,
-  chatFailureMessage,
+  chatFailure,
   chatModelBlock,
   dropEmptyAssistantTurn,
   makeMessageId,
@@ -41,6 +43,7 @@ import type {
   ChatContextEvent,
   ChatTextContext,
 } from "@/features/overlay-controls/runtime/overlay-windows";
+import { readCommand } from "@/lib/async/load-state";
 import type { PolishStatus } from "@/lib/types";
 
 const abortable = <T>(operation: Promise<T>, signal: AbortSignal): Promise<T> =>
@@ -68,7 +71,7 @@ interface ChatSessionOptions {
 
 export interface ChatSession {
   dictation: ChatDictation;
-  error: string;
+  error: ChatNotice | null;
   input: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   isResponding: boolean;
@@ -77,7 +80,7 @@ export interface ChatSession {
   restart: () => void;
   send: () => void;
   setInput: (value: string) => void;
-  showError: (message: string) => void;
+  showError: (title: string) => void;
   stop: () => void;
   thinkingMode: {
     selected: boolean;
@@ -112,7 +115,7 @@ const requestBundledResponse = async (options: AssistantStreamOptions) => {
   const { signal } = options.handle.controller;
   try {
     const answer = await abortable(
-      invoke<string>("chat_with_polish_model", {
+      readCommand("chat_with_polish_model", z.string(), {
         messages: promptMessages(options.messages, options.context),
         modelId: options.modelId,
         streamId: options.assistantId,
@@ -150,7 +153,7 @@ const sendChatTurn = async (options: ChatTurnOptions) => {
   const { model, state } = options.modelStatus;
   const block = chatModelBlock(state, model?.name);
   if (block !== null) {
-    changeChatSession(options.generation, () => ({ error: block }));
+    changeChatSession(options.generation, () => ({ error: { title: block } }));
     return;
   }
   const assistantId = makeMessageId();
@@ -182,7 +185,7 @@ const sendChatTurn = async (options: ChatTurnOptions) => {
         ? { messages: dropEmptyAssistantTurn(current.messages, assistantId) }
         : failedTurn(current, {
             assistantId,
-            message: chatFailureMessage(caught),
+            failure: chatFailure(caught, "get a reply"),
             question,
           })
     );
@@ -280,7 +283,7 @@ export const useChatSession = ({
     },
     /// An edited handover is a draft again: it goes out when the user sends it.
     setInput: (input) => change(() => ({ input, isQuestionPending: false })),
-    showError: (error) => change(() => ({ error })),
+    showError: (title) => change(() => ({ error: { title } })),
     stop: () => session.request?.controller.abort(),
     thinkingMode: model?.supports_thinking
       ? { selected: thinking, setSelected: chooseThinking }

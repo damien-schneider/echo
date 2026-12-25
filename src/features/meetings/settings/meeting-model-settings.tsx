@@ -1,36 +1,59 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { ConfirmButton } from "@/components/ui/confirm-button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { cn } from "@ctrl-ui/react/lib/cn";
 import { DotProgress } from "@/components/ui/dot-progress";
-import type { DownloadProgress } from "@/features/model-download/download-state";
+import { ConfirmButton } from "@/features/controls/confirm-button";
 import { useDiarizationModel } from "@/features/model-download/use-diarization-model";
 import { useMeetingModel } from "@/features/model-download/use-meeting-model";
-import { SettingRow } from "@/features/settings/setting-row";
+import {
+  ModelAction,
+  type ModelActionKind,
+} from "@/features/models/model-action";
+import { RowTag, SettingRow } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { useHasChanged } from "@/hooks/use-has-changed";
 import { thisDevice } from "@/lib/os";
-import { formatModelSize } from "@/lib/utils/format";
-import { useModelStore } from "@/stores/model-store";
+import {
+  formatDownloadProgress,
+  formatModelSize,
+  megabytesFromBytes,
+} from "@/lib/utils/format";
+import { profilesOf, useModelStore } from "@/stores/model-store";
 
-interface MeetingModelState {
-  download: () => Promise<void>;
-  error?: string;
-  progress?: DownloadProgress;
-  remove: () => Promise<void>;
-  status: {
-    download_size_mb: number;
-    downloaded: boolean;
-    downloading: boolean;
-    partial_download_mb: number | null;
-    supported?: boolean;
-  } | null;
-}
+type MeetingModelState = ReturnType<typeof useMeetingModel>;
 
 interface ModelControlProps {
   model: MeetingModelState;
   name: string;
 }
 
-const ModelControl = ({ model, name }: ModelControlProps) => {
+function DownloadingControl({ model, name }: ModelControlProps) {
+  const totalMb =
+    megabytesFromBytes(model.progress?.total ?? 0) ||
+    (model.status?.download_size_mb ?? 0);
+  return (
+    <div className="flex w-56 items-center gap-3">
+      <DotProgress
+        className="min-w-0 flex-1"
+        label={`${name} download`}
+        value={model.progress?.percentage ?? 0}
+      />
+      <RowTag>
+        {formatDownloadProgress(
+          megabytesFromBytes(model.progress?.downloaded ?? 0),
+          totalMb
+        )}
+      </RowTag>
+    </div>
+  );
+}
+
+const downloadKind = (model: MeetingModelState): ModelActionKind => {
+  if (model.error) {
+    return "retry";
+  }
+  return model.status?.partial_download_mb == null ? "download" : "resume";
+};
+
+function ModelControl({ model, name }: ModelControlProps) {
   const { status } = model;
   if (!status) {
     return null;
@@ -41,41 +64,31 @@ const ModelControl = ({ model, name }: ModelControlProps) => {
     );
   }
   if (status.downloading) {
-    const percent = Math.round(model.progress?.percentage ?? 0);
-    return (
-      <div className="flex w-40 items-center gap-3">
-        <DotProgress label={`${name} download`} value={percent} />
-        <span className="type-mono text-e-fg-3">{percent}%</span>
-      </div>
-    );
+    return <DownloadingControl model={model} name={name} />;
   }
   if (status.downloaded) {
     return (
       <div className="flex items-center gap-3">
-        <span className="type-mono text-e-fg-3">
-          {formatModelSize(status.download_size_mb)}
-        </span>
+        <RowTag>{formatModelSize(status.download_size_mb)}</RowTag>
         <ConfirmButton
           iconOnly
-          label={`Delete ${name}`}
+          label="Remove"
           onConfirm={model.remove}
+          subject={name}
         />
       </div>
     );
   }
   return (
-    <Button
+    <ModelAction
+      kind={downloadKind(model)}
+      name={name}
       onClick={() => {
         model.download().catch(() => undefined);
       }}
-      size="md"
-      variant="surface"
-    >
-      <DotIcon name="download" />
-      {status.partial_download_mb === null ? "Download" : "Resume"}
-    </Button>
+    />
   );
-};
+}
 
 interface MeetingModelRowProps {
   description: string;
@@ -84,20 +97,35 @@ interface MeetingModelRowProps {
   title?: string;
 }
 
-const MeetingModelRow = ({
+const controlKey = ({ status }: MeetingModelState) => {
+  if (status?.downloading) {
+    return "downloading";
+  }
+  return status?.downloaded ? "downloaded" : "missing";
+};
+
+function MeetingModelRow({
   description,
   model,
   name,
   title = name,
-}: MeetingModelRowProps) => (
-  <SettingRow description={model.error ?? description} title={title}>
-    <ModelControl model={model} name={name} />
-  </SettingRow>
-);
+}: MeetingModelRowProps) {
+  const control = controlKey(model);
+  const fades = useHasChanged(control);
+  return (
+    <SettingRow description={model.error ?? description} title={title}>
+      {/* Keyed: each new control fades in where the last one was. */}
+      <div className={cn(fades && "e-fade-in")} key={control}>
+        <ModelControl model={model} name={name} />
+      </div>
+    </SettingRow>
+  );
+}
 
 const useFallbackModelLabel = () =>
   useModelStore(
-    (s) => s.profiles.find((profile) => profile.is_active)?.label ?? null
+    (state) =>
+      profilesOf(state).find((profile) => profile.is_active)?.label ?? null
   );
 
 interface VoxtralRowProps {
@@ -105,7 +133,7 @@ interface VoxtralRowProps {
   compact?: boolean;
 }
 
-export const VoxtralRow = ({ compact = false }: VoxtralRowProps) => {
+export function VoxtralRow({ compact = false }: VoxtralRowProps) {
   const voxtral = useMeetingModel();
   const fallback = useFallbackModelLabel();
   const size = voxtral.status
@@ -126,9 +154,9 @@ export const VoxtralRow = ({ compact = false }: VoxtralRowProps) => {
       title={compact ? "Live transcript: Voxtral Realtime" : undefined}
     />
   );
-};
+}
 
-const SpeakerDetectionRow = () => {
+function SpeakerDetectionRow() {
   const speakerDetection = useDiarizationModel();
   return (
     <MeetingModelRow
@@ -137,14 +165,16 @@ const SpeakerDetectionRow = () => {
       name="Speaker detection"
     />
   );
-};
+}
 
-export const MeetingModelSettings = () => (
-  <SettingsSection
-    description={`Downloaded once, then everything runs on ${thisDevice()}.`}
-    title="Meeting models"
-  >
-    <VoxtralRow />
-    <SpeakerDetectionRow />
-  </SettingsSection>
-);
+export function MeetingModelSettings() {
+  return (
+    <SettingsSection
+      description={`Downloaded once, then everything runs on ${thisDevice()}.`}
+      title="Meeting models"
+    >
+      <VoxtralRow />
+      <SpeakerDetectionRow />
+    </SettingsSection>
+  );
+}

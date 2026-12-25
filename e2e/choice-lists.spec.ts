@@ -1,6 +1,6 @@
 import { invokedCommandPayloads, test } from "@e2e/fixtures";
-import { serveRecordings } from "@e2e/recording-fixture";
-import { openSettingsPage } from "@e2e/settings-navigation";
+import { serveRecordings } from "@e2e/harness/recording";
+import { openSettingsPage } from "@e2e/settings/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
 const DOT_PITCH = 4;
@@ -8,12 +8,7 @@ const DOT_PITCH = 4;
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const state = window.__ECHO_TEST_STATE__;
-    const model = (
-      size: string,
-      label: string,
-      model_name: string,
-      facts: object
-    ) => ({
+    const model = (size: string, label: string, facts: object) => ({
       description: `${label} description.`,
       download_size_mb: 574,
       is_active: false,
@@ -22,7 +17,6 @@ test.beforeEach(async ({ page }) => {
       is_recommended: false,
       label,
       memory_mb: 900,
-      model_name,
       partial_download_mb: null,
       size,
       ...facts,
@@ -62,12 +56,12 @@ test.beforeEach(async ({ page }) => {
       }
       return command === "get_transcription_profiles"
         ? [
-            model("small", "Small", "Whisper Small", { is_downloaded: true }),
-            model("medium", "Medium", "Whisper Large v3 Turbo", {
+            model("small", "Small", { is_downloaded: true }),
+            model("medium", "Medium", {
               is_active: true,
               is_downloaded: true,
             }),
-            model("large", "Large", "Whisper Large v3", {}),
+            model("large", "Large", {}),
           ]
         : answer;
     };
@@ -78,7 +72,7 @@ const transcriptionModels = (page: Page) =>
   page.getByRole("radiogroup", { name: "Transcription model" });
 
 const openTranscribe = async (page: Page) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await openSettingsPage(page, "Dictate", "Transcribe");
 };
 
@@ -124,7 +118,7 @@ test("a model that is not downloaded waits for its download button", async ({
 });
 
 test("only Record replays the last dictation", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   const strip = page.getByRole("region", { name: "Your last dictation" });
   await expect(strip).toBeVisible();
   for (const name of ["Transcribe", "Fix words", "Clean up", "Paste"]) {
@@ -134,7 +128,7 @@ test("only Record replays the last dictation", async ({ page }) => {
 });
 
 test("picking a clean-up style moves nothing", async ({ page }) => {
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   await openSettingsPage(page, "Dictate", "Clean up");
   const styles = page.getByRole("radiogroup", { name: "Clean-up style" });
   const clear = styles.getByRole("radio", { name: "Clear", exact: true });
@@ -146,7 +140,7 @@ test("picking a clean-up style moves nothing", async ({ page }) => {
 
 test("the play button sits on the waveform's dot grid", async ({ page }) => {
   await serveRecordings(page, 12);
-  await page.goto("/?accessibility=granted");
+  await page.goto("/");
   const play = page.getByRole("button", { name: "Play your last dictation" });
   await expect(play).toBeEnabled();
   const tile = await play.boundingBox();

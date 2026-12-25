@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { activityContentFor } from "@/features/overlay-notification/message/island-activity";
+import { noticeKeys } from "@/features/overlay-notification/message/presentation-fixtures";
 
 const base = {
   activityError: null,
   download: null,
   isVisible: true,
+  keys: noticeKeys,
+  notice: null,
   streamingText: "",
   text: "",
 } as const;
@@ -68,7 +71,11 @@ describe("island activity content", () => {
       })
     ).toEqual({
       layout: "progress",
-      message: { glyph: null, hint: null, title: "Downloading Polish…" },
+      message: {
+        glyph: null,
+        hint: null,
+        title: "Downloading the language model…",
+      },
       progress: 42,
     });
   });
@@ -78,9 +85,9 @@ describe("island activity content", () => {
       activityContentFor({
         ...base,
         activityError:
-          "Echo controls lost their connection. Reopen Echo and try again.",
+          "The island lost its connection. Reopen Echo and try again.",
         state: "recording",
       }).message.title
-    ).toBe("Echo controls lost their connection");
+    ).toBe("The island lost its connection");
   });
 });

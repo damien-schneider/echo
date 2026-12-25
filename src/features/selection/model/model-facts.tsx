@@ -5,6 +5,7 @@ import type {
   PolishCatalogModel,
 } from "@/components/settings/models/use-polish-catalog";
 import { type Fact, FactList } from "@/features/settings/fact-list";
+import { tellOnFailure } from "@/lib/async/report-failure";
 import { formatModelSize } from "@/lib/utils/format";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
@@ -36,13 +37,11 @@ const voiceCommandsFact = (
 
 const openSource = (event: MouseEvent<HTMLAnchorElement>) => {
   event.preventDefault();
-  openUrl(event.currentTarget.href).catch((error: unknown) =>
-    console.error("Failed to open language documentation:", error)
-  );
+  const { href } = event.currentTarget;
+  tellOnFailure(() => openUrl(href), "open the documentation");
 };
 
-/** Language count linked to the developer's documentation. */
-const LanguagesFact = ({ support }: { support: LanguageSupport }) => {
+function LanguagesFact({ support }: { support: LanguageSupport }) {
   const languages = languagesShort(support);
   if (support.kind === "undocumented" || !languages) {
     return "Not documented";
@@ -54,19 +53,18 @@ const LanguagesFact = ({ support }: { support: LanguageSupport }) => {
       onClick={openSource}
       rel="noopener noreferrer"
       target="_blank"
-      title="Open the developer's language documentation"
+      title="Open the developer’s language documentation"
     >
       {languages}
     </a>
   );
-};
+}
 
 interface ModelFactsProps {
   model: PolishCatalogModel;
   models: readonly PolishCatalogModel[];
 }
 
-/** Memory and abilities of the model in use. */
 export function ModelFacts({ model, models }: ModelFactsProps) {
   const facts: Fact[] = [
     {

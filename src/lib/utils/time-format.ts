@@ -1,5 +1,6 @@
+const MS_PER_SECOND = 1000;
 const MS_PER_DAY = 86_400_000;
-const WEEK_DAYS = 7;
+export const WEEK_DAYS = 7;
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
 
@@ -7,8 +8,16 @@ const pad2 = (value: number) => String(value).padStart(2, "0");
 export const dayKey = (date: Date) =>
   `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 
-export const startOfDay = (date: Date) =>
+const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+/** Midnight `days` calendar days before `date`. */
+export const daysBefore = (date: Date, days: number) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
+
+/** Backend timestamps are Unix seconds. */
+export const dateOfUnixSeconds = (seconds: number) =>
+  new Date(seconds * MS_PER_SECOND);
 
 const daysBetween = (earlier: Date, later: Date) =>
   Math.round(
@@ -34,7 +43,7 @@ export const dayLabel = (date: Date, now: Date) => {
   });
 };
 
-export interface DayGroup<T> {
+interface DayGroup<T> {
   items: T[];
   key: string;
   label: string;
@@ -73,3 +82,7 @@ export const formatClock = (seconds: number) => {
   const rest = pad2(whole % 60);
   return hours > 0 ? `${hours}:${pad2(minutes)}:${rest}` : `${minutes}:${rest}`;
 };
+
+/** formatClock for lengths the backend gives in milliseconds. */
+export const formatClockMs = (milliseconds: number) =>
+  formatClock(milliseconds / MS_PER_SECOND);

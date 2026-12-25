@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { NotificationRequest } from "@/features/overlay-controls/runtime/overlay-windows";
-import type { ModelState } from "@/lib/model-state";
+import { couldnt } from "@/lib/copy";
+import type { ModelState } from "@/lib/models/model-state";
 import type { PolishStatus } from "@/lib/types";
 
 /// What the island can do about the block it is showing — Rust names it, the island offers it.
@@ -73,15 +74,15 @@ export const activityDismissalFor = ({
   return null;
 };
 
-/// A worded button: lit when it is the way forward, raised when it stops or retries.
-export interface ActivityActionFace {
+// Lit when it is the way forward, raised when it stops or retries.
+interface ActivityActionFace {
   label: string;
   tone: "lit" | "raised";
 }
 
 /// The one button the activity bar offers, whatever is speaking through it.
 export interface ActivityAction {
-  /// Null for the finish mark, which speaks through its glyph.
+  // Null for the finish mark, which speaks through its glyph.
   face: ActivityActionFace | null;
   intent:
     | OverlayRemedy
@@ -198,21 +199,32 @@ export const notificationModeFor = ({
 };
 
 interface OverlayContentKeyOptions {
+  /// Live words on screen — the panel that holds them is its own content.
+  hasWords: boolean;
   mode: OverlayMode;
   overlayState: OverlayState;
   polishState: PolishStatus["state"];
 }
 
-const sharesDictationShell = (state: OverlayState) =>
+const isDictating = (state: OverlayState) =>
   state === "preparing" || state === "recording" || state === "transcribing";
 
+// the words keep one panel from the first one to the paste; the pill before them is another face
+const dictationFace = (hasWords: boolean, state: OverlayState) => {
+  if (hasWords) {
+    return "live";
+  }
+  return state === "transcribing" ? "transcribing" : "dictation";
+};
+
 export const overlayContentKey = ({
+  hasWords,
   mode,
   overlayState,
   polishState,
 }: OverlayContentKeyOptions) => {
   if (mode === "recording") {
-    return `activity:${sharesDictationShell(overlayState) ? "dictation" : overlayState}`;
+    return `activity:${isDictating(overlayState) ? dictationFace(hasWords, overlayState) : overlayState}`;
   }
   if (mode === "panel") {
     return `panel:${polishState}`;
@@ -242,7 +254,9 @@ export const polishControlIntent = (
   status: PolishStatus
 ): "run" | "open_panel" => (status.state === "ready" ? "run" : "open_panel");
 
-export const PREPARING_LABEL = "Preparing local model…";
+export const PREPARING_LABEL = "Preparing the transcription model…";
+
+const MODEL_LOAD_FAILED = couldnt("load the transcription model");
 
 interface ModelStateLabelOptions {
   modelState: ModelState;
@@ -260,21 +274,22 @@ export const modelStateLabel = ({
     return PREPARING_LABEL;
   }
   if (modelState === "Error") {
-    return "Local model error";
+    return MODEL_LOAD_FAILED;
   }
   return null;
 };
 
 export const isDisplayableProgress = (text: string) => text.trim().length > 0;
 
+// Every language model id starts "polish-", the speaker model "diarization-".
 export const modelDownloadTitle = (modelId: string) => {
-  if (modelId === "polish-qwen3-4b-instruct-2507") {
-    return "Downloading Polish…";
+  if (modelId.startsWith("polish-")) {
+    return "Downloading the language model…";
   }
-  if (modelId === "diarization-sortformer") {
-    return "Downloading speaker detection model…";
+  if (modelId.startsWith("diarization-")) {
+    return "Downloading the speaker detection model…";
   }
-  return "Downloading transcription model…";
+  return "Downloading the transcription model…";
 };
 
 export const modelDownloadLabel = (modelId: string, percentage: number) =>

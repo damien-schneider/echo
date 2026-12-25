@@ -1,13 +1,13 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
 
 interface IslandCloseButtonProps {
   glyph?: DotGlyphName;
   label: string;
   onClose: () => void;
-  /// Raised stops running work; ghost only puts a message away.
+  // Raised stops running work; ghost only puts a message away.
   tone: "ghost" | "raised";
 }
 

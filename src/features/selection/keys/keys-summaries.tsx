@@ -1,19 +1,32 @@
-import { Button } from "@ctrl-ui/react/ui/button";
+import { cn } from "@ctrl-ui/react/lib/cn";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
+import { DotIcon } from "@echo/ui/dot-icon";
 import type { ReactNode } from "react";
-import { EditPromptButton } from "@/components/settings/prompts/prompt-list";
-import { SurfaceDots } from "@/components/settings/prompts/surface-chips";
-import { useSurfacePromptRefs } from "@/components/settings/prompts/use-prompt-actions";
-import type { DotGlyphName } from "@/components/ui/dot-glyphs";
-import { DotIcon } from "@/components/ui/dot-icon";
-import { useNavigationStore } from "@/features/navigation/navigation-store";
-import { usePolishModel } from "@/features/polish/use-polish-model";
 import {
-  NEW_PROMPT_ID,
-  usePromptEditorStore,
-} from "@/features/prompts/prompt-editor-store";
-import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
-import { surfacesUsing } from "@/features/prompts/prompt-surfaces";
+  EditPromptButton,
+  NewPromptButton,
+  useOpenPromptEditor,
+} from "@/components/settings/prompts/prompt-list";
+import {
+  SurfaceDots,
+  SurfaceDotsSkeleton,
+} from "@/components/settings/prompts/surface-chips";
+import { useSurfacePromptRefs } from "@/components/settings/prompts/use-prompt-actions";
+import { SkeletonLine } from "@/features/load-states/skeleton";
+import { ChooseLanguageModelButton } from "@/features/models/language-model-link";
+import { usePolishModel } from "@/features/polish/use-polish-model";
+import { PromptLibraryError } from "@/features/prompts/prompt-library-error";
+import {
+  type PromptEntry,
+  usePromptLibraryStore,
+} from "@/features/prompts/prompt-library-store";
+import {
+  type SurfacePromptRefs,
+  surfacesUsing,
+} from "@/features/prompts/prompt-surfaces";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { useHasChanged } from "@/hooks/use-has-changed";
+import { dataOr, type Load } from "@/lib/async/load-state";
 import type { PolishStatus } from "@/lib/types";
 
 const MODEL_STATE_TEXT: Record<PolishStatus["state"], string> = {
@@ -30,67 +43,78 @@ interface SummaryRowProps {
   action: ReactNode;
   description: ReactNode;
   glyph: DotGlyphName;
-  title: string;
+  title: ReactNode;
 }
 
-const SummaryRow = ({ action, description, glyph, title }: SummaryRowProps) => (
-  <li className="flex items-center gap-3.5 px-2.5 py-3">
-    <span className="flex h-8 w-5 shrink-0 items-center justify-center text-e-fg-2">
-      <DotIcon name={glyph} size={15} />
-    </span>
-    <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-      <span className="font-semibold text-[13.5px] text-e-fg-1">{title}</span>
-      {description}
-    </div>
-    {action}
-  </li>
-);
+function SummaryRow({ action, description, glyph, title }: SummaryRowProps) {
+  return (
+    <li className="flex items-center gap-3.5 px-2.5 py-3">
+      <span className="flex h-8 w-5 shrink-0 items-center justify-center text-e-fg-2">
+        <DotIcon name={glyph} size={15} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
+        <span className="type-row-label font-semibold text-e-fg-1">
+          {title}
+        </span>
+        {description}
+      </div>
+      {action}
+    </li>
+  );
+}
 
-const useOpenPromptEditor = () => {
-  const open = usePromptEditorStore((s) => s.open);
-  const openPage = useNavigationStore((s) => s.openPage);
-  return (id: string) => {
-    open(id);
-    openPage("selection", "prompts");
-  };
-};
+/** The in-use rows at their real height: settings already say how many prompts the keys use. */
+const LoadingPromptRows = ({ ids }: { ids: readonly string[] }) =>
+  ids.map((id) => (
+    <SummaryRow
+      action={<span className="size-7 shrink-0" />}
+      description={<SurfaceDotsSkeleton />}
+      glyph="sparkle"
+      key={id}
+      title={<SkeletonLine bar="h-2.5 w-24" type="type-row-label" />}
+    />
+  ));
 
-/** Prompts that a key or dictation runs right now, with a way into the editor. */
+const promptsInUse = (library: Load<PromptEntry[]>, refs: SurfacePromptRefs) =>
+  dataOr(library, [])
+    .map((entry) => ({ entry, surfaces: surfacesUsing(entry.id, refs) }))
+    .filter(({ surfaces }) => surfaces.length > 0);
+
 export function PromptsSummary() {
-  const library = usePromptLibraryStore((s) => s.library);
+  const library = usePromptLibraryStore((state) => state.library);
   const refs = useSurfacePromptRefs();
   const openEditor = useOpenPromptEditor();
-  const inUse =
-    library.status === "ready"
-      ? library.entries
-          .map((entry) => ({ entry, surfaces: surfacesUsing(entry.id, refs) }))
-          .filter(({ surfaces }) => surfaces.length > 0)
-      : [];
+  const arrived = useHasChanged(library.status);
+  const promptIdsInUse = [
+    ...new Set(Object.values(refs).filter((id) => id !== null)),
+  ];
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
-        action={
-          <Button
-            onClick={() => openEditor(NEW_PROMPT_ID)}
-            size="md"
-            variant="surface"
-          >
-            <DotIcon name="plus" />
-            New prompt
-          </Button>
-        }
+        action={<NewPromptButton />}
         description="The prompts your keys and dictation run."
         title="Your prompts"
       />
-      {library.status === "ready" ? null : (
-        <p className="type-row-desc px-6 text-e-fg-3" role="status">
-          {library.status === "loading"
-            ? "Loading prompts…"
-            : `Couldn't load prompts: ${library.message}`}
+      {library.status === "error" ? (
+        <PromptLibraryError detail={library.detail} />
+      ) : null}
+      {library.status === "loading" ? (
+        <p className="sr-only" role="status">
+          Loading prompts…
         </p>
-      )}
-      <ul aria-label="Prompts in use" className="settings-panel flex flex-col">
-        {inUse.map(({ entry, surfaces }) => (
+      ) : null}
+      <ul
+        aria-busy={library.status === "loading"}
+        aria-label="Prompts in use"
+        className={cn(
+          "settings-panel flex flex-col empty:hidden",
+          arrived && "e-fade-in"
+        )}
+      >
+        {library.status === "loading" ? (
+          <LoadingPromptRows ids={promptIdsInUse} />
+        ) : null}
+        {promptsInUse(library, refs).map(({ entry, surfaces }) => (
           <SummaryRow
             action={<EditPromptButton entry={entry} onOpen={openEditor} />}
             description={<SurfaceDots surfaces={surfaces} />}
@@ -104,32 +128,21 @@ export function PromptsSummary() {
   );
 }
 
-/** The language model Polish and Chat run on, with a way to change it. */
-export function RewritingModelSummary() {
+export function LanguageModelSummary() {
   const { status } = usePolishModel();
-  const openPage = useNavigationStore((s) => s.openPage);
-  const model = status.model;
   return (
     <div className="flex flex-col gap-3">
-      <SettingsSection title="Rewriting model" />
-      <ul aria-label="Rewriting model" className="settings-panel flex flex-col">
+      <SettingsSection title="Language model" />
+      <ul aria-label="Language model" className="settings-panel flex flex-col">
         <SummaryRow
-          action={
-            <Button
-              onClick={() => openPage("selection", "model")}
-              size="md"
-              variant="surface"
-            >
-              Change
-            </Button>
-          }
+          action={<ChooseLanguageModelButton />}
           description={
             <span className="type-row-desc text-e-fg-3">
               {MODEL_STATE_TEXT[status.state]}
             </span>
           }
           glyph="cube"
-          title={model?.name ?? "Language model"}
+          title={status.model?.name ?? "Language model"}
         />
       </ul>
     </div>

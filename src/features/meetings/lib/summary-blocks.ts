@@ -1,4 +1,4 @@
-export interface SummaryBlock {
+interface SummaryBlock {
   kind: "heading" | "paragraph" | "point";
   text: string;
 }
@@ -9,7 +9,6 @@ const EMPHASIS = /(\*\*|__|\*|_|`)(.+?)\1/g;
 
 const plain = (text: string) => text.replace(EMPHASIS, "$2").trim();
 
-/** The Markdown summary the local model writes, as headings, points and paragraphs. */
 export const summaryBlocks = (markdown: string): SummaryBlock[] =>
   markdown
     .split("\n")

@@ -4,6 +4,8 @@ import {
   dockSilhouettePath,
   residentOutline,
 } from "@/features/overlay-controls/motion/dock-silhouette";
+import { DOCK_SIZE } from "@/features/overlay-controls/outline/dock-size";
+import residentGeometry from "@/features/overlay-controls/outline/resident-geometry.json";
 
 interface PathPoint {
   x: number;
@@ -44,14 +46,12 @@ const RESTING = residentOutline(
 
 const SIDE_DOCK = {
   anchor: "right",
-  height: 200,
-  width: 40,
+  ...DOCK_SIZE.vertical,
   ...DOCK_OUTLINE,
 } as const;
 const TOP_DOCK = {
   anchor: "top",
-  height: 40,
-  width: 200,
+  ...DOCK_SIZE.horizontal,
   ...DOCK_OUTLINE,
 } as const;
 const docked = dockSilhouettePath(SIDE_DOCK);
@@ -134,6 +134,13 @@ describe("dock silhouette", () => {
       y: x,
     }));
     expect(outlineOf(docked)).toEqual(turned);
+  });
+
+  // Rust carries a lifted dock by this point, so the round end has to turn about it
+  test("the grip sits at the centre of the dock's rounded end", () => {
+    expect(DOCK_OUTLINE.shoulder + DOCK_OUTLINE.corner).toBe(
+      residentGeometry.dock.gripAlong
+    );
   });
 
   // a disc is the one shape an edge change cannot show; its middle is where the grip sits

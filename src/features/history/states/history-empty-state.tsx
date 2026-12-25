@@ -1,14 +1,19 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { DotIcon } from "@/components/ui/dot-icon";
+import { DotIcon } from "@echo/ui/dot-icon";
+import { KeyCombo } from "@echo/ui/key-cap";
 import type { FeedFilter } from "@/features/history/feed/history-feed";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
-import { KeyCombo } from "@/features/settings/key-cap";
 import { StatusPanel } from "@/features/settings/status-panel";
+import {
+  SAVE_SELECTION_BINDING,
+  shortcutKeyLabels,
+} from "@/features/shortcuts/shortcut-keys";
 import {
   useDictateKeys,
   useDictateShortcutName,
 } from "@/features/shortcuts/use-dictate-keys";
-import { useSetting } from "@/stores/settings-store";
+import { getNormalizedOsPlatform } from "@/lib/os";
+import { useSettingOrDefault } from "@/stores/settings-store";
 
 function NoTranscriptions() {
   const openPage = useNavigationStore((state) => state.openPage);
@@ -17,7 +22,11 @@ function NoTranscriptions() {
   return (
     <StatusPanel
       actions={
-        <Button onClick={() => openPage("history", "files")} variant="ghost">
+        <Button
+          onClick={() => openPage("history", "files")}
+          size="md"
+          variant="ghost"
+        >
           <DotIcon name="waveform" />
           Transcribe a file
         </Button>
@@ -30,7 +39,7 @@ function NoTranscriptions() {
 }
 
 function NoTypedText() {
-  const tracking = useSetting("input_tracking_enabled") ?? false;
+  const tracking = useSettingOrDefault("input_tracking_enabled");
   const openPage = useNavigationStore((state) => state.openPage);
   return (
     <StatusPanel
@@ -38,17 +47,18 @@ function NoTypedText() {
         tracking ? null : (
           <Button
             onClick={() => openPage("general", "privacy")}
+            size="md"
             variant="ghost"
           >
             <DotIcon name="lock" />
-            Open Privacy
+            Open General › Privacy
           </Button>
         )
       }
       description={
         tracking
           ? "Type in any app and it lands here."
-          : "Typed-text tracking is off. Turn it on in General › Privacy."
+          : "Typed text is off. Turn it on in General › Privacy."
       }
       title="No typed text yet"
       visual={<DotIcon className="text-e-fg-2" name="keyboard" size={22} />}
@@ -57,15 +67,19 @@ function NoTypedText() {
 }
 
 function NoCaptures() {
-  const enabled = useSetting("double_shift_capture_enabled") ?? true;
+  const enabled = useSettingOrDefault("double_shift_capture_enabled");
   const openPage = useNavigationStore((state) => state.openPage);
   return (
     <StatusPanel
       actions={
         enabled ? null : (
-          <Button onClick={() => openPage("selection", "keys")} variant="ghost">
+          <Button
+            onClick={() => openPage("selection", "keys")}
+            size="md"
+            variant="ghost"
+          >
             <DotIcon name="wand" />
-            Open Selection keys
+            Open Selection › Keys
           </Button>
         )
       }
@@ -75,12 +89,20 @@ function NoCaptures() {
           : "Saving with Shift twice is off. Turn it on in Selection › Keys."
       }
       title="Nothing captured yet"
-      visual={<KeyCombo keys={["⇧", "⇧"]} size="lg" state="lit" />}
+      visual={
+        <KeyCombo
+          keys={shortcutKeyLabels(
+            SAVE_SELECTION_BINDING,
+            getNormalizedOsPlatform()
+          )}
+          size="lg"
+          state="lit"
+        />
+      }
     />
   );
 }
 
-/** What an empty filter says, and how to fill it. */
 export function HistoryEmptyState({ filter }: { filter: FeedFilter }) {
   if (filter === "typed") {
     return <NoTypedText />;

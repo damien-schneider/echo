@@ -6,7 +6,6 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-/** Writes English whatever language you speak. */
 export const TranslateToEnglish = () => {
   const translateToEnglish = useSetting("translate_to_english");
   const updating = useIsSettingUpdating("translate_to_english");

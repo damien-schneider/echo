@@ -26,7 +26,7 @@ impl MeetingManager {
     pub(super) fn preflight(&self) -> Result<()> {
         if insufficient_space(available_bytes(&self.meetings_dir)) {
             anyhow::bail!(
-                "Not enough free disk space to record a meeting — about {} MB is needed.",
+                "Not enough free disk space to record a meeting. Free about {} MB, then try again.",
                 MIN_FREE_BYTES / 1_000_000
             );
         }
@@ -36,10 +36,10 @@ impl MeetingManager {
     /// Gates the passes that need both models: without them every chunk of the batch would fail.
     pub(super) fn models_ready(&self) -> Result<()> {
         if !self.diarization_ready() {
-            anyhow::bail!("Download the speaker detection model in Models.");
+            anyhow::bail!("Download the speaker detection model in Meetings › Settings.");
         }
         if !self.transcription_ready() {
-            anyhow::bail!("Download your transcription model in Models.");
+            anyhow::bail!("Download your transcription model in Dictate › Transcribe.");
         }
         Ok(())
     }

@@ -1,4 +1,3 @@
-import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
 import {
   HOVERED_ATTRIBUTE,
@@ -8,9 +7,9 @@ import {
 } from "@/features/overlay-controls/runtime/native-hover";
 import {
   OVERLAY_POINTER_EVENT,
-  type OverlayPointer,
+  OverlayPointerSchema,
 } from "@/features/overlay-controls/runtime/native-pointer";
-import { listenCancellable } from "@/lib/tauri-listener";
+import { listenCancellable, listenParsed } from "@/lib/tauri-listener";
 
 /// WebKit's own `:hover` trails the pointer by ~400 ms in a panel that refuses the keyboard — once native samples flow, they alone paint hover.
 export const useNativeHover = () => {
@@ -28,9 +27,9 @@ export const useNativeHover = () => {
       painted = next;
     };
     const stopListening = listenCancellable(() =>
-      listen<OverlayPointer>(OVERLAY_POINTER_EVENT, (event) => {
+      listenParsed(OVERLAY_POINTER_EVENT, OverlayPointerSchema, (pointer) => {
         root.toggleAttribute(NATIVE_HOVER_ATTRIBUTE, true);
-        paint(hoverChainAt(document, event.payload));
+        paint(hoverChainAt(document, pointer));
       })
     );
     return () => {
