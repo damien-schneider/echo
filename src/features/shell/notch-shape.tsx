@@ -1,3 +1,6 @@
+import { m } from "motion/react";
+import type { TabId } from "@/features/navigation/navigation";
+
 // Geometry from the design's "Island Shape": a concave shoulder, a straight run that stretches with the tabs, then the bump around the gear.
 const SHOULDER_EDGE = "M0 0c11.046 0 20 8.954 20 20s8.954 20 20 20";
 const GEAR_BUMP_EDGE =
@@ -22,16 +25,25 @@ function NotchPiece({ edge, width }: { edge: string; width: number }) {
   );
 }
 
-/** The black island the tabs sit in; fills its positioned parent, whatever the tabs' width. */
-export function NotchShape() {
+/** The black island the tabs sit in; it glides to the width the open tab needs. */
+export function NotchShape({ activeTab }: { activeTab: TabId }) {
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none absolute inset-x-0 -top-0.5 flex drop-shadow-[0_1px_1.5px_var(--e-island-shadow-1)]"
     >
-      <NotchPiece edge={SHOULDER_EDGE} width={40} />
-      <div className="h-[42px] flex-1 bg-e-island shadow-[0_1px_0_var(--e-edge)]" />
-      <NotchPiece edge={GEAR_BUMP_EDGE} width={92} />
+      <m.div data-notch-piece layout="position" layoutDependency={activeTab}>
+        <NotchPiece edge={SHOULDER_EDGE} width={40} />
+      </m.div>
+      <m.div
+        className="-mx-px h-[42px] flex-1 bg-e-island shadow-[0_1px_0_var(--e-edge)]"
+        data-notch-piece
+        layout
+        layoutDependency={activeTab}
+      />
+      <m.div data-notch-piece layout="position" layoutDependency={activeTab}>
+        <NotchPiece edge={GEAR_BUMP_EDGE} width={92} />
+      </m.div>
     </div>
   );
 }

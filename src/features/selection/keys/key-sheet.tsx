@@ -1,9 +1,6 @@
-import { Button } from "@ctrl-ui/react/ui/button";
-import { FieldGroup } from "@ctrl-ui/react/ui/field";
-import type { ReactNode } from "react";
 import { DoubleShiftCaptureSetting } from "@/components/settings/captures/double-shift-capture-setting";
+import { EchoShortcut } from "@/components/settings/echo-shortcut";
 import { SurfacePromptPicker } from "@/components/settings/prompts/surface-prompt-picker";
-import { DotIcon } from "@/components/ui/dot-icon";
 import {
   SELECTION_KEY_IDS,
   SELECTION_KEYS,
@@ -11,39 +8,14 @@ import {
 } from "@/features/selection/keys/selection-keys";
 import type { SelectionKeyFacts } from "@/features/selection/keys/use-selection-key-facts";
 import { KeyCap, KeyCombo } from "@/features/settings/key-cap";
-import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
-import { useShortcutEditor } from "@/features/shortcuts/use-shortcut-editor";
-import { getNormalizedOsPlatform } from "@/lib/os";
-import { cn } from "@/lib/utils";
-import { useSettingsStore } from "@/stores/settings-store";
-
-type ShortcutEditor = ReturnType<typeof useShortcutEditor>;
+import { SettingRow } from "@/features/settings/setting-row";
+import { SettingsSection } from "@/features/settings/settings-section";
 
 interface KeySheetProps {
   facts: Record<SelectionKeyId, SelectionKeyFacts>;
   onSelect: (id: SelectionKeyId) => void;
   selected: SelectionKeyId;
 }
-
-interface KeySelectorProps extends KeySheetProps {
-  /** Shortcut editor of the selected key; Save has none. */
-  editor?: ShortcutEditor;
-}
-
-const shownKeys = (
-  id: SelectionKeyId,
-  { editor, facts, selected }: KeySelectorProps
-) => {
-  if (!(editor?.isRecording && id === selected)) {
-    return facts[id].keys;
-  }
-  return editor.recordedKeys.length === 0
-    ? ["…"]
-    : shortcutKeyLabels(
-        editor.recordedKeys.join("+"),
-        getNormalizedOsPlatform()
-      );
-};
 
 const KeyCaps = ({
   isSelected,
@@ -60,144 +32,63 @@ const KeyCaps = ({
     <KeyCombo keys={keys} size="lg" state={isSelected ? "lit" : "ghost"} />
   );
 
-const KeySelector = (props: KeySelectorProps) => (
+const KeySelector = ({ facts, onSelect, selected }: KeySheetProps) => (
   <fieldset
     aria-label="Selection keys"
-    className="grid min-w-0 grid-cols-3 gap-7 px-[46px]"
+    className="settings-panel grid min-w-0 grid-cols-3 gap-0.5"
   >
-    {SELECTION_KEY_IDS.map((id) => {
-      const isSelected = id === props.selected;
-      return (
-        <label
-          className={cn(
-            "flex cursor-pointer flex-col items-center gap-2 rounded-3xl py-2 transition-opacity has-focus-visible:ring-2 has-focus-visible:ring-e-edge-strong",
-            !isSelected && "opacity-85 hover:opacity-100"
-          )}
-          key={id}
-        >
-          <input
-            aria-label={SELECTION_KEYS[id].label}
-            checked={isSelected}
-            className="sr-only"
-            name="selection-key"
-            onChange={() => props.onSelect(id)}
-            type="radio"
-            value={id}
-          />
-          <KeyCaps isSelected={isSelected} keys={shownKeys(id, props)} />
-          <span
-            className={cn(
-              "text-[12.5px]",
-              isSelected ? "font-semibold text-e-fg-1" : "text-e-fg-3"
-            )}
-          >
+    {SELECTION_KEY_IDS.map((id) => (
+      <label
+        className="hover-fill pressable flex flex-col items-center gap-3 rounded-(--radius-panel) px-3 pt-4 pb-3 [--hover-fill:var(--e-fill-1)] has-checked:bg-e-fill-2 has-checked:[--hover-fill:var(--e-fill-2)]"
+        key={id}
+      >
+        <input
+          aria-describedby={`${id}-key-does`}
+          aria-label={SELECTION_KEYS[id].label}
+          checked={id === selected}
+          className="sr-only"
+          name="selection-key"
+          onChange={() => onSelect(id)}
+          type="radio"
+          value={id}
+        />
+        <KeyCaps isSelected={id === selected} keys={facts[id].keys} />
+        <span className="flex flex-col items-center gap-[3px] text-center">
+          <span className="type-row-label text-e-fg-1">
             {SELECTION_KEYS[id].label}
           </span>
-        </label>
-      );
-    })}
+          <span className="type-row-desc text-e-fg-2" id={`${id}-key-does`}>
+            {SELECTION_KEYS[id].does}
+          </span>
+        </span>
+      </label>
+    ))}
   </fieldset>
 );
 
-const SheetRow = ({
-  children,
-  label,
-}: {
-  children: ReactNode;
-  label: string;
-}) => (
-  <div className="flex h-[52px] items-center justify-between gap-3">
-    <span className="text-[13.5px] text-e-fg-2">{label}</span>
-    <div className="flex items-center gap-1">{children}</div>
-  </div>
+const BoundKeyRows = ({ id }: { id: "chat" | "polish" }) => (
+  <>
+    <EchoShortcut bindingId={id} title="Shortcut" />
+    <SettingRow title="Prompt">
+      <SurfacePromptPicker surface={id} />
+    </SettingRow>
+  </>
 );
 
-const ShortcutRow = ({
-  editor,
-  facts,
-  id,
-}: {
-  editor: ShortcutEditor;
-  facts: SelectionKeyFacts;
-  id: "chat" | "polish";
-}) => {
-  const isUpdating = useSettingsStore((s) =>
-    Boolean(s.isUpdating[`binding_${id}`])
-  );
-  const label = SELECTION_KEYS[id].label;
-  const { binding } = facts;
-  // One button toggles Change ↔ Cancel: the recorder treats clicks on detached nodes as outside.
-  return (
-    <SheetRow label={editor.isRecording ? "Press the new keys" : "Shortcut"}>
-      {!editor.isRecording &&
-      binding &&
-      binding.current_binding !== binding.default_binding ? (
-        <Button
-          aria-label={`Reset ${label} shortcut`}
-          iconOnly
-          onClick={editor.reset}
-          size="sm"
-          variant="ghost"
-        >
-          <DotIcon name="redo" />
-        </Button>
-      ) : null}
-      <Button
-        aria-label={
-          editor.isRecording
-            ? `Cancel ${label} shortcut change`
-            : `Change ${label} shortcut`
-        }
-        disabled={!binding || isUpdating}
-        onClick={editor.isRecording ? editor.cancel : editor.start}
-        size="sm"
-        variant="ghost"
-      >
-        {editor.isRecording ? null : <DotIcon name="keyboard" />}
-        {editor.isRecording ? "Cancel" : "Change"}
-      </Button>
-    </SheetRow>
-  );
-};
-
-const BoundKeySheet = (props: KeySheetProps & { id: "chat" | "polish" }) => {
-  const { facts, id } = props;
-  const editor = useShortcutEditor(id);
-  const { promptLabel } = SELECTION_KEYS[id];
-  return (
-    <div
-      className="flex flex-col gap-[30px] px-6 pt-[30px] pb-7"
-      ref={editor.containerRef}
-    >
-      <KeySelector {...props} editor={editor} />
-      <div className="flex flex-col">
-        <ShortcutRow editor={editor} facts={facts[id]} id={id} />
-        <SheetRow label={promptLabel}>
-          <SurfacePromptPicker label={promptLabel} surface={id} />
-        </SheetRow>
-      </div>
-    </div>
-  );
-};
-
-/** Key picker, then the shortcut and prompt of the picked key. */
+/** Key picker, then the settings of the picked key. */
 export function KeySheet(props: KeySheetProps) {
   const { selected } = props;
-  if (selected === "save") {
-    return (
-      <div className="flex flex-col gap-[30px] pt-[30px] pb-7">
-        <div className="px-6">
-          <KeySelector {...props} />
-        </div>
-        {/* Its row lays out side by side only inside a field group. */}
-        <div className="px-6">
-          <FieldGroup>
-            <DoubleShiftCaptureSetting />
-          </FieldGroup>
-        </div>
-      </div>
-    );
-  }
-  // Remount per key so a recording never carries over to another shortcut.
-  return <BoundKeySheet {...props} id={selected} key={selected} />;
+  return (
+    <>
+      <KeySelector {...props} />
+      {/* Remount per key so a recording never carries over to another shortcut. */}
+      <SettingsSection key={selected} title={SELECTION_KEYS[selected].label}>
+        {selected === "save" ? (
+          <DoubleShiftCaptureSetting />
+        ) : (
+          <BoundKeyRows id={selected} />
+        )}
+      </SettingsSection>
+    </>
+  );
 }

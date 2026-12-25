@@ -67,7 +67,7 @@ const SelectedChatReference = ({ context }: { context: ChatTextContext }) => {
       <span className="echo-chat-quote-bar" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="echo-chat-tag">
-          {context.truncated ? `${referenceLabel} · shortened` : referenceLabel}
+          {context.truncated ? `${referenceLabel}, shortened` : referenceLabel}
         </div>
         <blockquote className="line-clamp-3 break-words text-[13px] text-e-fg-2 leading-[1.45] [overflow-wrap:anywhere]">
           {context.text}
@@ -113,7 +113,7 @@ const bundledModelProgressLabel = (model: BundledChatModel) => {
       ? ["Downloading", "download"]
       : ["Verifying", "verification"];
   const suffix =
-    progress?.phase === phase ? ` · ${Math.round(progress.percentage)}%` : "…";
+    progress?.phase === phase ? `: ${Math.round(progress.percentage)}%` : "…";
   return `${verb} ${name}${suffix}`;
 };
 const DownloadBundledModel = ({
@@ -135,7 +135,9 @@ const DownloadBundledModel = ({
         </span>
       ) : (
         <span className="echo-chat-tag min-w-0">
-          {model ? `${model.name} · Private, on-device` : "Private, on-device"}
+          {model
+            ? `${model.name}, private on this device`
+            : "Private on this device"}
         </span>
       )}
       <Button

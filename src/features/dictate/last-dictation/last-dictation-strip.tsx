@@ -1,14 +1,15 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { invoke } from "@tauri-apps/api/core";
-import { useRef, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { RecordingWaveform } from "@/features/dictate/last-dictation/recording-waveform";
-import {
-  type LastDictation,
-  useLastDictation,
-  useRecordingPeaks,
-} from "@/features/dictate/last-dictation/use-last-dictation";
+import { useLastDictation } from "@/features/dictate/last-dictation/use-last-dictation";
+import { DotPlayButton } from "@/features/playback/dot-play-button";
+import { DotWaveform } from "@/features/playback/dot-waveform";
+import { usePlaybackStore } from "@/features/playback/playback-store";
+import { useRecording } from "@/features/playback/use-recording";
+import { WaveformScrubber } from "@/features/playback/waveform-scrubber";
+import { SettingsSection } from "@/features/settings/settings-section";
 import { errorMessage } from "@/lib/utils";
 import { formatClock } from "@/lib/utils/time-format";
 
@@ -27,91 +28,118 @@ const RecordNewButton = () => (
   </Button>
 );
 
-interface PlaybackProps {
+const StripFrame = ({
+  children,
+  note,
+}: {
+  children: ReactNode;
+  note: string;
+}) => (
+  <div className="flex flex-col gap-3 pb-5">
+    <SettingsSection
+      action={<RecordNewButton />}
+      description={note}
+      title="Your last dictation"
+    />
+    <div className="flex items-center gap-3 px-6">{children}</div>
+  </div>
+);
+
+const NOTHING_TO_PLAY = {
+  error: "Couldn’t load your last dictation.",
+  loading: "Loading…",
+  missing: "Its recording is no longer kept. The text is in History.",
+  none: "Your dictations play back here.",
+} as const;
+
+interface EmptyStripProps {
+  children?: ReactNode;
+  reason: keyof typeof NOTHING_TO_PLAY;
+}
+
+/** Same shape as the player, so nothing moves when a recording arrives. */
+const EmptyStrip = ({ children, reason }: EmptyStripProps) => (
+  <StripFrame note={NOTHING_TO_PLAY[reason]}>
+    <DotPlayButton disabled label="Play your last dictation" />
+    <div className="min-w-0 flex-1">
+      <DotWaveform levels={null} progress={0} />
+    </div>
+    {children}
+  </StripFrame>
+);
+
+interface PlayerStripProps {
+  duration: number;
+  entryId: number;
   src: string;
 }
 
-const LastDictationPlayback = ({ src }: PlaybackProps) => {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [duration, setDuration] = useState(0);
-  const [time, setTime] = useState(0);
-  const levels = useRecordingPeaks(src);
-  const toggle = () => {
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
-    }
-    if (audio.paused) {
-      audio.play().catch(() => toast.error("Couldn't play the recording"));
-    } else {
-      audio.pause();
-    }
-  };
+const PlayerStrip = ({ duration, entryId, src }: PlayerStripProps) => {
+  const load = usePlaybackStore((state) => state.load);
+  const toggle = usePlaybackStore((state) => state.toggle);
+  const playing = usePlaybackStore((state) => state.playing);
+  const playedClock = usePlaybackStore((state) =>
+    state.position > 0 ? formatClock(state.position) : null
+  );
+  useEffect(() => {
+    load(entryId, src);
+  }, [load, entryId, src]);
+  const length = formatClock(duration);
   return (
-    <>
-      <audio
-        onEnded={() => setTime(0)}
-        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
-        onPause={() => setPlaying(false)}
-        onPlay={() => setPlaying(true)}
-        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-        preload="metadata"
-        ref={audioRef}
-        src={src}
-      >
-        <track kind="captions" />
-      </audio>
-      <Button
-        aria-label={
+    <StripFrame note={playedClock ? `${playedClock} of ${length}` : length}>
+      <DotPlayButton
+        label={
           playing ? "Pause your last dictation" : "Play your last dictation"
         }
-        iconOnly
-        onClick={toggle}
-        size="md"
-        variant="surface"
-      >
-        <DotIcon name={playing ? "pause" : "play"} />
-      </Button>
-      <RecordingWaveform
-        className="flex-1"
-        levels={levels}
-        progress={playing || time > 0 ? time / (duration || 1) : 1}
+        onClick={() => toggle(entryId, src)}
+        playing={playing}
       />
-      <span className="type-mono text-[11.5px] text-e-fg-3">
-        {formatClock(playing ? time : duration)}
-      </span>
-      <span className="font-medium text-[12.5px] text-e-fg-1">
-        Your last dictation
-      </span>
-    </>
+      <WaveformScrubber />
+    </StripFrame>
   );
 };
 
-const stripContent = (lastDictation: LastDictation) => {
-  switch (lastDictation.status) {
-    case "ready":
-      return (
-        <LastDictationPlayback key={lastDictation.id} src={lastDictation.src} />
-      );
-    case "none":
-      return (
-        <span className="flex-1 text-[12.5px] text-e-fg-3">
-          Your dictations play back here.
-        </span>
-      );
-    default:
-      return <span className="flex-1" />;
+const DictationStrip = ({
+  entryId,
+  fileName,
+}: {
+  entryId: number;
+  fileName: string;
+}) => {
+  const recording = useRecording(fileName);
+  if (recording.status !== "ready") {
+    return <EmptyStrip reason={recording.status} />;
   }
+  return (
+    <PlayerStrip
+      duration={recording.duration}
+      entryId={entryId}
+      src={recording.src}
+    />
+  );
 };
 
-/** Top of every Dictate page: replay the last dictation or start a new one. */
+/** Replay the last dictation or start a new one. */
 export function LastDictationStrip() {
-  const lastDictation = useLastDictation();
+  const { lastDictation, retry } = useLastDictation();
+  if (lastDictation.status === "error") {
+    return (
+      <EmptyStrip reason="error">
+        <Button onClick={retry} size="md" variant="surface">
+          <DotIcon name="redo" />
+          Try again
+        </Button>
+      </EmptyStrip>
+    );
+  }
+  if (lastDictation.status !== "ready") {
+    return <EmptyStrip reason={lastDictation.status} />;
+  }
   return (
-    <div className="flex min-h-9 items-center gap-3.5 px-6">
-      {stripContent(lastDictation)}
-      <RecordNewButton />
-    </div>
+    <DictationStrip
+      entryId={lastDictation.id}
+      fileName={lastDictation.fileName}
+      key={lastDictation.id}
+    />
   );
 }

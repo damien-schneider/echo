@@ -5,9 +5,11 @@ import {
   waitForTauriListener,
 } from "@e2e/fixtures";
 import { pointNative, requiredBox } from "@e2e/overlay-island-probe";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 const sideDockUrl = "/src/overlay/index.html";
+const pillOpacity = (action: Locator) =>
+  action.evaluate((element) => getComputedStyle(element, "::before").opacity);
 const bottomDockUrl = `${sideDockUrl}?overlayPlacement=bottom`;
 
 test("native hover crossings leave the side dock exactly where it was", async ({
@@ -67,16 +69,12 @@ test("native hover fills the aimed action at once and outranks WebKit's trailing
   await waitForTauriListener(page, "overlay-pointer");
   const record = page.getByRole("button", { name: "Start recording" });
   const chat = page.getByRole("button", { name: "Open Echo chat" });
-  const restingFill = await chat.evaluate(
-    (element) => getComputedStyle(element).backgroundColor
-  );
-
   await record.hover();
   const chatBox = await requiredBox(chat);
-  const fillOnArrival = await chat.evaluate(
+  const aimedOnArrival = await chat.evaluate(
     (element, pointer) => {
       window.__ECHO_TEST__.emit("overlay-pointer", pointer);
-      return getComputedStyle(element).backgroundColor;
+      return element.hasAttribute("data-hovered");
     },
     {
       inside: true,
@@ -85,9 +83,9 @@ test("native hover fills the aimed action at once and outranks WebKit's trailing
     }
   );
 
-  expect(fillOnArrival).not.toBe(restingFill);
-  await expect(record).toHaveCSS("background-color", restingFill);
-  await expect(record).toHaveCSS("scale", "1");
+  expect(aimedOnArrival).toBe(true);
+  await expect.poll(() => pillOpacity(chat)).toBe("1");
+  await expect.poll(() => pillOpacity(record)).toBe("0");
 });
 
 test("once macOS drives hover, WebKit's trailing :hover leaves the cancel button dark", async ({

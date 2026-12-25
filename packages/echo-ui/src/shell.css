@@ -6,11 +6,7 @@
   :where(
     .notch-tabs,
     .notch-tabs
-      [data-control-family="tabs"]:is(
-        [data-slot="list"],
-        [data-slot="tab"],
-        [data-slot="indicator"]
-      )
+      [data-control-family="tabs"]:is([data-slot="list"], [data-slot="tab"])
   ) {
     --cui-tabs-list-padding: 0px;
     --cui-tabs-list-background: transparent;
@@ -19,24 +15,29 @@
     --cui-tabs-trigger-padding-inline: 9px;
     --cui-tabs-trigger-padding-inline-start: 9px;
     --cui-tabs-trigger-padding-inline-end: 9px;
-    --cui-tabs-indicator-background: var(--e-lit-low);
-    --cui-tabs-indicator-background-image: var(--e-lit-fill);
-    --cui-tabs-indicator-shadow:
-      inset 0 -2px 3px var(--e-inset-1), 0 1px 1px var(--e-shadow-3),
-      0 0 14px var(--e-glow-2);
     --cui-tabs-foreground: var(--e-fg-1);
     --cui-tabs-hover-foreground: var(--e-fg-1);
     --cui-tabs-active-foreground: var(--e-on-lit);
     --cui-tabs-font-size: 13px;
     --cui-tabs-font-weight: 600;
+    /* The island is pure black: a light fill needs more strength to show. */
+    --hover-fill: var(--e-fill-3);
+    /* Rings stay inside the pill: outside, they touch the island's edge. */
+    --focus-ring-offset: calc(var(--focus-ring-width) * -1);
   }
 
   [data-skin="echo"]
     :where(
       .notch-tabs
-        [data-control-family="tabs"][data-slot="tab"][aria-selected="true"]:has(
-          > span
-        )
+        [data-control-family="tabs"][data-slot="tab"][aria-selected="true"]
+    ) {
+    --focus-ring: var(--e-on-lit);
+    --focus-ring-offset: calc(var(--focus-ring-width) * -2);
+  }
+
+  [data-skin="echo"]
+    :where(
+      .notch-tabs [data-control-family="tabs"][data-slot="tab"][data-named]
     ) {
     --cui-tabs-trigger-padding-inline-start: 12px;
     --cui-tabs-trigger-padding-inline-end: 14px;
@@ -46,6 +47,42 @@
   [data-skin="echo"]
     :where(.notch-tabs [data-control-family="tabs"][data-slot="tab"]) {
     flex-grow: 0;
+    /* Glyphs change ink while the pill crosses them, instead of vanishing on the black. */
+    transition:
+      color var(--duration-base) ease-out,
+      background-color var(--duration-fast) ease-out;
+  }
+
+  /* The pill travels with the island's own spring; ctrl-ui's would lag behind it. */
+  [data-skin="echo"]
+  :where(.notch-tabs [data-control-family="tabs"][data-slot="indicator"]) {
+    display: none;
+  }
+
+  .notch-pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--e-lit-low) var(--e-lit-fill);
+    box-shadow:
+      inset 0 -2px 3px var(--e-inset-1),
+      0 1px 1px var(--e-shadow-3),
+      0 0 14px var(--e-glow-2);
+  }
+
+  .notch-name {
+    transition: opacity var(--duration-base) ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .notch-pill {
+      outline: var(--focus-ring-width) solid Highlight;
+      outline-offset: calc(var(--focus-ring-width) * -1);
+    }
   }
 
   /* Rail Items: 32px ghost rows, label 13/500, active row 600 on fill-1 */
@@ -56,10 +93,10 @@
     --cui-button-font-size: 13px;
     --cui-button-font-weight: 500;
     --cui-button-foreground: var(--e-fg-2);
-    --cui-button-hover-background: var(--e-fill-1);
+    --cui-button-hover-background: var(--hover-fill);
     --cui-button-hover-foreground: var(--e-fg-1);
     --cui-button-active-background: transparent;
-    --cui-button-active-hover-background: var(--e-fill-1);
+    --cui-button-active-hover-background: var(--hover-fill);
     --cui-button-active-foreground: var(--e-fg-1);
     --cui-button-press-scale: 1;
   }

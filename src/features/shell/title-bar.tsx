@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 export function TitleBar() {
   return (
     <header
-      className="grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-start px-5"
+      className="relative z-10 grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-start px-5"
       data-tauri-drag-region
     >
       <div

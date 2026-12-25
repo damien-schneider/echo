@@ -42,7 +42,7 @@ const AddAppField = ({
       onValueChange={setQuery}
       value={query}
     >
-      <AutocompleteInputGroup className="h-[34px] w-[220px]">
+      <AutocompleteInputGroup className="h-9 w-[220px]">
         <InputGroupAddon>
           <DotIcon className="text-e-fg-3" name="search" size={14} />
         </InputGroupAddon>
@@ -93,13 +93,13 @@ export const InputTrackingExcludedApps = () => {
       {excludedApps.length > 0 ? (
         <ul
           aria-label="Skipped apps"
-          className="flex flex-wrap gap-2 px-6 pb-2.5"
+          className="flex flex-wrap gap-2 px-2.5 pb-2.5"
         >
           {excludedApps.map((bundleId) => {
             const name = apps.nameOf(bundleId);
             return (
               <li
-                className="flex h-[30px] items-center gap-0.5 rounded-full bg-e-fill-1 pr-1 pl-3 text-[13px] text-e-fg-1"
+                className="flex h-7 items-center gap-0.5 rounded-full bg-e-fill-1 pr-0.5 pl-3 text-[13px] text-e-fg-1"
                 key={bundleId}
               >
                 <span className="max-w-40 truncate">{name}</span>
@@ -110,10 +110,10 @@ export const InputTrackingExcludedApps = () => {
                   onClick={() =>
                     save(excludedApps.filter((id) => id !== bundleId))
                   }
-                  size="sm"
+                  size="xs"
                   variant="ghost"
                 >
-                  <DotIcon name="close" size={13} />
+                  <DotIcon name="close" />
                 </Button>
               </li>
             );

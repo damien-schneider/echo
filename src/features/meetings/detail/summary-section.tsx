@@ -7,7 +7,6 @@ import {
 } from "@/features/meeting/open-rewriting-model-page";
 import { summaryBlocks } from "@/features/meetings/lib/summary-blocks";
 import { useSummaryModelName } from "@/features/meetings/settings/use-summary-model-name";
-import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { MeetingSummaryError } from "@/lib/llm/meeting-summary";
 import { thisDevice } from "@/lib/os";
@@ -30,9 +29,12 @@ const SummaryText = ({ summary }: { summary: string }) => (
       const key = `${index}-${block.text}`;
       if (block.kind === "heading") {
         return (
-          <MonoLabel className="pt-3 pb-1 first:pt-1" key={key} tone="faint">
+          <h3
+            className="type-row-label pt-4 pb-1 text-e-fg-1 first:pt-1"
+            key={key}
+          >
             {block.text}
-          </MonoLabel>
+          </h3>
         );
       }
       if (block.kind === "point") {

@@ -58,7 +58,7 @@ export function FilesPage() {
       {running.length > 0 ? (
         <JobGroup
           aside={
-            <span className="type-micro text-e-fg-3 tracking-[0.5px]">
+            <span className="type-row-desc text-e-fg-3">
               One file at a time
             </span>
           }

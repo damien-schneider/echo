@@ -52,18 +52,16 @@ test.beforeEach(async ({ page }) => {
   await openSettingsPage(page, "Selection", "Keys");
 });
 
-test("the key legend describes each key with its live shortcut and prompt", async ({
-  page,
-}) => {
-  const legend = page.getByRole("list", { name: "What each key does" });
-  await expect(legend).toContainText("1 · POLISH");
-  await expect(legend).toContainText(
-    "Rewrites the selection in place with your Natural prompt."
+test("each key says what it does with the selection", async ({ page }) => {
+  const keys = page.getByRole("group", { name: "Selection keys" });
+  const polish = keys.getByRole("radio", { name: "Polish", exact: true });
+  await expect(polish).toBeChecked();
+  await expect(polish).toHaveAccessibleDescription(
+    "Replaces the text you selected."
   );
-  await expect(legend).toContainText("SHIFT TWICE · SAVE");
   await expect(
-    page.getByRole("radio", { name: "Polish", checked: true, exact: true })
-  ).toBeVisible();
+    keys.getByRole("radio", { name: "Save", exact: true })
+  ).toHaveAccessibleDescription("Keeps it in History.");
 });
 
 test("recording a new Polish shortcut suspends the others until it is saved", async ({
@@ -86,7 +84,7 @@ test("Escape leaves the shortcut as it was", async ({ page }) => {
   await page
     .getByRole("button", { name: "Change Polish shortcut", exact: true })
     .click();
-  await expect(page.getByText("Press the new keys")).toBeVisible();
+  await expect(page.getByText("Press keys")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Change Polish shortcut", exact: true })
@@ -109,14 +107,20 @@ const choose = async (page: Page, option: string) => {
 };
 
 test("each key picks its own prompt", async ({ page }) => {
-  await page.getByRole("combobox", { name: "Polish prompt" }).click();
+  await page
+    .getByRole("region", { name: "Polish", exact: true })
+    .getByRole("combobox", { name: "Prompt", exact: true })
+    .click();
   await choose(page, "Translate");
   await expect
     .poll(() => invokedCommandPayloads(page, "set_polish_prompt"))
     .toEqual(['{"prompt":"translate"}']);
 
   await pickKey(page, "Chat");
-  await page.getByRole("combobox", { name: "Chat prompt" }).click();
+  await page
+    .getByRole("region", { name: "Chat", exact: true })
+    .getByRole("combobox", { name: "Prompt", exact: true })
+    .click();
   await choose(page, "Natural");
   await expect
     .poll(() => invokedCommandPayloads(page, "set_chat_prompt"))

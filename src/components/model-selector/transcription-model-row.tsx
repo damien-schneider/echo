@@ -111,6 +111,7 @@ export const TranscriptionModelRow = ({
       memoryMb={profile.memory_mb}
       name={profile.label}
       status={rowStatus(profile, isDownloading, isLoading)}
+      underlyingModel={profile.model_name}
     />
   );
 };

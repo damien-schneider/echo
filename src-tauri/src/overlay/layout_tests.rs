@@ -61,7 +61,7 @@ fn transient_windows_fit_the_widest_design_states() {
 fn opened_top_dock_window_holds_the_hanging_toolbar_and_one_inset() {
     assert_eq!(
         overlay_window_dimensions(RecordingOverlayMode::Actions, top()),
-        (244.0, 48.0)
+        (208.0, 44.0)
     );
 }
 
@@ -74,7 +74,7 @@ fn side_resident_modes_share_a_vertical_actions_window() {
         overlay_window_dimensions(RecordingOverlayMode::Compact, placement),
         (width, height)
     );
-    assert_eq!((width, height), (52.0, 178.0));
+    assert_eq!((width, height), (44.0, 208.0));
 }
 
 #[cfg(target_os = "macos")]
@@ -96,7 +96,7 @@ fn side_compact_window_contains_the_vertical_actions() {
     );
     assert_eq!(
         overlay_window_dimensions(RecordingOverlayMode::Compact, side),
-        (52.0, 178.0)
+        (44.0, 208.0)
     );
     assert_eq!(
         overlay_window_dimensions(RecordingOverlayMode::Compact, top()),

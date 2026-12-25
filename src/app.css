@@ -84,6 +84,65 @@
   background: var(--e-window-fill);
 }
 
+/* Hover of rows and options that are not ctrl-ui controls. */
+/* One settings category: its rows share a panel, its title sits above. */
+@utility settings-panel {
+  padding: 6px;
+  margin-inline: 8px;
+  background-color: var(--e-fill-1);
+  border-radius: var(--radius-panel);
+  box-shadow: inset 0 0 0 1px var(--e-edge);
+
+  /* Rows fill the panel, so their corners follow its own minus the padding. */
+  & > * {
+    --radius-panel: 20px;
+  }
+}
+
+@utility hover-fill {
+  transition: background-color var(--duration-fast) ease-out;
+
+  @variant hover {
+    &:not(:disabled, [data-disabled]) {
+      background-color: var(--hover-fill);
+    }
+  }
+}
+
+@utility pressable {
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible,
+  &:has(:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+
+  &:is(:disabled, [data-disabled]) {
+    cursor: default;
+  }
+}
+
+/* Title button whose target is its whole relative row; other controls sit above it. */
+@utility row-target {
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    border-radius: var(--radius-panel);
+  }
+
+  &:focus-visible::after {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
 @utility type-page-title {
   font-family: var(--font-dot);
   font-size: 30px;
@@ -127,22 +186,6 @@
 @utility type-body-lg {
   font-size: 16.5px;
   line-height: 1.5;
-}
-
-@utility type-micro {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.4;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-@utility type-caption {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.4;
-  text-transform: uppercase;
-  letter-spacing: 1px;
 }
 
 @utility type-mono {

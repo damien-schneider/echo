@@ -124,13 +124,6 @@ export const IslandActions = ({
         onAction={onPolish}
         title="Polish selected text (Option/Alt+1)"
       />
-      {orientation === "horizontal" ? (
-        <m.span
-          aria-hidden="true"
-          className="echo-island-action-divider"
-          variants={ACTION_ITEM_VARIANTS}
-        />
-      ) : null}
       <IslandActionButton
         disabled={false}
         icon={<DotIcon name="gear" />}

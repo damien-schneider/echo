@@ -26,7 +26,7 @@ export function AppearanceSetting() {
         }}
         value={theme ?? "system"}
       >
-        <TabsList aria-label="Appearance" size="md">
+        <TabsList aria-label="Appearance" size="sm">
           {THEMES.map(({ label, value }) => (
             <TabsTab key={value} value={value}>
               {label}

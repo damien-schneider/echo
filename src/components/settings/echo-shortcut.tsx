@@ -6,15 +6,16 @@ import {
 } from "@ctrl-ui/react/ui/tooltip";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { z } from "zod";
 import { DotIcon } from "@/components/ui/dot-icon";
-import { KeyCap, KeyCombo } from "@/features/settings/key-cap";
+import { KeyCombo } from "@/features/settings/key-cap";
 import { SettingRow } from "@/features/settings/setting-row";
 import { shortcutKeyLabels } from "@/features/shortcuts/shortcut-keys";
 import { useShortcutEditor } from "@/features/shortcuts/use-shortcut-editor";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import { listenCancellable } from "@/lib/tauri-listener";
+import type { ShortcutBinding } from "@/lib/types";
 import { useSetting, useSettingsStore } from "@/stores/settings-store";
 
 const WaylandShortcutsSchema = z.array(
@@ -67,14 +68,50 @@ const WaylandWarning = () => (
   </Tooltip>
 );
 
-const RecordingKeys = ({ keys }: { keys: string[] }) =>
-  keys.length === 0 ? (
-    <KeyCap size="lg" state="ghost">
-      Press keys
-    </KeyCap>
-  ) : (
-    <KeyCombo keys={keys} size="lg" state="lit" />
+interface ShortcutButtonProps {
+  binding: ShortcutBinding;
+  disabled: boolean;
+  editor: ReturnType<typeof useShortcutEditor>;
+}
+
+/** The keys are the button: press it, then press the new keys. */
+const ShortcutButton = ({ binding, disabled, editor }: ShortcutButtonProps) => {
+  const keysId = useId();
+  const { isRecording } = editor;
+  const platform = getNormalizedOsPlatform();
+  const keys = isRecording
+    ? editor.recordedKeys.flatMap((key) => shortcutKeyLabels(key, platform))
+    : shortcutKeyLabels(binding.current_binding, platform);
+  // One button for both states: the recorder treats clicks on detached nodes as outside.
+  return (
+    <Button
+      aria-describedby={keysId}
+      aria-label={
+        isRecording
+          ? `Cancel ${binding.name} shortcut change`
+          : `Change ${binding.name} shortcut`
+      }
+      className="[--cui-button-gap:10px]"
+      disabled={disabled}
+      onClick={isRecording ? editor.cancel : editor.start}
+      size="md"
+      variant="surface"
+    >
+      <span id={keysId}>
+        {keys.length === 0 ? (
+          "Press keys"
+        ) : (
+          <KeyCombo keys={keys} state={isRecording ? "lit" : "ghost"} />
+        )}
+      </span>
+      <DotIcon
+        className="text-e-fg-2"
+        name={isRecording ? "close" : "pencil"}
+        size={14}
+      />
+    </Button>
   );
+};
 
 interface EchoShortcutProps {
   bindingId: string;
@@ -82,7 +119,7 @@ interface EchoShortcutProps {
   title: string;
 }
 
-/** One global shortcut as keycaps, with Change to record new keys. */
+/** One global shortcut, changed by pressing its own keys. */
 export function EchoShortcut({
   bindingId,
   title,
@@ -95,7 +132,6 @@ export function EchoShortcut({
   );
   const editor = useShortcutEditor(bindingId);
   const typesOnWaylandKeys = useTypesOnWayland(bindingId);
-  const platform = getNormalizedOsPlatform();
   if (!binding) {
     return (
       <SettingRow description={description} title={title}>
@@ -105,41 +141,29 @@ export function EchoShortcut({
       </SettingRow>
     );
   }
-  const recorded = editor.recordedKeys.flatMap((key) =>
-    shortcutKeyLabels(key, platform)
-  );
+  const isCustom = binding.current_binding !== binding.default_binding;
   return (
     <SettingRow description={description} title={title}>
-      <div className="flex items-center gap-1" ref={editor.containerRef}>
+      <div className="flex items-center gap-2" ref={editor.containerRef}>
         {typesOnWaylandKeys ? <WaylandWarning /> : null}
-        {editor.isRecording ? (
-          <RecordingKeys keys={recorded} />
-        ) : (
-          <KeyCombo
-            keys={shortcutKeyLabels(binding.current_binding, platform)}
-            size="lg"
-          />
-        )}
-        <Button
-          className="ml-3"
-          disabled={isUpdating}
-          onClick={editor.isRecording ? editor.cancel : editor.start}
-          size="md"
-          variant="ghost"
-        >
-          {editor.isRecording ? "Cancel" : "Change"}
-        </Button>
-        {binding.current_binding === binding.default_binding ||
-        editor.isRecording ? null : (
+        {isCustom && !editor.isRecording ? (
           <Button
+            aria-label={`Reset ${binding.name} shortcut`}
             disabled={isUpdating}
+            iconOnly
             onClick={editor.reset}
             size="md"
+            title="Back to the default keys"
             variant="ghost"
           >
-            Reset
+            <DotIcon name="redo" />
           </Button>
-        )}
+        ) : null}
+        <ShortcutButton
+          binding={binding}
+          disabled={isUpdating}
+          editor={editor}
+        />
       </div>
     </SettingRow>
   );

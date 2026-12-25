@@ -130,8 +130,8 @@ interface ResidentPanelProps extends ActionPorts {
   actionsRef: RefObject<HTMLDivElement | null>;
   drag: EdgeDockDrag;
   hasGrip: boolean;
+  isGripLive: boolean;
   isHovered: boolean;
-  isInteractive: boolean;
   isVisible: boolean;
   orientation: ResidentOrientation;
 }
@@ -140,19 +140,17 @@ const ResidentPanel = ({
   actionsRef,
   drag,
   hasGrip,
-  isInteractive,
+  isGripLive,
   isVisible,
   orientation,
   ...actions
 }: ResidentPanelProps) => (
   <div className="echo-island-resident-panel">
-    {hasGrip ? (
-      <DockGrip drag={drag} isLive={drag.isDragging || isVisible} />
-    ) : null}
+    {hasGrip ? <DockGrip drag={drag} isLive={isGripLive} /> : null}
     <div
-      aria-hidden={isInteractive ? undefined : true}
+      aria-hidden={isVisible ? undefined : true}
       className="echo-island-resident-actions"
-      inert={isInteractive ? undefined : true}
+      inert={isVisible ? undefined : true}
       ref={actionsRef}
     >
       <IslandActions
@@ -221,8 +219,8 @@ const ResidentDock = ({
   showsActions,
   ...actions
 }: ResidentDockProps) => {
-  // the lifted island keeps its face; it just stops taking clicks
-  const isInteractive = isVisible && !drag.isDragging;
+  // lifted, the dock gathers round its grip: the actions fold away with it
+  const showsFace = isVisible && !drag.isDragging;
   return (
     <ResidentFrame
       hover={hover}
@@ -236,9 +234,9 @@ const ResidentDock = ({
         actionsRef={actionsRef}
         drag={drag}
         hasGrip={presentation === "docked"}
+        isGripLive={drag.isDragging || isVisible}
         isHovered={hover.isActive}
-        isInteractive={isInteractive}
-        isVisible={isVisible}
+        isVisible={showsFace}
         orientation={orientation}
       />
     </ResidentFrame>

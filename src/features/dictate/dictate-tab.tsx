@@ -8,6 +8,7 @@ import { useSetupState } from "@/features/dictate/setup/use-setup-state";
 import { TranscribePage } from "@/features/dictate/transcribe/transcribe-page";
 import type { SubPageId } from "@/features/navigation/navigation";
 import { useActivePage } from "@/features/navigation/navigation-store";
+import { useStopPlaybackOnLeave } from "@/features/playback/playback-store";
 import { TabPage } from "@/features/shell/tab-page";
 
 const DICTATE_PAGES: Record<SubPageId<"dictate">, () => ReactNode> = {
@@ -21,6 +22,7 @@ const DICTATE_PAGES: Record<SubPageId<"dictate">, () => ReactNode> = {
 export function DictateTab() {
   const page = useActivePage("dictate");
   const setup = useSetupState();
+  useStopPlaybackOnLeave();
   // Until Echo can dictate, Record (the first stage) walks through what is missing.
   const showsSetup = page === "record" && setup.steps.length > 0;
   return (

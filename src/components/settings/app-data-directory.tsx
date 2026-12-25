@@ -22,7 +22,7 @@ export const AppDataDirectory = () => {
         onClick={handleCopy}
         size="md"
         title={isCopied ? "Copied" : "Copy the path"}
-        variant="ghost"
+        variant="surface"
       >
         <DotIcon name={isCopied ? "check" : "copy"} size={15} />
       </Button>

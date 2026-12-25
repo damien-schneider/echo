@@ -1,3 +1,4 @@
+use crate::managers::input_tracker::open_input_db;
 use rusqlite::Connection;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
@@ -14,8 +15,7 @@ pub struct InputEntry {
     pub duration_ms: i64,
 }
 
-#[tauri::command]
-pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<InputEntry>, String> {
+fn input_db(app: &AppHandle) -> Result<Connection, String> {
     let app_data_dir = app
         .path()
         .app_data_dir()
@@ -23,7 +23,12 @@ pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<Inp
 
     let db_path = app_data_dir.join("echo.db");
 
-    let conn = Connection::open(&db_path).map_err(|e| format!("Failed to open database: {}", e))?;
+    open_input_db(&db_path).map_err(|e| format!("Failed to open database: {}", e))
+}
+
+#[tauri::command]
+pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<InputEntry>, String> {
+    let conn = input_db(&app)?;
 
     let limit_clause = limit.map(|l| format!(" LIMIT {}", l)).unwrap_or_default();
     let query = format!(
@@ -58,14 +63,7 @@ pub fn get_input_entries(app: AppHandle, limit: Option<usize>) -> Result<Vec<Inp
 
 #[tauri::command]
 pub fn delete_input_entry(app: AppHandle, id: i64) -> Result<(), String> {
-    let app_data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let db_path = app_data_dir.join("echo.db");
-
-    let conn = Connection::open(&db_path).map_err(|e| format!("Failed to open database: {}", e))?;
+    let conn = input_db(&app)?;
 
     conn.execute("DELETE FROM input_entries WHERE id = ?1", [id])
         .map_err(|e| format!("Failed to delete entry: {}", e))?;
@@ -76,14 +74,7 @@ pub fn delete_input_entry(app: AppHandle, id: i64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn clear_all_input_entries(app: AppHandle) -> Result<(), String> {
-    let app_data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
-
-    let db_path = app_data_dir.join("echo.db");
-
-    let conn = Connection::open(&db_path).map_err(|e| format!("Failed to open database: {}", e))?;
+    let conn = input_db(&app)?;
 
     let deleted = conn
         .execute("DELETE FROM input_entries", [])

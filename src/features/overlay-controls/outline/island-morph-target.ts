@@ -23,8 +23,6 @@ import {
   toScreenBox,
 } from "@/features/overlay-controls/runtime/overlay-surface";
 
-const DRAG_LIFT_SCALE = 0.985;
-
 export const isResidentMode = (mode: OverlayMode) =>
   mode === "compact" || mode === "actions";
 
@@ -159,7 +157,7 @@ const dockedTarget = ({
     width: frame.width,
     ...outline,
   }),
-  scale: isDragging ? DRAG_LIFT_SCALE : 1,
+  scale: 1,
   ...frameTarget(frame, isMeasured),
 });
 

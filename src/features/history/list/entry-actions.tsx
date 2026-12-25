@@ -18,7 +18,7 @@ import {
 } from "@/features/history/feed/history-actions";
 import type { FeedEntry } from "@/features/history/feed/history-feed";
 import { useHistorySourcesStore } from "@/features/history/feed/history-sources-store";
-import { usePlaybackStore } from "@/features/history/playback/playback-store";
+import { usePlaybackStore } from "@/features/playback/playback-store";
 import { useSecondClickConfirmation } from "@/hooks/use-second-click-confirmation";
 import { cn } from "@/lib/utils";
 

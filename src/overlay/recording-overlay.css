@@ -57,6 +57,7 @@
 /* ctrl-ui's own hover follows WebKit's :hover, which trails the pointer here */
 .echo-island [data-control-family="button"] {
   --cui-button-hover-background: var(--cui-button-background);
+  --cui-button-hover-background-image: var(--cui-button-background-image);
   --cui-button-hover-foreground: var(--cui-button-foreground);
   transition:
     color 120ms ease-out,
@@ -75,8 +76,19 @@
     [data-variant="ghost"],
     [data-variant="surface"]
   )[data-hovered]:not(:disabled) {
-  --cui-button-background: var(--e-fill-1);
+  --cui-button-background: var(--hover-fill);
   --cui-button-foreground: var(--e-fg-1);
+}
+
+:where(:root:not([data-native-hover]))
+  .echo-island
+  [data-control-family="button"][data-variant="surface"]:hover:not(:disabled),
+.echo-island
+  [data-control-family="button"][data-variant="surface"][data-hovered]:not(
+    :disabled
+  ) {
+  --cui-button-background: transparent;
+  --cui-button-background-image: var(--e-raised-hover-fill);
 }
 
 :where(:root:not([data-native-hover]))

@@ -17,6 +17,7 @@ ReactDOM.createRoot(rootElement).render(
       <ThemeProvider>
         <App />
         <RefletFeedback
+          devtools={false}
           enabled={Boolean(REFLET_PUBLIC_KEY)}
           publicKey={REFLET_PUBLIC_KEY}
         />

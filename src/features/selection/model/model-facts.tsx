@@ -66,10 +66,9 @@ interface ModelFactsProps {
   models: readonly PolishCatalogModel[];
 }
 
-/** Footprint and abilities of the model in use. */
+/** Memory and abilities of the model in use. */
 export function ModelFacts({ model, models }: ModelFactsProps) {
   const facts: Fact[] = [
-    { name: "On disk", value: formatModelSize(model.download_size_mb) },
     {
       name: "In memory",
       value: model.memory_mb

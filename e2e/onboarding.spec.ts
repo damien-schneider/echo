@@ -25,6 +25,7 @@ test("a model downloaded from the notch prompt ends onboarding", async ({
             is_recommended: false,
             label: "Small",
             memory_mb: 469,
+            model_name: "Whisper Small",
             partial_download_mb: null,
             size: "small",
           },

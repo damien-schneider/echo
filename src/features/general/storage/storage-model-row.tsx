@@ -34,11 +34,12 @@ const RowAction = ({
         label="Remove"
         onConfirm={() => onAction("remove")}
         subject={entry.name}
+        variant="surface"
       />
     );
   }
   if (entry.action === null) {
-    return <span className="w-20 shrink-0" />;
+    return null;
   }
   const { action } = entry;
   const label = action === "resume" ? "Resume" : "Download";
@@ -47,7 +48,7 @@ const RowAction = ({
       aria-label={`${label} ${entry.name}`}
       onClick={() => onAction(action)}
       size="md"
-      variant="ghost"
+      variant="surface"
     >
       <DotIcon name="download" size={15} />
       {label}
@@ -65,7 +66,7 @@ export function StorageModelRow({
   return (
     <li
       aria-label={entry.name}
-      className="flex items-center gap-3.5 px-1 py-2.5"
+      className="flex items-center gap-3.5 py-2.5 pr-2.5 pl-7"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
         <p className="relative font-semibold text-[13.5px] text-e-fg-1">

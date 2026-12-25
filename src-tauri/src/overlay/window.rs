@@ -148,9 +148,11 @@ pub(super) fn render_overlay_surface(render: OverlayRender<'_>) -> Result<(), St
     if !grows {
         publish();
     }
-    match render.kind {
-        OverlaySurfaceKind::Hud => glide::place_hud(&window, frame)?,
-        OverlaySurfaceKind::Notification => apply_absolute_overlay_frame(&window, frame)?,
+    match (render.kind, payload) {
+        (OverlaySurfaceKind::Hud, Some(payload)) => {
+            glide::place_hud(&window, frame, payload.grip_center())?
+        }
+        _ => apply_absolute_overlay_frame(&window, frame)?,
     }
     if grows {
         publish();

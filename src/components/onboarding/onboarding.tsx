@@ -71,7 +71,7 @@ const Onboarding = ({ onModelReady }: OnboardingProps) => {
 
       <div className="mx-auto flex w-full max-w-[600px] flex-col gap-3 px-6">
         {error ? (
-          <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-4">
+          <div className="rounded-(--radius-group) bg-destructive/10 p-(--group-inset)">
             <p className="text-destructive text-sm">{error}</p>
           </div>
         ) : null}

@@ -13,8 +13,8 @@ export function DropZone() {
         </p>
         <p className="text-[12.5px] text-e-fg-3">
           {isMac
-            ? "Anywhere in this window · the Dock icon takes files too"
-            : "Anywhere in this window"}
+            ? "Anywhere in this window, or on Echo’s Dock icon."
+            : "Anywhere in this window."}
         </p>
       </div>
     </div>

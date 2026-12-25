@@ -104,7 +104,7 @@ export const AboutDialog = ({ trigger }: { trigger: ReactElement }) => {
             className="h-9 w-[132px] text-e-fg-1 dark:text-e-fg-1"
             variant="full"
           />
-          <p className="font-mono text-[11px] text-e-fg-3 uppercase tracking-[0.6px]">
+          <p className="type-row-desc text-e-fg-3">
             {version ? `Version ${version}` : "Version …"}
           </p>
           <UpdateStatusLine />

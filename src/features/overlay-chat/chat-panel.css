@@ -99,15 +99,12 @@
   --cui-button-background: var(--e-fill-2);
 }
 
-/* a mono tag: the model answering, the source of the quote, who asked */
+/* a quiet tag: the model answering, the source of the quote, who asked */
 .echo-chat-model,
 .echo-chat-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
   color: var(--e-fg-3);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .echo-chat-model {
@@ -118,12 +115,9 @@
 .echo-chat-question::before {
   display: block;
   margin-bottom: 4px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
   color: var(--e-fg-3);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   content: "You";
 }
 

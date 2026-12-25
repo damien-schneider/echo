@@ -33,13 +33,13 @@ describe("notch update notice", () => {
         message: {
           glyph: null,
           hint: null,
-          title: "Update available · v0.5.0",
+          title: "Echo 0.5.0 is available",
         },
         progress: null,
       },
       decoration: "none",
       isDismissible: true,
-      text: "Update available · v0.5.0",
+      text: "Echo 0.5.0 is available",
       visualState: "steady",
     });
   });

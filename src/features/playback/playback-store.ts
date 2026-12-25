@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { loadWaveformPeaks } from "@/lib/utils/waveform-peaks";
@@ -7,7 +8,7 @@ interface PlaybackState {
   duration: number;
   /** Recording loaded in the player; it keeps its place while paused. */
   entryId: number | null;
-  /** Bar heights of the loaded recording, null until decoded. */
+  /** Loudness levels of the loaded recording, null until decoded. */
   peaks: number[] | null;
   playing: boolean;
   /** Seconds into the loaded recording. */
@@ -15,8 +16,9 @@ interface PlaybackState {
 }
 
 interface PlaybackStore extends PlaybackState {
-  /** Moves the playhead to a fraction (0–1) of the loaded recording. */
-  seek: (fraction: number) => void;
+  /** Puts a recording in the player without starting it; keeps the place of one already there. */
+  load: (entryId: number, src: string) => void;
+  seek: (seconds: number) => void;
   stop: () => void;
   toggle: (entryId: number, src: string) => Promise<void>;
 }
@@ -80,27 +82,35 @@ const startPlaying = async (audio: HTMLAudioElement) => {
   }
 };
 
-const loadRecording = async (entryId: number, src: string) => {
-  player ??= createPlayer();
-  player.pause();
-  player.src = src;
-  setPlayback({ ...idle(), entryId });
-  const peaks = loadWaveformPeaks(src);
-  await startPlaying(player);
-  const decoded = await peaks;
+const showPeaks = async (entryId: number, src: string) => {
+  const peaks = await loadWaveformPeaks(src);
   if (usePlaybackStore.getState().entryId === entryId) {
-    setPlayback({ peaks: decoded });
+    setPlayback({ peaks });
   }
+};
+
+const playerWith = (entryId: number, src: string) => {
+  player ??= createPlayer();
+  if (usePlaybackStore.getState().entryId !== entryId) {
+    player.pause();
+    player.src = src;
+    setPlayback({ ...idle(), entryId });
+    showPeaks(entryId, src);
+  }
+  return player;
 };
 
 export const usePlaybackStore = create<PlaybackStore>()((set, get) => ({
   ...idle(),
-  seek: (fraction) => {
+  load: (entryId, src) => {
+    playerWith(entryId, src);
+  },
+  seek: (seconds) => {
     const { duration } = get();
     if (!(player && duration > 0)) {
       return;
     }
-    player.currentTime = Math.min(1, Math.max(0, fraction)) * duration;
+    player.currentTime = Math.min(duration, Math.max(0, seconds));
     set({ position: player.currentTime });
   },
   stop: () => {
@@ -109,14 +119,14 @@ export const usePlaybackStore = create<PlaybackStore>()((set, get) => ({
     set(idle());
   },
   toggle: async (entryId, src) => {
-    if (!(player && get().entryId === entryId)) {
-      await loadRecording(entryId, src);
-      return;
-    }
-    if (player.paused) {
-      await startPlaying(player);
+    const audio = playerWith(entryId, src);
+    if (audio.paused) {
+      await startPlaying(audio);
     } else {
-      player.pause();
+      audio.pause();
     }
   },
 }));
+
+export const useStopPlaybackOnLeave = () =>
+  useEffect(() => () => usePlaybackStore.getState().stop(), []);

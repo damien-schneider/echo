@@ -9,8 +9,8 @@ import { expect, type Page } from "@playwright/test";
 
 const MINUTE_MS = 60_000;
 const DESIGN_REVIEW_ENTRY = /^Design review: island v2/;
-const YOUR_LINE = /^You · 0:21/i;
-const CALL_LINE = /^Speaker 1 · 0:12/i;
+const YOUR_LINE = /^You 0:21/;
+const CALL_LINE = /^Speaker 1 0:12/;
 
 const seedMeetings = (page: Page) =>
   page.addInitScript(() => {
@@ -111,7 +111,7 @@ test("past meetings are grouped by day, each offering what it still needs", asyn
   ).toContainText("42 min");
 
   const partial = yesterday.getByRole("article", { name: "1:1 with Léa" });
-  await expect(partial).toContainText("Partial");
+  await expect(partial).toContainText("Part of the audio");
   await partial.getByRole("button", { name: "Retranscribe" }).click();
   await expect
     .poll(() => invokedCommandPayloads(page, "retranscribe_meeting"))
@@ -176,7 +176,7 @@ test("a meeting starts from Live and shows while it records", async ({
   });
   const live = page.getByRole("region", { name: "Live meeting" });
   await expect(live).toContainText("Recording");
-  await expect(live).toContainText("Speaker · 1:00");
+  await expect(live).toContainText("Speaker 1:00");
   await expect(live.getByRole("timer")).toContainText("5:0");
 
   await live.getByRole("button", { name: "Stop and transcribe" }).click();
@@ -202,7 +202,7 @@ test("meeting settings say what Echo records and which models it uses", async ({
     .toHaveLength(1);
 
   const models = page.getByRole("region", { name: "Meeting models" });
-  await expect(models).toContainText("Sortformer · 470 MB");
+  await expect(models).toContainText("470 MB");
   await models.getByRole("button", { name: "Download", exact: true }).click();
   await expect
     .poll(() => invokedCommandPayloads(page, "download_meeting_model"))

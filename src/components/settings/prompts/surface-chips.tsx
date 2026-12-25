@@ -15,35 +15,24 @@ const ChipLabel = ({ isOn, label }: { isOn: boolean; label: string }) => (
         isOn ? "bg-e-lit shadow-[0_0_6px_var(--e-glow-2)]" : "bg-e-fill-3"
       )}
     />
-    <span
-      className={cn(
-        "font-mono text-[10.5px] tracking-[0.5px]",
-        isOn ? "text-e-fg-1" : "text-e-fg-3"
-      )}
-    >
+    <span className={cn("text-[12px]", isOn ? "text-e-fg-1" : "text-e-fg-3")}>
       {label}
     </span>
   </span>
 );
 
-/** Where a prompt runs, as lit dots: "• Dictation • Polish", or "Not used yet". */
+/** Where a prompt runs, one lit dot each. */
 export const SurfaceDots = ({
   surfaces,
 }: {
   surfaces: readonly PromptSurface[];
 }) => (
   <ul aria-label="Used in" className="flex flex-wrap gap-x-3.5 gap-y-1">
-    {surfaces.length === 0 ? (
-      <li>
-        <ChipLabel isOn={false} label="Not used yet" />
+    {surfaces.map((surface) => (
+      <li key={surface}>
+        <ChipLabel isOn label={PROMPT_SURFACES[surface].title} />
       </li>
-    ) : (
-      surfaces.map((surface) => (
-        <li key={surface}>
-          <ChipLabel isOn label={PROMPT_SURFACES[surface].title} />
-        </li>
-      ))
-    )}
+    ))}
   </ul>
 );
 

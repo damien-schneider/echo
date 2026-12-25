@@ -25,12 +25,12 @@ export const setupOverlaySurface = () => {
   // mirrors resident_island_dimensions in surface.rs
   const residentSize = (mode: string) => {
     if (isSideDocked(mode)) {
-      return { height: 170, width: 48 };
+      return { height: 200, width: 40 };
     }
     if (mode === "compact") {
       return { height: 8, width: 72 };
     }
-    return { height: 44, width: 236 };
+    return { height: 40, width: 200 };
   };
 
   const notchInset = (mode: string) =>

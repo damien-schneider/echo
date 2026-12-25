@@ -70,7 +70,7 @@ export const updateStatusText = ({
     case "available":
       return version === null
         ? "Update available"
-        : `Update available · v${version}`;
+        : `Echo ${version} is available`;
     case "downloading":
       return downloadText(progress);
     case "installing":

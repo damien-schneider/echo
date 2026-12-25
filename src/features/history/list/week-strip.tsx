@@ -50,7 +50,7 @@ export function WeekStrip({ days }: { days: readonly WeekDay[] }) {
             <li className="w-20" key={day.key}>
               <button
                 aria-label={`${day.longLabel}, ${entriesLabel(day.count)}`}
-                className="flex w-full cursor-pointer flex-col items-center pt-2.5 outline-none focus-visible:rounded-xl focus-visible:ring-2 focus-visible:ring-e-edge-strong disabled:cursor-default"
+                className="hover-fill pressable flex w-full flex-col items-center rounded-(--radius-panel) py-2.5"
                 disabled={day.count === 0}
                 onClick={() => jumpTo(day.key)}
                 type="button"

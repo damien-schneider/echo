@@ -1,4 +1,5 @@
 import { invokedCommandPayloads, invokedCommands, test } from "@e2e/fixtures";
+import { serveRecordings } from "@e2e/recording-fixture";
 import { openSettingsPage } from "@e2e/settings-navigation";
 import { expect, type Page } from "@playwright/test";
 
@@ -8,6 +9,7 @@ const COPY_ONLY = /^Copy only/;
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const state = window.__ECHO_TEST_STATE__;
+    state.invokeDefaults.get_history_entries = [];
     state.invokeDefaults.list_prompts = [
       { id: "correct", instruction: "", locked: true, name: "Correct" },
       { id: "natural", instruction: "", locked: true, name: "Natural" },
@@ -54,7 +56,6 @@ test("record shows the shortcut, the microphone and an empty last dictation", as
 }) => {
   await page.goto("/?accessibility=granted");
   await expect(page.getByText("Your dictations play back here.")).toBeVisible();
-  await expect(page.getByText("Started with", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("switch", { name: "Hold to talk", exact: true })
   ).toBeVisible();
@@ -64,9 +65,78 @@ test("record shows the shortcut, the microphone and an empty last dictation", as
       .getByRole("combobox", { name: "Main", exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Change", exact: true })
+    page.getByRole("button", { name: "Change Transcribe shortcut" })
   ).toBeVisible();
-  await expect(page.getByText("⌥ Space, pressed once")).toBeVisible();
+});
+
+const RECORDING_SECONDS = 12;
+
+const keepOneDictation = (page: Page) =>
+  page.addInitScript(() => {
+    window.__ECHO_TEST_STATE__.invokeDefaults.get_history_entries = [
+      {
+        file_name: "echo-1.wav",
+        id: 1,
+        post_process_prompt: null,
+        post_processed_text: null,
+        saved: false,
+        timestamp: 1_700_000_000,
+        title: "Dictation",
+        transcription_text: "Ship the build.",
+      },
+    ];
+  });
+
+test("the last dictation is named above its waveform, which seeks where you click", async ({
+  page,
+}) => {
+  await serveRecordings(page, RECORDING_SECONDS);
+  await keepOneDictation(page);
+  await page.goto("/?accessibility=granted");
+
+  const strip = page.getByRole("region", { name: "Your last dictation" });
+  await expect(strip).toContainText("0:12");
+  const waveform = page.getByRole("slider", { name: "Playback position" });
+  const wave = await waveform.boundingBox();
+  const recordNew = await page
+    .getByRole("button", { name: "Record new", exact: true })
+    .boundingBox();
+  if (!(wave && recordNew)) {
+    throw new Error("The strip is not on screen");
+  }
+  expect(recordNew.y + recordNew.height).toBeLessThanOrEqual(wave.y);
+
+  await waveform.click({ position: { x: wave.width / 2, y: 4 } });
+  await expect(waveform).toHaveAttribute("aria-valuenow", "6");
+  await waveform.press("ArrowRight");
+  await expect(waveform).toHaveAttribute("aria-valuenow", "11");
+  await expect(strip).toContainText("0:11 of 0:12");
+  await waveform.press("Home");
+  await expect(waveform).toHaveAttribute("aria-valuenow", "0");
+});
+
+test("a history that fails to load is not shown as an empty one", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__ECHO_TEST_STATE__.invokeDefaults.get_history_entries =
+      "not a list";
+  });
+  await page.goto("/?accessibility=granted");
+  await expect(
+    page.getByText("Couldn’t load your last dictation.")
+  ).toBeVisible();
+});
+
+test("a dictation whose recording is gone says so", async ({ page }) => {
+  await keepOneDictation(page);
+  await page.goto("/?accessibility=granted");
+  await expect(
+    page.getByText("Its recording is no longer kept.", { exact: false })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Play your last dictation" })
+  ).toBeDisabled();
 });
 
 test("record new starts a dictation", async ({ page }) => {

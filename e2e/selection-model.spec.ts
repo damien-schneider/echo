@@ -1,10 +1,21 @@
 import { emitTauriEvent, invokedCommandPayloads, test } from "@e2e/fixtures";
 import { openSettingsPage } from "@e2e/settings-navigation";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 const QWEN_ID = "polish-qwen3-4b-instruct-2507";
 const GEMMA_ID = "polish-gemma-4-e2b-it";
 const MINICPM_ID = "polish-minicpm5-2b";
+
+const rewritingModels = (page: Page) =>
+  page.getByRole("radiogroup", { name: "Rewriting model" });
+
+const modelRadio = (page: Page, name: string) =>
+  rewritingModels(page).getByRole("radio", { name, exact: true });
+
+const modelRow = (page: Page, name: string) =>
+  rewritingModels(page)
+    .locator("> *")
+    .filter({ has: page.getByRole("radio", { name, exact: true }) });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(
@@ -81,12 +92,10 @@ test("the model in use states its footprint and where it runs", async ({
 }) => {
   await page.goto("/?accessibility=granted");
   await openSettingsPage(page, "Selection", "Model");
-  await expect(
-    page.getByRole("article", { name: "Qwen3 4B", exact: true })
-  ).toContainText("Qwen3 4B · In use");
+  await expect(modelRow(page, "Qwen3 4B")).toContainText("2.5 GB");
+  await expect(modelRadio(page, "Qwen3 4B")).toBeChecked();
   const facts = page.getByRole("definition");
   await expect(facts).toContainText([
-    "2.5 GB",
     "3.1 GB while it runs",
     "119",
     "Only this model",
@@ -101,7 +110,7 @@ test("an interrupted download resumes and shows its progress", async ({
 }) => {
   await page.goto("/?accessibility=granted");
   await openSettingsPage(page, "Selection", "Model");
-  const gemma = page.getByRole("article", { name: "Gemma 4 E2B" });
+  const gemma = modelRow(page, "Gemma 4 E2B");
   await expect(gemma).toContainText("1.2 GB of 2.5 GB downloaded");
   await gemma.getByRole("button", { name: "Resume" }).click();
   await expect
@@ -155,21 +164,20 @@ test("a downloaded model is put to use, and a failed switch can be retried", asy
 }) => {
   await page.goto("/?accessibility=granted&failSelect");
   await openSettingsPage(page, "Selection", "Model");
-  const minicpm = page.getByRole("article", { name: "MiniCPM5-2B" });
-  await minicpm.getByRole("button", { name: "Use", exact: true }).click();
+  const minicpm = modelRow(page, "MiniCPM5-2B");
+  await modelRadio(page, "MiniCPM5-2B").click();
   await expect
     .poll(() => invokedCommandPayloads(page, "select_polish_model"))
     .toEqual([`{"modelId":"${MINICPM_ID}"}`]);
   await expect(minicpm).toContainText("Not enough disk space.");
-  await expect(
-    minicpm.getByRole("button", { name: "Use", exact: true })
-  ).toBeEnabled();
+  await expect(modelRadio(page, "MiniCPM5-2B")).toBeEnabled();
+  await expect(modelRadio(page, "Qwen3 4B")).toBeChecked();
 });
 
 test("a model that failed to start offers Repair", async ({ page }) => {
   await page.goto("/?accessibility=granted&status=repair");
   await openSettingsPage(page, "Selection", "Model");
-  const qwen = page.getByRole("article", { name: "Qwen3 4B" });
+  const qwen = modelRow(page, "Qwen3 4B");
   await expect(qwen).toContainText("The local runtime could not start.");
   await qwen.getByRole("button", { name: "Repair", exact: true }).click();
   await expect
@@ -187,14 +195,8 @@ test("while a candidate downloads, the other models wait", async ({ page }) => {
     total: 2_497_000_000,
   });
   await expect(
-    page.getByRole("article", { name: "Gemma 4 E2B" }).getByRole("progressbar")
+    modelRow(page, "Gemma 4 E2B").getByRole("progressbar")
   ).toHaveAttribute("aria-valuenow", "20");
-  await expect(
-    page
-      .getByRole("article", { name: "MiniCPM5-2B" })
-      .getByRole("button", { name: "Use", exact: true })
-  ).toBeDisabled();
-  await expect(page.getByRole("article", { name: "Qwen3 4B" })).toContainText(
-    "Qwen3 4B · In use"
-  );
+  await expect(modelRadio(page, "MiniCPM5-2B")).toBeDisabled();
+  await expect(modelRadio(page, "Qwen3 4B")).toBeChecked();
 });

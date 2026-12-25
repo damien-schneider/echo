@@ -19,16 +19,12 @@ import {
   useSettingsStore,
 } from "@/stores/settings-store";
 
-interface SurfacePromptPickerProps {
-  label: string;
-  surface: PromptSurface;
-}
-
-/** Borderless "Natural ▾" picker for the prompt a surface runs. */
+/** Picker for the prompt a surface runs, named by the row it sits in. */
 export const SurfacePromptPicker = ({
-  label,
   surface,
-}: SurfacePromptPickerProps) => {
+}: {
+  surface: PromptSurface;
+}) => {
   const { setting } = PROMPT_SURFACES[surface];
   const current = useSetting(setting);
   const isUpdating = useIsSettingUpdating(setting);
@@ -45,11 +41,7 @@ export const SurfacePromptPicker = ({
       }
       value={choiceFromPromptRef(current)}
     >
-      <SelectTrigger
-        aria-label={label}
-        className="[--cui-field-background:transparent] [--cui-field-shadow:none]"
-        variant="ghost"
-      >
+      <SelectTrigger>
         <SelectValue
           placeholder={library.status === "error" ? "Unavailable" : "Loading…"}
         />

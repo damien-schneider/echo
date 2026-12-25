@@ -2,51 +2,43 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { toast } from "sonner";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { speakerNamer } from "@/features/meetings/lib/speakers";
+import { SpeakerLine } from "@/features/meetings/shared/speaker-line";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { MeetingSegment } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { formatClock } from "@/lib/utils/time-format";
 
+/** Heads each paragraph of the copied transcript. */
 const lineKey = (speaker: string, startMs: number) =>
   `${speaker} · ${formatClock(startMs / 1000)}`;
 
 interface TranscriptLineProps {
   active: boolean;
-  label: string;
   onPlay: () => void;
+  speaker: string;
+  startMs: number;
   text: string;
 }
 
 const TranscriptLine = ({
   active,
-  label,
+  speaker,
+  startMs,
   onPlay,
   text,
 }: TranscriptLineProps) => (
   <li>
     <button
       aria-current={active ? "true" : undefined}
-      className="group flex w-full flex-col gap-[5px] rounded-2xl px-1 py-[9px] text-left outline-none focus-visible:bg-e-fill-1"
+      className="group hover-fill pressable flex w-full flex-col gap-[5px] rounded-(--radius-panel) px-3 py-[9px] text-left"
       onClick={onPlay}
       type="button"
     >
-      <span className="flex items-center gap-2">
-        {active ? (
-          <span className="size-[5px] rounded-full bg-e-lit shadow-[0_0_6px_var(--e-glow-2)]" />
-        ) : null}
-        <span
-          className={cn(
-            "font-mono text-[10.5px] uppercase tracking-[0.5px]",
-            active ? "text-e-fg-1" : "text-e-fg-3"
-          )}
-        >
-          {label}
-        </span>
-      </span>
+      <SpeakerLine isCurrent={active} speaker={speaker} startMs={startMs} />
       <span
         className={cn(
-          "leading-[1.45] transition-colors group-hover:text-e-fg-1",
-          active ? "text-[15px] text-e-fg-1" : "text-[14px] text-e-fg-2"
+          "text-[14px] leading-[1.45] transition-colors group-hover:text-e-fg-1",
+          active ? "text-e-fg-1" : "text-e-fg-2"
         )}
       >
         {text}
@@ -106,13 +98,14 @@ export const TranscriptSection = ({
         title="Transcript"
       />
       {hasLines ? (
-        <ol className="flex flex-col px-5 py-1">
+        <ol className="flex flex-col px-3 py-1">
           {segments.map((segment, index) => (
             <TranscriptLine
               active={index === active}
               key={segment.id || `${segment.audio_source}-${segment.start_ms}`}
-              label={lineKey(name(segment), segment.start_ms)}
               onPlay={() => onPlayFrom(segment.start_ms)}
+              speaker={name(segment)}
+              startMs={segment.start_ms}
               text={segment.text}
             />
           ))}

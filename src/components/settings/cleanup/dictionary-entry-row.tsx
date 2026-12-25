@@ -17,7 +17,7 @@ export function DictionaryEntryRow({
   onRemove,
 }: DictionaryEntryRowProps) {
   return (
-    <li className="group flex min-h-[30px] items-center gap-2 text-[12.5px]">
+    <li className="group hover-fill -mx-2.5 flex min-h-[30px] items-center gap-2 rounded-full pr-[3px] pl-2.5 text-[12.5px]">
       <span className="min-w-0 truncate text-e-fg-3">
         {entry.variants.length > 0 ? entry.variants.join(", ") : "Any spelling"}
       </span>

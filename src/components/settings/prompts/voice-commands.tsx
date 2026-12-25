@@ -37,7 +37,7 @@ const VoiceCommandsAction = ({
     return (
       <Button
         onClick={() => openPage("selection", "model")}
-        size="sm"
+        size="md"
         variant="surface"
       >
         Choose model

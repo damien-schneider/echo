@@ -107,7 +107,7 @@ test("controls stay inside settings rows when descriptions wrap", async ({
   await page.goto("/?accessibility=granted");
   await openSettingsPage(page, "Dictate", "Transcribe");
   await expect(
-    page.getByRole("combobox", { name: "Language", exact: true })
+    page.getByRole("combobox", { name: "Spoken language", exact: true })
   ).toBeVisible();
   const overflowingControls = await page
     .locator('[data-field-kind="field"][data-slot="root"]')

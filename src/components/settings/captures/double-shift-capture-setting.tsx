@@ -12,10 +12,7 @@ export const DoubleShiftCaptureSetting = () => {
   const updating = useIsSettingUpdating("double_shift_capture_enabled");
   const updateSetting = useSettingsStore((state) => state.updateSetting);
   return (
-    <SettingRow
-      description="Select text in any app, then tap Shift twice to keep it in History."
-      title="Save selection with double Shift"
-    >
+    <SettingRow title="Save selection with double Shift">
       <Switch
         checked={enabled}
         disabled={updating}

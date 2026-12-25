@@ -5,7 +5,6 @@ import {
   islandPlacement,
 } from "@/features/general/island/island-placement";
 import { KeyCombo } from "@/features/settings/key-cap";
-import { MonoLabel } from "@/features/settings/mono-label";
 import { useDictateKeys } from "@/features/shortcuts/use-dictate-keys";
 import { cn } from "@/lib/utils";
 import { useSetting } from "@/stores/settings-store";
@@ -38,12 +37,12 @@ const ALONG_HORIZONTAL = {
   start: "left-[12%]",
 } as const satisfies Record<DockAlong, string>;
 
-// Beside the Dictate button, on the screen side of the island.
+// Centred on the microphone, 58px along the island, on its screen side.
 const TIP_CLASSES = {
-  bottom: "bottom-full left-[56px] mb-2.5 -translate-x-1/2",
-  left: "top-[42px] left-full ml-2.5",
-  right: "top-[42px] right-full mr-2.5",
-  top: "top-full left-[56px] mt-2.5 -translate-x-1/2",
+  bottom: "bottom-full left-[58px] mb-2.5 -translate-x-1/2",
+  left: "top-[44px] left-full ml-2.5",
+  right: "top-[44px] right-full mr-2.5",
+  top: "top-full left-[58px] mt-2.5 -translate-x-1/2",
 } as const satisfies Record<DockEdge, string>;
 
 const WINDOW_CLASSES = {
@@ -63,7 +62,7 @@ const DictateTip = ({ edge }: { edge: DockEdge }) => {
   return (
     <div
       className={cn(
-        "absolute flex h-7 items-center gap-2 whitespace-nowrap rounded-[14px] bg-(--e-raised-fill) px-2.5 shadow-[inset_0_1px_0_var(--e-edge),0_10px_24px_var(--e-shadow-1)]",
+        "bg-(image:--e-raised-fill) absolute flex h-7 items-center gap-2 whitespace-nowrap rounded-[14px] px-2.5 shadow-[inset_0_1px_0_var(--e-edge),0_10px_24px_var(--e-shadow-1)]",
         TIP_CLASSES[edge]
       )}
     >
@@ -128,12 +127,9 @@ export function IslandPreview() {
           <DockedIsland edge={edge} />
         </div>
       ) : (
-        <MonoLabel
-          className="absolute top-1/2 right-10 -translate-y-1/2"
-          tone="faint"
-        >
+        <span className="type-row-desc absolute top-1/2 right-10 -translate-y-1/2 text-e-fg-3">
           Island hidden
-        </MonoLabel>
+        </span>
       )}
     </figure>
   );

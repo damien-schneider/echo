@@ -7,7 +7,6 @@ import {
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { RailSearch } from "@/features/rail/rail-search";
 import { RailItem, SubPageRail } from "@/features/rail/sub-page-rail";
-import { MonoLabel } from "@/features/settings/mono-label";
 
 function SearchResults({
   matches,
@@ -32,9 +31,9 @@ function SearchResults({
         }
         return (
           <div className="flex flex-col gap-0.5" key={tab}>
-            <MonoLabel className="px-2.5 pb-1" size="sm" tone="faint">
+            <span className="type-row-desc px-2.5 pb-1 text-e-fg-3">
               {TABS[tab].label}
-            </MonoLabel>
+            </span>
             {inTab.map((match) => (
               <RailItem
                 isActive={false}
@@ -62,7 +61,7 @@ export function RailColumn() {
     }
   };
   return (
-    <aside className="flex w-[136px] shrink-0 flex-col gap-3.5">
+    <aside className="sticky top-13 flex w-[136px] shrink-0 flex-col gap-3.5 self-start">
       <RailSearch
         onChange={setQuery}
         onSubmit={() => openMatch(matches[0])}

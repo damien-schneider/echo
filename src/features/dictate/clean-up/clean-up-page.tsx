@@ -1,12 +1,6 @@
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
 import { Button } from "@ctrl-ui/react/ui/button";
 import { useEffect } from "react";
-import {
-  type CleanupStyle,
-  cleanupStyles,
-} from "@/features/dictate/clean-up/cleanup-styles";
-import { StagePanel } from "@/features/dictate/stage-panel";
+import { cleanupStyles } from "@/features/dictate/clean-up/cleanup-styles";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
@@ -14,25 +8,13 @@ import {
   choiceFromPromptRef,
   promptRefFromChoice,
 } from "@/features/prompts/prompt-surfaces";
-import { ExampleText } from "@/features/settings/example-text";
+import { ChoiceList, ChoiceRow } from "@/features/settings/choice-list";
 import { thisDevice } from "@/lib/os";
 import {
   useIsSettingUpdating,
   useSetting,
   useSettingsStore,
 } from "@/stores/settings-store";
-
-const StyleOption = ({ style }: { style: CleanupStyle }) => (
-  <Radio.Root
-    className="cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-e-edge-strong data-disabled:cursor-default"
-    render={<div />}
-    value={style.value}
-  >
-    <ExampleText emphasis={style.emphasis} label={style.label}>
-      {style.example}
-    </ExampleText>
-  </Radio.Root>
-);
 
 /** Clean-up runs on the rewriting model; say so when it isn't downloaded yet. */
 const ModelNeeded = () => {
@@ -48,7 +30,7 @@ const ModelNeeded = () => {
       </p>
       <Button
         onClick={() => openPage("selection", "model")}
-        size="sm"
+        size="md"
         variant="surface"
       >
         Get the model
@@ -68,26 +50,30 @@ export function CleanUpPage() {
   }, [load]);
   const entries = library.status === "ready" ? library.entries : [];
   return (
-    <StagePanel spacing="loose">
-      <RadioGroup
-        aria-label="Clean-up style"
-        className="flex flex-col gap-3.5"
+    <div className="flex flex-col gap-3">
+      <ChoiceList
         disabled={updating}
-        onValueChange={(choice: string) =>
+        onValueChange={(choice) =>
           updateSetting("dictation_prompt", promptRefFromChoice(choice))
         }
+        title="Clean-up style"
         value={choiceFromPromptRef(current)}
       >
-        {cleanupStyles(entries, current).map((style) => (
-          <StyleOption key={style.value} style={style} />
+        {cleanupStyles(entries).map((style) => (
+          <ChoiceRow
+            description={style.example}
+            key={style.value}
+            title={style.label}
+            value={style.value}
+          />
         ))}
-      </RadioGroup>
+      </ChoiceList>
       {library.status === "error" ? (
         <p className="type-row-desc px-6 text-e-rec-text" role="alert">
           Couldn’t load your prompts. {library.message}
         </p>
       ) : null}
       {current ? <ModelNeeded /> : null}
-    </StagePanel>
+    </div>
   );
 }

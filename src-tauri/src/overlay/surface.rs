@@ -7,11 +7,13 @@ use super::monitor::OverlayNotchGeometry;
 use crate::settings::{OverlayDockEdge, OverlayPosition};
 
 pub(super) const SURFACE_INSET: f64 = 4.0;
-/// Resident sizes include both shoulders — mirrored by resident-outline.ts.
+/// Resident sizes include both shoulders — mirrored by dock-silhouette.ts.
 const RESTING_SLIVER: (f64, f64) = (72.0, 8.0);
-const HOVER_TOOLBAR: (f64, f64) = (236.0, 44.0);
-/// Across the edge, then along it.
-const SIDE_DOCK: (f64, f64) = (48.0, 170.0);
+/// The opened dock is the same object at every edge, only turned.
+const DOCK_LENGTH: f64 = 200.0;
+const DOCK_DEPTH: f64 = 40.0;
+/// Centre of the rounded end the grip sits in — mirrored by resident-island.css.
+const GRIP_ALONG: f64 = 30.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct OverlaySurface {
@@ -63,6 +65,18 @@ pub(crate) struct OverlaySurfacePayload {
     pub(crate) window: OverlayOriginPayload,
 }
 
+impl OverlaySurfacePayload {
+    /// Window-local middle of the grip, the one point a lifted dock keeps from edge to edge.
+    pub(super) fn grip_center(&self) -> (f64, f64) {
+        let across = DOCK_DEPTH / 2.0;
+        let (x, y) = match self.anchor {
+            OverlayDockEdge::Left | OverlayDockEdge::Right => (across, GRIP_ALONG),
+            OverlayDockEdge::Bottom | OverlayDockEdge::Top => (GRIP_ALONG, across),
+        };
+        (self.island.x + x, self.island.y + y)
+    }
+}
+
 struct SurfaceInsets {
     bottom: f64,
     left: f64,
@@ -111,12 +125,12 @@ fn resident_island_dimensions(
     placement: OverlayPlacement,
 ) -> (f64, f64) {
     if placement_is_side_docked(placement) {
-        return SIDE_DOCK;
+        return (DOCK_DEPTH, DOCK_LENGTH);
     }
     if mode == RecordingOverlayMode::Compact {
         return RESTING_SLIVER;
     }
-    HOVER_TOOLBAR
+    (DOCK_LENGTH, DOCK_DEPTH)
 }
 
 /// The island plus an inset on every side but the one it hangs from.

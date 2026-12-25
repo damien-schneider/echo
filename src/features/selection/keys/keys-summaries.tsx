@@ -15,7 +15,6 @@ import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
 import { surfacesUsing } from "@/features/prompts/prompt-surfaces";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { PolishStatus } from "@/lib/types";
-import { formatModelSize } from "@/lib/utils/format";
 
 const MODEL_STATE_TEXT: Record<PolishStatus["state"], string> = {
   downloading: "Downloading…",
@@ -35,7 +34,7 @@ interface SummaryRowProps {
 }
 
 const SummaryRow = ({ action, description, glyph, title }: SummaryRowProps) => (
-  <li className="flex items-center gap-3.5 px-[18px] py-3.5">
+  <li className="flex items-center gap-3.5 px-2.5 py-3">
     <span className="flex h-8 w-5 shrink-0 items-center justify-center text-e-fg-2">
       <DotIcon name={glyph} size={15} />
     </span>
@@ -71,7 +70,11 @@ export function PromptsSummary() {
     <div className="flex flex-col gap-3">
       <SettingsSection
         action={
-          <Button onClick={() => openEditor(NEW_PROMPT_ID)} variant="surface">
+          <Button
+            onClick={() => openEditor(NEW_PROMPT_ID)}
+            size="md"
+            variant="surface"
+          >
             <DotIcon name="plus" />
             New prompt
           </Button>
@@ -86,7 +89,7 @@ export function PromptsSummary() {
             : `Couldn't load prompts: ${library.message}`}
         </p>
       )}
-      <ul aria-label="Prompts in use" className="flex flex-col p-1.5">
+      <ul aria-label="Prompts in use" className="settings-panel flex flex-col">
         {inUse.map(({ entry, surfaces }) => (
           <SummaryRow
             action={<EditPromptButton entry={entry} onOpen={openEditor} />}
@@ -109,22 +112,20 @@ export function RewritingModelSummary() {
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection title="Rewriting model" />
-      <ul aria-label="Rewriting model" className="flex flex-col p-1.5">
+      <ul aria-label="Rewriting model" className="settings-panel flex flex-col">
         <SummaryRow
           action={
             <Button
               onClick={() => openPage("selection", "model")}
-              size="sm"
-              variant="ghost"
+              size="md"
+              variant="surface"
             >
               Change
             </Button>
           }
           description={
             <span className="type-row-desc text-e-fg-3">
-              {model
-                ? `${formatModelSize(model.download_size_mb)} on disk · ${MODEL_STATE_TEXT[status.state]}`
-                : MODEL_STATE_TEXT[status.state]}
+              {MODEL_STATE_TEXT[status.state]}
             </span>
           }
           glyph="cube"

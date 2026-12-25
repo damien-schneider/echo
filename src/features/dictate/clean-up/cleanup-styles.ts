@@ -1,9 +1,5 @@
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
-import {
-  choiceFromPromptRef,
-  surfaceChoices,
-} from "@/features/prompts/prompt-surfaces";
-import type { ExampleEmphasis } from "@/features/settings/example-text";
+import { surfaceChoices } from "@/features/prompts/prompt-surfaces";
 
 /** Illustrative output of each built-in style for one spoken sentence. */
 const STYLE_EXAMPLES: Record<string, string> = {
@@ -19,39 +15,20 @@ const STYLE_EXAMPLES: Record<string, string> = {
 };
 
 export interface CleanupStyle {
-  emphasis: ExampleEmphasis;
   example: string;
-  inUse: boolean;
   label: string;
   value: string;
 }
 
-const emphasisFor = (distance: number): ExampleEmphasis => {
-  if (distance === 0) {
-    return "active";
-  }
-  return distance === 1 ? "near" : "far";
-};
-
-/** Off, the built-in styles, then your prompts; the further from the one in use, the fainter. */
+/** Off, the built-in styles, then your prompts, each with what it writes. */
 export const cleanupStyles = (
-  entries: readonly PromptEntry[],
-  current: string | null | undefined
-): CleanupStyle[] => {
-  const choices = surfaceChoices("dictation", [...entries]);
-  const chosen = choiceFromPromptRef(current);
-  const activeIndex = Math.max(
-    0,
-    choices.findIndex((choice) => choice.value === chosen)
-  );
-  return choices.map((choice, index) => ({
-    emphasis: emphasisFor(Math.abs(index - activeIndex)),
+  entries: readonly PromptEntry[]
+): CleanupStyle[] =>
+  surfaceChoices("dictation", [...entries]).map(({ label, value }) => ({
     example:
-      STYLE_EXAMPLES[choice.value] ??
-      entries.find((entry) => entry.id === choice.value)?.instruction ??
+      STYLE_EXAMPLES[value] ??
+      entries.find((entry) => entry.id === value)?.instruction ??
       "",
-    inUse: index === activeIndex,
-    label: index === activeIndex ? `${choice.label} · In use` : choice.label,
-    value: choice.value,
+    label,
+    value,
   }));
-};

@@ -4,6 +4,7 @@ import {
   meetingDate,
   wholeMinutes,
 } from "@/features/meetings/lib/meeting-format";
+import { MetaLine } from "@/features/meetings/shared/meta-line";
 import { openMeeting } from "@/features/meetings/shared/open-meeting";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { SettingsSection } from "@/features/settings/settings-section";
@@ -19,7 +20,7 @@ const PreviewRow = ({ meeting }: { meeting: Meeting }) => {
   return (
     <li>
       <button
-        className="flex w-full items-center gap-3.5 rounded-3xl px-[18px] py-3.5 text-left outline-none transition-colors hover:bg-e-fill-1 focus-visible:bg-e-fill-1"
+        className="hover-fill pressable flex w-full items-center gap-3.5 rounded-(--radius-panel) px-3 py-3 text-left"
         onClick={() => openMeeting(meeting.id)}
         type="button"
       >
@@ -27,9 +28,10 @@ const PreviewRow = ({ meeting }: { meeting: Meeting }) => {
           <span className="truncate font-semibold text-[13.5px] text-e-fg-1">
             {meeting.title}
           </span>
-          <span className="text-[12px] text-e-fg-3">
-            {dayLabel(date, new Date())} · {clockTime(date)}
-          </span>
+          <MetaLine
+            lead={dayLabel(date, new Date())}
+            parts={[clockTime(date)]}
+          />
         </span>
         <span className="flex w-16 items-end justify-end gap-1">
           <span className="font-dot font-extrabold text-[22px] text-e-fg-1 leading-none">
@@ -66,7 +68,7 @@ export const PastPreview = () => {
         }
         title="Past meetings"
       />
-      <ul className="flex flex-col p-1.5">
+      <ul className="flex flex-col px-3 py-1.5">
         {finished.slice(0, PREVIEW_COUNT).map((meeting) => (
           <PreviewRow key={meeting.id} meeting={meeting} />
         ))}

@@ -52,16 +52,14 @@ Object.assign(globalThis, {
   requestAnimationFrame: () => 0,
 });
 
-const { usePlaybackStore } = await import(
-  "@/features/history/playback/playback-store"
-);
+const { usePlaybackStore } = await import("@/features/playback/playback-store");
 const store = () => usePlaybackStore.getState();
 
 beforeEach(() => store().stop());
 afterEach(() => store().stop());
 afterAll(() => Object.assign(globalThis, realGlobals));
 
-describe("history playback", () => {
+describe("recording playback", () => {
   it("plays a recording and learns its length", async () => {
     await store().toggle(1, "asset://echo-1.wav");
 
@@ -70,7 +68,7 @@ describe("history playback", () => {
 
   it("pauses and resumes the same recording in place", async () => {
     await store().toggle(1, "asset://echo-1.wav");
-    store().seek(0.5);
+    store().seek(3.5);
     await store().toggle(1, "asset://echo-1.wav");
 
     expect(store()).toMatchObject({ playing: false, position: 3.5 });
@@ -81,7 +79,7 @@ describe("history playback", () => {
 
   it("starting another recording replaces the first, from its start", async () => {
     await store().toggle(1, "asset://echo-1.wav");
-    store().seek(0.5);
+    store().seek(3.5);
     await store().toggle(2, "asset://echo-2.wav");
 
     expect(store()).toMatchObject({ entryId: 2, playing: true, position: 0 });
@@ -91,9 +89,19 @@ describe("history playback", () => {
 
   it("keeps the playhead inside the recording", async () => {
     await store().toggle(1, "asset://echo-1.wav");
-    store().seek(4);
+    store().seek(40);
 
     expect(store().position).toBe(7);
+  });
+
+  it("loading a recording shows it without playing, and keeps the place of the one already there", async () => {
+    store().load(1, "asset://echo-1.wav");
+    expect(store()).toMatchObject({ entryId: 1, playing: false });
+
+    await store().toggle(1, "asset://echo-1.wav");
+    store().seek(3);
+    store().load(1, "asset://echo-1.wav");
+    expect(store()).toMatchObject({ playing: true, position: 3 });
   });
 
   it("stopping forgets the recording", async () => {

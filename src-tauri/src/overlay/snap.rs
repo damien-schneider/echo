@@ -1,17 +1,18 @@
 use super::drag_preview::{
-    grab_offset, held_island, painted_preview, preview_paint, DragSession, GrabOffset,
-    PaintedPreview, PreviewPaint, SnapTarget, SNAP_EDGE_HYSTERESIS,
+    grab_along, held_placement, painted_preview, preview_paint, DragSession, PaintedPreview,
+    PreviewPaint, SnapTarget,
 };
-use super::glide;
+use super::glide::{self, GlidePoint};
 use super::layout::{
-    dock_location_from_frame_with_hysteresis, MonitorBounds, OverlayFrame, OverlayPlacement,
-    RecordingOverlayMode,
+    MonitorBounds, OverlayFrame, OverlayPlacement, OverlaySurfaceKind, RecordingOverlayMode,
 };
 #[cfg(target_os = "macos")]
 use super::macos_panel;
 use super::monitor::{cursor_position, logical_monitor_bounds, overlay_screen};
 use super::surface::{overlay_surface, SurfaceRequest};
-use super::window::{apply_absolute_overlay_frame, RECORDING_OVERLAY_LABEL};
+use super::window::{
+    apply_absolute_overlay_frame, overlay_surface_payload_for, RECORDING_OVERLAY_LABEL,
+};
 use super::window_modes::update_overlay_position;
 use crate::settings::{self, OverlayDockEdge, OverlayPosition};
 use log::debug;
@@ -145,26 +146,17 @@ fn window_center_frame(window: &WebviewWindow) -> Result<(MonitorBounds, Overlay
     ))
 }
 
-fn resolve_snap_target(
-    app_handle: &AppHandle,
-    preferred_edge: Option<OverlayDockEdge>,
-    grab: GrabOffset,
-) -> Result<SnapTarget, String> {
+fn resolve_snap_target(app_handle: &AppHandle, session: DragSession) -> Result<SnapTarget, String> {
     let window = app_handle
         .get_webview_window(RECORDING_OVERLAY_LABEL)
         .ok_or_else(|| "Recording overlay window is unavailable".to_string())?;
     let (monitor, pointer) = pointer_frame(&window)?;
-    let (dock_edge, dock_offset) = dock_location_from_frame_with_hysteresis(
+    let placement = held_placement(
         monitor,
-        held_island(pointer, grab),
-        preferred_edge,
-        SNAP_EDGE_HYSTERESIS,
+        pointer,
+        session.grab_along,
+        session.placement.dock_edge,
     );
-    let placement = OverlayPlacement {
-        dock_edge,
-        dock_offset,
-        position: OverlayPosition::Edge,
-    };
     let notch = overlay_screen(app_handle).and_then(|screen| screen.notch);
     let surface = overlay_surface(SurfaceRequest {
         mode: PREVIEW_MODE,
@@ -221,41 +213,39 @@ pub(super) fn refresh_snap_preview(app_handle: &AppHandle) -> Result<(), String>
     let Some(session) = current_session() else {
         return Ok(());
     };
-    let target = resolve_snap_target(
-        app_handle,
-        session.placement.map(|placement| placement.dock_edge),
-        session.grab,
-    )?;
+    let target = resolve_snap_target(app_handle, session)?;
     let painted = painted_preview(target);
     // A release or cancel can land while the sample above resolves.
     let Some(session) = current_session() else {
         return Ok(());
     };
     store_session(Some(DragSession {
-        grab: session.grab,
+        grab_along: session.grab_along,
         painted: Some(painted),
-        placement: Some(target.placement),
+        placement: target.placement,
     }));
     paint_snap_preview(app_handle, preview_paint(session.painted, painted), painted)
 }
 
 /// Read before the OS moves the window — island and pointer still sit where the grab began.
-fn grab_on_island(app_handle: &AppHandle) -> GrabOffset {
+fn grab_on_island(app_handle: &AppHandle, edge: OverlayDockEdge) -> f64 {
     app_handle
         .get_webview_window(RECORDING_OVERLAY_LABEL)
         .and_then(|window| {
             let (_, island) = window_center_frame(&window).ok()?;
             let (_, pointer) = pointer_frame(&window).ok()?;
-            Some(grab_offset(island, pointer))
+            Some(grab_along(edge, island, pointer))
         })
         .unwrap_or_default()
 }
 
 pub(super) fn begin_snap_preview(app_handle: &AppHandle) -> Result<(), String> {
     glide::stop();
+    let placement = OverlayPlacement::from_settings(&settings::get_settings(app_handle));
     store_session(Some(DragSession {
-        grab: grab_on_island(app_handle),
-        ..DragSession::default()
+        grab_along: grab_on_island(app_handle, placement.dock_edge),
+        painted: None,
+        placement,
     }));
     let result = refresh_snap_preview(app_handle);
     if result.is_err() {
@@ -283,14 +273,6 @@ pub(super) fn cancel_drag(app_handle: &AppHandle) -> Result<(), String> {
     dismissed
 }
 
-fn drop_placement(app_handle: &AppHandle, session: DragSession) -> Option<OverlayPlacement> {
-    session.placement.or_else(|| {
-        resolve_snap_target(app_handle, None, session.grab)
-            .ok()
-            .map(|target| target.placement)
-    })
-}
-
 /// Docking mid-flight would grow the shoulders away from the edge — ghost and settle wait for arrival.
 fn settle_landed_drop(app_handle: &AppHandle) {
     let landed = app_handle.clone();
@@ -308,18 +290,26 @@ fn settle_landed_drop(app_handle: &AppHandle) {
     }
 }
 
-/// The OS left the window where it was let go — the landing render glides it on from there.
+/// Where the OS left the grip when the pointer let go of it.
+fn held_grip(app_handle: &AppHandle) -> Option<GlidePoint> {
+    let window = app_handle.get_webview_window(RECORDING_OVERLAY_LABEL)?;
+    let (_, dropped) = window_center_frame(&window).ok()?;
+    let (x, y) = overlay_surface_payload_for(OverlaySurfaceKind::Hud)?.grip_center();
+    Some(GlidePoint {
+        x: dropped.x + x,
+        y: dropped.y + y,
+    })
+}
+
+/// The landing render glides the window on from wherever its grip was let go.
 fn land_drop(app_handle: &AppHandle) {
-    let dropped = app_handle
-        .get_webview_window(RECORDING_OVERLAY_LABEL)
-        .and_then(|window| window_center_frame(&window).ok());
-    let Some((_, dropped)) = dropped else {
+    let Some(held_grip) = held_grip(app_handle) else {
         update_overlay_position(app_handle);
         settle_landed_drop(app_handle);
         return;
     };
     let landed = app_handle.clone();
-    glide::arm(dropped, Box::new(move || settle_landed_drop(&landed)));
+    glide::arm(held_grip, Box::new(move || settle_landed_drop(&landed)));
     update_overlay_position(app_handle);
     glide::disarm();
 }
@@ -330,13 +320,11 @@ pub(super) fn finish_drag(app_handle: &AppHandle) -> Result<(), String> {
         return Ok(());
     };
     store_session(None);
-    if let Some(placement) = drop_placement(app_handle, session) {
-        settings::update_settings(app_handle, |settings| {
-            settings.overlay_position = OverlayPosition::Edge;
-            settings.overlay_dock_edge = placement.dock_edge;
-            settings.overlay_dock_offset = placement.dock_offset;
-        });
-    }
+    settings::update_settings(app_handle, |settings| {
+        settings.overlay_position = OverlayPosition::Edge;
+        settings.overlay_dock_edge = session.placement.dock_edge;
+        settings.overlay_dock_offset = session.placement.dock_offset;
+    });
     land_drop(app_handle);
     Ok(())
 }

@@ -5,7 +5,6 @@ import { DotProgress } from "@/components/ui/dot-progress";
 import type { DownloadProgress } from "@/features/model-download/download-state";
 import { useDiarizationModel } from "@/features/model-download/use-diarization-model";
 import { useMeetingModel } from "@/features/model-download/use-meeting-model";
-import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingRow } from "@/features/settings/setting-row";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { thisDevice } from "@/lib/os";
@@ -27,34 +26,35 @@ interface MeetingModelState {
 }
 
 interface ModelControlProps {
-  engine: string;
   model: MeetingModelState;
   name: string;
 }
 
-const ModelControl = ({ engine, model, name }: ModelControlProps) => {
+const ModelControl = ({ model, name }: ModelControlProps) => {
   const { status } = model;
   if (!status) {
     return null;
   }
   if (status.supported === false) {
-    return <MonoLabel tone="faint">Not on {thisDevice()}</MonoLabel>;
+    return (
+      <span className="type-row-desc text-e-fg-3">Not on {thisDevice()}</span>
+    );
   }
   if (status.downloading) {
     const percent = Math.round(model.progress?.percentage ?? 0);
     return (
       <div className="flex w-40 items-center gap-3">
         <DotProgress label={`${name} download`} value={percent} />
-        <MonoLabel tone="faint">{percent}%</MonoLabel>
+        <span className="type-mono text-e-fg-3">{percent}%</span>
       </div>
     );
   }
   if (status.downloaded) {
     return (
       <div className="flex items-center gap-3">
-        <MonoLabel tone="faint">
-          {engine} · {formatModelSize(status.download_size_mb)}
-        </MonoLabel>
+        <span className="type-mono text-e-fg-3">
+          {formatModelSize(status.download_size_mb)}
+        </span>
         <ConfirmButton
           iconOnly
           label={`Delete ${name}`}
@@ -79,7 +79,6 @@ const ModelControl = ({ engine, model, name }: ModelControlProps) => {
 
 interface MeetingModelRowProps {
   description: string;
-  engine: string;
   model: MeetingModelState;
   name: string;
   title?: string;
@@ -87,13 +86,12 @@ interface MeetingModelRowProps {
 
 const MeetingModelRow = ({
   description,
-  engine,
   model,
   name,
   title = name,
 }: MeetingModelRowProps) => (
   <SettingRow description={model.error ?? description} title={title}>
-    <ModelControl engine={engine} model={model} name={name} />
+    <ModelControl model={model} name={name} />
   </SettingRow>
 );
 
@@ -123,7 +121,6 @@ export const VoxtralRow = ({ compact = false }: VoxtralRowProps) => {
           ? `${size}Needs 16 GB of memory.`
           : `Transcribes meetings live with better accuracy. ${until} Needs an Apple Silicon Mac with 16 GB of memory.`
       }
-      engine="Voxtral"
       model={voxtral}
       name="Voxtral Realtime"
       title={compact ? "Live transcript: Voxtral Realtime" : undefined}
@@ -136,7 +133,6 @@ const SpeakerDetectionRow = () => {
   return (
     <MeetingModelRow
       description="Tells voices apart. Meetings wait for it before they are transcribed."
-      engine="Sortformer"
       model={speakerDetection}
       name="Speaker detection"
     />

@@ -3,7 +3,6 @@ import { DotIcon } from "@/components/ui/dot-icon";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
 import type { PermissionState } from "@/features/permissions/permission-lifecycle";
 import { usePermission } from "@/features/permissions/permissions-store";
-import { MonoLabel } from "@/features/settings/mono-label";
 import { SettingRow } from "@/features/settings/setting-row";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
@@ -16,19 +15,17 @@ const AccessControl = ({
 }) => {
   if (state === "granted") {
     return (
-      <span className="flex items-center gap-1.5 text-e-fg-1">
+      <span className="type-row-desc flex items-center gap-1.5 text-e-fg-1">
         <DotIcon name="check" size={13} />
-        <MonoLabel className="tracking-[0.5px]" tone="lit">
-          Allowed
-        </MonoLabel>
+        Allowed
       </span>
     );
   }
   if (state === "checking" || state === "requesting") {
-    return <MonoLabel tone="faint">Checking</MonoLabel>;
+    return <span className="type-row-desc text-e-fg-3">Checking…</span>;
   }
   return (
-    <Button onClick={onAllow} size="sm" variant="surface">
+    <Button onClick={onAllow} size="md" variant="surface">
       {state === "check_error" || state === "verifying"
         ? "Check again"
         : "Allow"}

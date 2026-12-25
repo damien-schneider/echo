@@ -54,7 +54,7 @@ const DeletePromptButton = ({
 };
 
 const FieldKey = ({ children, id }: { children: string; id: string }) => (
-  <label className="type-caption text-e-fg-3" htmlFor={id}>
+  <label className="type-row-desc text-e-fg-3" htmlFor={id}>
     {children}
   </label>
 );
@@ -146,7 +146,7 @@ const SurfacePicks = ({
   const note = surfaceNote(draft.picked, current);
   return (
     <div className="flex flex-col gap-2">
-      <span className="type-caption text-e-fg-3">Use it in</span>
+      <span className="type-row-desc text-e-fg-3">Use it in</span>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-1">
         <SurfaceToggles
           current={current}

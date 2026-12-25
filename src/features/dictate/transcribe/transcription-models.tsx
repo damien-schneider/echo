@@ -1,5 +1,4 @@
 import { Button } from "@ctrl-ui/react/ui/button";
-import { ModelOption } from "@/components/model-selector/model-option";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { DotProgress } from "@/components/ui/dot-progress";
 import {
@@ -7,18 +6,18 @@ import {
   modelOptionState,
 } from "@/features/dictate/transcribe/model-option-state";
 import { useTranscriptionReadiness } from "@/features/meeting/use-transcription-readiness";
-import type { TranscriptionProfileStatus } from "@/lib/types";
+import { ChoiceList, ChoiceRow } from "@/features/settings/choice-list";
+import { thisDevice } from "@/lib/os";
+import type {
+  TranscriptionModelSize,
+  TranscriptionProfileStatus,
+} from "@/lib/types";
 import { useModelStore } from "@/stores/model-store";
-
-const KIND_SUFFIX: Partial<Record<ModelOptionState["kind"], string>> = {
-  "in-use": " · In use",
-  loading: " · Loading",
-};
 
 const OPTION_TEXT: Record<ModelOptionState["kind"], string | null> = {
   downloading: "Downloading…",
   "in-use": null,
-  loading: null,
+  loading: "Loading…",
   missing: null,
   paused: "Download paused.",
   ready: null,
@@ -49,15 +48,15 @@ const OptionAction = ({ busy, onSelect, profile, state }: OptionProps) => {
   );
 };
 
-const TranscriptionModelOption = (props: OptionProps) => {
-  const { busy, onSelect, profile, state } = props;
+const TranscriptionModelRow = (props: OptionProps) => {
+  const { busy, profile, state } = props;
+  const progressText = OPTION_TEXT[state.kind];
   return (
-    <ModelOption
+    <ChoiceRow
       action={<OptionAction {...props} />}
-      inUse={state.kind === "in-use" || state.kind === "loading"}
-      label={`${profile.label}${KIND_SUFFIX[state.kind] ?? ""}`}
-      name={profile.label}
-      onSelect={state.kind === "ready" && !busy ? onSelect : undefined}
+      description={progressText ?? profile.description}
+      detail={state.spec}
+      disabled={busy || !profile.is_downloaded}
       progress={
         "percentage" in state ? (
           <DotProgress
@@ -66,15 +65,36 @@ const TranscriptionModelOption = (props: OptionProps) => {
           />
         ) : null
       }
-      spec={state.spec}
-      tone={
-        state.kind === "downloading" || state.kind === "paused"
-          ? "status"
-          : undefined
-      }
-    >
-      {OPTION_TEXT[state.kind] ?? profile.description}
-    </ModelOption>
+      title={profile.label}
+      tone={progressText ? "status" : undefined}
+      value={profile.size}
+    />
+  );
+};
+
+const downloadedActiveSize = (
+  profiles: readonly TranscriptionProfileStatus[]
+) =>
+  profiles.find((profile) => profile.is_active && profile.is_downloaded)
+    ?.size ?? null;
+
+const NoModels = ({ error }: { error: string | null }) => {
+  const loadProfiles = useModelStore((state) => state.loadProfiles);
+  return (
+    <div className="flex items-center justify-between gap-3 px-6">
+      <p
+        className="type-body text-e-fg-3"
+        role={error === null ? "status" : "alert"}
+      >
+        {error ?? "Loading models…"}
+      </p>
+      {error === null ? null : (
+        <Button onClick={loadProfiles} size="md" variant="surface">
+          <DotIcon name="redo" />
+          Try again
+        </Button>
+      )}
+    </div>
   );
 };
 
@@ -89,27 +109,32 @@ export function TranscriptionModels() {
   const selectProfile = useModelStore((state) => state.selectProfile);
   const busy = modelStatus === "loading" || modelStatus === "downloading";
   if (profiles.length === 0) {
-    return (
-      <p className="type-body px-6 text-e-fg-3" role="status">
-        {error ?? "Loading models…"}
-      </p>
-    );
+    return <NoModels error={error} />;
   }
+  const select = (size: TranscriptionModelSize) =>
+    selectProfile(size).catch(() => undefined);
   return (
-    <div className="flex flex-col gap-3.5">
-      {profiles.map((profile) => (
-        <TranscriptionModelOption
-          busy={busy}
-          key={profile.size}
-          onSelect={() => selectProfile(profile.size).catch(() => undefined)}
-          profile={profile}
-          state={modelOptionState({
-            isLoading: loadingSize === profile.size,
-            profile,
-            progress: progress.get(profile.size),
-          })}
-        />
-      ))}
+    <div className="flex flex-col gap-3">
+      <ChoiceList
+        description={`Turns your voice into text, on ${thisDevice()}.`}
+        onValueChange={select}
+        title="Transcription model"
+        value={loadingSize ?? downloadedActiveSize(profiles)}
+      >
+        {profiles.map((profile) => (
+          <TranscriptionModelRow
+            busy={busy}
+            key={profile.size}
+            onSelect={() => select(profile.size)}
+            profile={profile}
+            state={modelOptionState({
+              isLoading: loadingSize === profile.size,
+              profile,
+              progress: progress.get(profile.size),
+            })}
+          />
+        ))}
+      </ChoiceList>
       {error ? (
         <p className="type-row-desc px-6 text-e-rec-text" role="alert">
           {error}

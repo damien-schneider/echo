@@ -37,6 +37,7 @@ interface ModelRowProps {
   memoryMb?: number;
   name: string;
   status?: ModelRowStatus;
+  underlyingModel?: string;
 }
 
 export const ModelRow = ({
@@ -52,6 +53,7 @@ export const ModelRow = ({
   memoryMb,
   name,
   status,
+  underlyingModel,
 }: ModelRowProps) => {
   const headingId = useId();
   const [fileActionError, setFileActionError] = useState<string>();
@@ -64,6 +66,7 @@ export const ModelRow = ({
     }
   };
   const facts = [
+    { key: "model", value: underlyingModel ?? null },
     {
       key: "disk",
       value: diskMb === undefined ? null : `Disk ${formatModelSize(diskMb)}`,

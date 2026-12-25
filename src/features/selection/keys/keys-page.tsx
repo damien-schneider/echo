@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useFreshPromptLibrary } from "@/components/settings/prompts/prompts-settings";
-import { KeyLegend } from "@/features/selection/keys/key-legend";
 import { KeySheet } from "@/features/selection/keys/key-sheet";
 import {
   PromptsSummary,
@@ -15,10 +14,7 @@ export function KeysPage() {
   const facts = useSelectionKeyFacts();
   return (
     <>
-      <section aria-label="Keys" className="flex flex-col gap-7">
-        <KeyLegend facts={facts} selected={selected} />
-        <KeySheet facts={facts} onSelect={setSelected} selected={selected} />
-      </section>
+      <KeySheet facts={facts} onSelect={setSelected} selected={selected} />
       <PromptsSummary />
       <RewritingModelSummary />
     </>

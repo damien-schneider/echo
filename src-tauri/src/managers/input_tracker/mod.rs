@@ -14,6 +14,7 @@ use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
+pub use database::open_input_db;
 use database::save_entry_to_db;
 use platform::get_active_app_info_fast;
 use state::{InputState, ModifierState};

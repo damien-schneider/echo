@@ -7,12 +7,18 @@ import {
 import { pointNative, requiredBox } from "@e2e/overlay-island-probe";
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
+  DOCK_OUTLINE,
   dockSilhouettePath,
-  residentOutline,
 } from "@/features/overlay-controls/motion/dock-silhouette";
 
 // The default placement docks the HUD to the right edge.
 const sideDockUrl = "/src/overlay/index.html";
+const SIDE_DOCK = {
+  anchor: "right",
+  height: 200,
+  width: 40,
+  ...DOCK_OUTLINE,
+} as const;
 
 const actionNames = [
   "Start recording",
@@ -46,7 +52,7 @@ const grabTheGrip = async (page: Page) => {
     .toBe(true);
 };
 
-test("a side dock stacks round, separated actions across its full width", async ({
+test("a side dock stacks its actions evenly, the grip centred in its rounded end", async ({
   page,
 }) => {
   await page.goto(sideDockUrl);
@@ -73,18 +79,17 @@ test("a side dock stacks round, separated actions across its full width", async 
 
   const panel = await requiredBox(page.locator(".echo-island-resident-panel"));
   const panelMiddle = panel.x + panel.width / 2;
+  expect(panel.width).toBe(SIDE_DOCK.width);
   const boxes = await actionBoxes(page);
   for (const [index, box] of boxes.entries()) {
     expect(box.width, `${actionNames[index]} is round`).toBe(box.height);
-    // the design's 28px icon buttons in the 48px dock
     expect(box.width).toBe(28);
-    expect(panel.width).toBe(48);
     expect(Math.abs(box.x + box.width / 2 - panelMiddle)).toBeLessThanOrEqual(
       0.5
     );
     const next = boxes[index + 1];
     if (next) {
-      expect(next.y - (box.y + box.height)).toBeGreaterThan(0);
+      expect(next.y - (box.y + box.height)).toBe(8);
     }
   }
   const restingGrip = await requiredBox(grip);
@@ -92,13 +97,10 @@ test("a side dock stacks round, separated actions across its full width", async 
   if (!lastAction) {
     throw new Error("Side dock has no actions");
   }
-  const contentMiddle = (restingGrip.y + lastAction.y + lastAction.height) / 2;
-  expect(
-    Math.abs(contentMiddle - (panel.y + panel.height / 2))
-  ).toBeLessThanOrEqual(1);
-
   // The dock keeps one size: hovering it must not shift the icons being aimed at.
   const restingMorph = await requiredBox(morph);
+  const endCap = SIDE_DOCK.shoulder + SIDE_DOCK.corner;
+  expect(restingGrip.y + restingGrip.height / 2 - restingMorph.y).toBe(endCap);
   await grip.hover();
   await page.waitForTimeout(260);
   expect(await requiredBox(morph)).toEqual(restingMorph);
@@ -119,17 +121,7 @@ test("a side dock keeps settings in its column and one silhouette under the poin
   await pointNative(page, false);
   await expect(settings).toBeVisible();
   const resting = await silhouetteOf(morph);
-  expect(resting).toBe(
-    dockSilhouettePath({
-      anchor: "right",
-      height: 170,
-      width: 48,
-      ...residentOutline(
-        { anchor: "right", presentation: "docked" },
-        "actions"
-      ),
-    })
-  );
+  expect(resting).toBe(dockSilhouettePath(SIDE_DOCK));
 
   await pointNative(page, true);
   await page.waitForTimeout(200);
@@ -141,9 +133,7 @@ test("a side dock keeps settings in its column and one silhouette under the poin
     .toContain("open_settings_from_overlay");
 });
 
-test("a lifted island keeps the HUD's own face, minus the edge", async ({
-  page,
-}) => {
+test("a lifted dock gathers into a disc round its grip", async ({ page }) => {
   await page.goto(sideDockUrl);
   const root = page.locator(".recording-overlay-root");
   const morph = page.locator(".echo-island-morph");
@@ -157,31 +147,13 @@ test("a lifted island keeps the HUD's own face, minus the edge", async ({
       };
     });
   const docked = await face();
-  const frame = await morph.evaluate((element) => {
-    if (!(element instanceof HTMLElement)) {
-      throw new Error("Island morph is not an HTML element");
-    }
-    return { height: element.offsetHeight, width: element.offsetWidth };
-  });
 
   await grabTheGrip(page);
 
   await expect(root).toHaveAttribute("data-dragging", "true");
-  // shoulders melt into a pill instead of being switched off — a silhouette swap mid-drag would snap
   await expect
     .poll(() => silhouetteOf(morph))
-    .toBe(
-      dockSilhouettePath({
-        anchor: "right",
-        height: frame.height,
-        isLifted: true,
-        width: frame.width,
-        ...residentOutline(
-          { anchor: "right", presentation: "docked" },
-          "compact"
-        ),
-      })
-    );
+    .toBe(dockSilhouettePath({ ...SIDE_DOCK, isLifted: true }));
   // no drag ring: the lifted island is the same surface the user grabbed
   expect(await face()).toEqual(docked);
   await expect(
@@ -190,7 +162,7 @@ test("a lifted island keeps the HUD's own face, minus the edge", async ({
   const actions = page.locator(".echo-island-resident-actions");
   await expect(actions).toHaveJSProperty("inert", true);
   for (const item of await page.locator(".echo-island-action-item").all()) {
-    await expect(item).toHaveCSS("opacity", "1");
+    await expect(item).toHaveCSS("opacity", "0");
   }
 });
 

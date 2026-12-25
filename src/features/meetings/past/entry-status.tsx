@@ -2,7 +2,6 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { DotProgress } from "@/components/ui/dot-progress";
 import { batchStep, recordedSources } from "@/features/meetings/lib/batch-step";
-import { MonoLabel } from "@/features/settings/mono-label";
 import type { Meeting, MeetingStatus } from "@/lib/types";
 import { useMeetingStore } from "@/stores/meeting-store";
 
@@ -19,15 +18,15 @@ interface StatusCopy {
 const NEEDS_TRANSCRIPT = {
   error: {
     action: { label: "Transcribe", primary: false },
-    text: "Not transcribed · transcription failed. The audio is saved.",
+    text: "Transcription failed. The audio is saved.",
   },
   partial: {
     action: { label: "Retranscribe", primary: false },
-    text: "Partial · part of the audio couldn't be transcribed.",
+    text: "Part of the audio couldn't be transcribed.",
   },
   recorded: {
     action: { label: "Transcribe", primary: true },
-    text: "Not transcribed · the meeting models were missing.",
+    text: "Not transcribed: the meeting models were missing.",
   },
 } as const satisfies Partial<Record<MeetingStatus, StatusCopy>>;
 
@@ -71,7 +70,7 @@ export const TranscribeButton = ({
   );
 };
 
-/** "Identifying speakers…  STEP 3 OF 4 · 64%" over a dotted track. */
+/** What Echo is doing with the recording, over a dotted track. */
 export const BatchProgressLine = ({ meeting }: { meeting: Meeting }) => {
   const isCurrent = useMeetingStore((s) => s.currentMeetingId === meeting.id);
   const progress = useMeetingStore((s) => s.batchProgress);
@@ -79,21 +78,17 @@ export const BatchProgressLine = ({ meeting }: { meeting: Meeting }) => {
   const step = isCurrent
     ? batchStep(progress, sources.length > 0 ? sources : ["mic"])
     : null;
-  const count = step
-    ? [
-        `Step ${step.step} of ${step.total}`,
-        step.percent === null ? null : `${step.percent}%`,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : null;
   return (
     <div className="flex flex-col gap-2 pt-1">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[12.5px] text-e-fg-1">
           {step?.label ?? "Transcribing…"}
         </p>
-        {count ? <MonoLabel tone="faint">{count}</MonoLabel> : null}
+        {step ? (
+          <span className="type-row-desc text-e-fg-3 tabular-nums">
+            {`Step ${step.step} of ${step.total}`}
+          </span>
+        ) : null}
       </div>
       <DotProgress
         label={`${meeting.title} transcription`}

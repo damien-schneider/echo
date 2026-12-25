@@ -10,24 +10,14 @@ import {
   StatusNote,
   TranscribeButton,
 } from "@/features/meetings/past/entry-status";
+import { MetaLine } from "@/features/meetings/shared/meta-line";
 import { useTranscribeMeeting } from "@/features/meetings/shared/use-transcribe-meeting";
 import type { Meeting } from "@/lib/types";
 import { clockTime, dayLabel } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
-const metaLine = (meeting: Meeting, speakers: number) => {
-  const date = meetingDate(meeting);
-  return [
-    dayLabel(date, new Date()),
-    clockTime(date),
-    formatLength(meeting.duration_ms),
-    speakers > 0
-      ? `${speakers} ${speakers === 1 ? "speaker" : "speakers"}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-};
+const speakersText = (count: number) =>
+  count === 1 ? "1 speaker" : `${count} speakers`;
 
 interface DetailHeadProps {
   audioSrc: string | undefined;
@@ -71,6 +61,7 @@ export const DetailHead = ({
   speakers,
 }: DetailHeadProps) => {
   const unselectMeeting = useMeetingStore((s) => s.unselectMeeting);
+  const date = meetingDate(meeting);
   return (
     <div className="flex flex-col gap-3 px-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -87,9 +78,14 @@ export const DetailHead = ({
           <h2 className="truncate font-semibold text-[20px] text-e-fg-1 tracking-[-0.3px]">
             {meeting.title}
           </h2>
-          <p className="font-mono text-[11px] text-e-fg-3">
-            {metaLine(meeting, speakers)}
-          </p>
+          <MetaLine
+            lead={dayLabel(date, new Date())}
+            parts={[
+              clockTime(date),
+              formatLength(meeting.duration_ms),
+              speakers > 0 ? speakersText(speakers) : null,
+            ]}
+          />
         </div>
         <div className="flex items-center gap-2">
           <TranscribeAction meeting={meeting} />

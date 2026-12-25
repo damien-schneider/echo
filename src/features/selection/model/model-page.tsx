@@ -1,10 +1,24 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { usePolishCatalog } from "@/components/settings/models/use-polish-catalog";
-import { polishCatalogRows } from "@/features/polish/polish-model-rows";
+import {
+  type PolishModelRowInput,
+  polishCatalogRows,
+} from "@/features/polish/polish-model-rows";
 import { usePolishModel } from "@/features/polish/use-polish-model";
 import { ModelFacts } from "@/features/selection/model/model-facts";
 import { PolishModelOption } from "@/features/selection/model/model-option";
 import { WhereItRuns } from "@/features/selection/model/where-it-runs";
+import { ChoiceList } from "@/features/settings/choice-list";
+import { thisDevice } from "@/lib/os";
+
+/** The model being switched to, else the one in use. */
+const pickedModelId = (rows: readonly PolishModelRowInput[]) => {
+  const downloaded = rows.filter((row) => row.model.is_downloaded);
+  const picked =
+    downloaded.find((row) => row.isSelecting) ??
+    downloaded.find((row) => row.model.is_active);
+  return picked?.model.id ?? null;
+};
 
 const RewritingModels = () => {
   const { status } = usePolishModel();
@@ -16,7 +30,7 @@ const RewritingModels = () => {
         <p className="type-row-desc flex-1 text-e-rec-text" role="alert">
           {catalogError}
         </p>
-        <Button onClick={retry} variant="surface">
+        <Button onClick={retry} size="md" variant="surface">
           Retry
         </Button>
       </div>
@@ -38,8 +52,13 @@ const RewritingModels = () => {
     transfers,
   });
   return (
-    <section aria-label="Rewriting models" className="flex flex-col gap-7">
-      <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
+      <ChoiceList
+        description={`Rewrites, answers and summarizes, on ${thisDevice()}.`}
+        onValueChange={(id) => run("select_polish_model", id)}
+        title="Rewriting model"
+        value={pickedModelId(rows)}
+      >
         {rows.map((row) => (
           <PolishModelOption
             {...row}
@@ -48,11 +67,11 @@ const RewritingModels = () => {
             onSelect={() => run("select_polish_model", row.model.id)}
           />
         ))}
-      </div>
+      </ChoiceList>
       {activeModel ? (
         <ModelFacts model={activeModel} models={catalog.models} />
       ) : null}
-    </section>
+    </div>
   );
 };
 

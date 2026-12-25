@@ -104,62 +104,64 @@ export const DictionaryEditor = () => {
         description="Echo writes your spelling wherever it hears one of these."
         title="Misheard spellings"
       />
-      {dictionary.length > 0 ? (
-        <ul className="flex flex-col px-6">
-          {dictionary.map((entry) => (
-            <DictionaryEntryRow
-              disabled={updating}
-              entry={entry}
-              key={entry.canonical}
-              onEdit={() => {
-                setEditing(entry.canonical);
-                setDraft({
-                  canonical: entry.canonical,
-                  variants: entry.variants.join(", "),
-                });
-              }}
-              onRemove={() =>
-                persist(dictionary.filter((kept) => kept !== entry))
-              }
-            />
-          ))}
-        </ul>
-      ) : null}
-      <div className="flex items-center gap-2 px-6">
-        <Input
-          aria-label="Heard as"
-          className="min-w-0 flex-1"
-          disabled={updating}
-          onChange={(event) =>
-            setDraft({ ...draft, variants: event.target.value })
-          }
-          onKeyDown={submitOnEnter}
-          placeholder="Heard as: vox trail, voxtrail"
-          value={draft.variants}
-        />
-        <span aria-hidden="true" className="text-e-fg-4">
-          →
-        </span>
-        <Input
-          aria-label="Written as"
-          className="min-w-0 flex-1"
-          disabled={updating}
-          onChange={(event) =>
-            setDraft({ ...draft, canonical: event.target.value })
-          }
-          onKeyDown={submitOnEnter}
-          placeholder="Written as: Voxtral"
-          value={draft.canonical}
-        />
-        <Button
-          disabled={!next || updating}
-          onClick={submit}
-          size="md"
-          variant="surface"
-        >
-          {editing ? "Save" : "Add"}
-        </Button>
-        <DictionaryMenu dictionary={dictionary} onImport={persist} />
+      <div className="settings-panel flex flex-col">
+        {dictionary.length > 0 ? (
+          <ul className="flex flex-col px-2.5">
+            {dictionary.map((entry) => (
+              <DictionaryEntryRow
+                disabled={updating}
+                entry={entry}
+                key={entry.canonical}
+                onEdit={() => {
+                  setEditing(entry.canonical);
+                  setDraft({
+                    canonical: entry.canonical,
+                    variants: entry.variants.join(", "),
+                  });
+                }}
+                onRemove={() =>
+                  persist(dictionary.filter((kept) => kept !== entry))
+                }
+              />
+            ))}
+          </ul>
+        ) : null}
+        <div className="flex items-center gap-2 p-1">
+          <Input
+            aria-label="Heard as"
+            className="min-w-0 flex-1"
+            disabled={updating}
+            onChange={(event) =>
+              setDraft({ ...draft, variants: event.target.value })
+            }
+            onKeyDown={submitOnEnter}
+            placeholder="Heard as: vox trail, voxtrail"
+            value={draft.variants}
+          />
+          <span aria-hidden="true" className="text-e-fg-4">
+            →
+          </span>
+          <Input
+            aria-label="Written as"
+            className="min-w-0 flex-1"
+            disabled={updating}
+            onChange={(event) =>
+              setDraft({ ...draft, canonical: event.target.value })
+            }
+            onKeyDown={submitOnEnter}
+            placeholder="Written as: Voxtral"
+            value={draft.canonical}
+          />
+          <Button
+            disabled={!next || updating}
+            onClick={submit}
+            size="md"
+            variant="surface"
+          >
+            {editing ? "Save" : "Add"}
+          </Button>
+          <DictionaryMenu dictionary={dictionary} onImport={persist} />
+        </div>
       </div>
     </div>
   );

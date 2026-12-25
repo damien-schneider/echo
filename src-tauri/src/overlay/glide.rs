@@ -33,7 +33,7 @@ pub(super) type OnLand = Box<dyn FnOnce() + Send>;
 enum GlideSlot {
     Idle,
     Armed {
-        dropped: OverlayFrame,
+        held_grip: GlidePoint,
         on_land: OnLand,
     },
     Running {
@@ -79,14 +79,11 @@ fn origin(frame: OverlayFrame) -> GlidePoint {
     }
 }
 
-/// A new orientation reshapes the window, so it reappears centred where the old one was let go.
-pub(super) fn glide_start(dropped: OverlayFrame, landing: OverlayFrame) -> GlidePoint {
-    if dropped.width == landing.width && dropped.height == landing.height {
-        return origin(dropped);
-    }
+/// A new edge reshapes the window; its grip still reappears exactly where the old one was let go.
+pub(super) fn glide_start(held_grip: GlidePoint, landing_grip: (f64, f64)) -> GlidePoint {
     GlidePoint {
-        x: dropped.x + (dropped.width - landing.width) / 2.0,
-        y: dropped.y + (dropped.height - landing.height) / 2.0,
+        x: held_grip.x - landing_grip.0,
+        y: held_grip.y - landing_grip.1,
     }
 }
 
@@ -122,9 +119,9 @@ pub(super) fn is_at_rest(motion: GlideMotion, target: GlidePoint) -> bool {
     distance < GLIDE_REST_DISTANCE && speed < GLIDE_REST_SPEED
 }
 
-/// The next HUD frame glides out of the drop position; `on_land` runs once the window arrives.
-pub(super) fn arm(dropped: OverlayFrame, on_land: OnLand) {
-    with_glide(|state| state.slot = GlideSlot::Armed { dropped, on_land });
+/// The next HUD frame glides out of where the grip was let go; `on_land` runs once the window arrives.
+pub(super) fn arm(held_grip: GlidePoint, on_land: OnLand) {
+    with_glide(|state| state.slot = GlideSlot::Armed { held_grip, on_land });
 }
 
 /// No render launched the glide, so the island has already arrived wherever it is.
@@ -152,11 +149,11 @@ pub(super) fn stop() {
     });
 }
 
-fn route(frame: OverlayFrame) -> FrameRoute {
+fn route(frame: OverlayFrame, landing_grip: (f64, f64)) -> FrameRoute {
     with_glide(
         |state| match std::mem::replace(&mut state.slot, GlideSlot::Idle) {
             GlideSlot::Idle => FrameRoute::Apply,
-            GlideSlot::Armed { dropped, on_land } => {
+            GlideSlot::Armed { held_grip, on_land } => {
                 state.generation = state.generation.wrapping_add(1);
                 state.slot = GlideSlot::Running {
                     generation: state.generation,
@@ -165,7 +162,7 @@ fn route(frame: OverlayFrame) -> FrameRoute {
                 };
                 FrameRoute::Launch {
                     generation: state.generation,
-                    start: glide_start(dropped, frame),
+                    start: glide_start(held_grip, landing_grip),
                 }
             }
             GlideSlot::Running {
@@ -185,8 +182,12 @@ fn route(frame: OverlayFrame) -> FrameRoute {
 }
 
 /// Mid-glide frames only move the destination — the window keeps flying toward it.
-pub(super) fn place_hud(window: &WebviewWindow, frame: OverlayFrame) -> Result<(), String> {
-    match route(frame) {
+pub(super) fn place_hud(
+    window: &WebviewWindow,
+    frame: OverlayFrame,
+    landing_grip: (f64, f64),
+) -> Result<(), String> {
+    match route(frame, landing_grip) {
         FrameRoute::Apply => apply_absolute_overlay_frame(window, frame),
         FrameRoute::Launch { generation, start } => {
             apply_absolute_overlay_frame(

@@ -19,10 +19,9 @@ export interface ResidentOutline {
   shoulder: number;
 }
 
-/// Mirrors RESTING_SLIVER, HOVER_TOOLBAR and SIDE_DOCK in surface.rs, whose frames include both shoulders.
+/// Mirror the resident sizes in surface.rs, whose frames include both shoulders.
 const RESTING_OUTLINE: ResidentOutline = { corner: 4, shoulder: 4 };
-const OPENED_OUTLINE: ResidentOutline = { corner: 20, shoulder: 10 };
-const SIDE_OUTLINE: ResidentOutline = { corner: 18, shoulder: 10 };
+export const DOCK_OUTLINE: ResidentOutline = { corner: 20, shoulder: 10 };
 const UNDOCKED_OUTLINE: ResidentOutline = { corner: 0, shoulder: 0 };
 
 const QUARTER = Math.PI / 2;
@@ -53,7 +52,7 @@ const projectEdgePoint = (box: SilhouetteBox, point: EdgePoint) => {
   return { x: point.along, y: point.depth };
 };
 
-// `inset` slides the panel along the edge: a lifted body stays where it sat docked
+// `inset` slides the panel along the edge: a lifted dock gathers round its grip
 const drawSegment = (
   box: SilhouetteBox,
   segment: SilhouetteSegment,
@@ -132,13 +131,13 @@ const panelEnd = (edge: PanelEdge): SilhouetteSegment[] => {
 interface DockSilhouetteOptions extends SilhouetteBox {
   /// Body rounding off the edge — a lifted panel needs it, border-radius cannot reach a panel ending mid-frame.
   corner?: number;
-  /// Shoulders retract into the body instead of stretching it — the ends stay where they sat docked.
+  /// Gathers the dock into a disc round its grip: the one shape that looks the same at every edge.
   isLifted?: boolean;
   shoulder: number;
 }
 
-/// Concave shoulders melt the island into the edge it hangs from; with none it traces its own box.
-export const dockSilhouettePath = ({
+/// Path data: concave shoulders melt the island into the edge it hangs from; with none it traces its own box.
+export const dockSilhouette = ({
   corner = 0,
   isLifted = false,
   shoulder,
@@ -147,13 +146,10 @@ export const dockSilhouettePath = ({
   const isSide = box.anchor === "left" || box.anchor === "right";
   const span = isSide ? box.height : box.width;
   const depth = isSide ? box.width : box.height;
-  if (!(span > 0 && depth > 0)) {
-    return "none";
-  }
   const fittedShoulder = Math.max(0, Math.min(shoulder, depth / 2, span / 4));
   const inset = isLifted ? fittedShoulder : 0;
   const flare = isLifted ? 0 : fittedShoulder;
-  const bodySpan = span - 2 * inset;
+  const bodySpan = isLifted ? Math.min(span - 2 * inset, depth) : span;
   // a flared body may round wider than its shoulders, as long as the flank between them stays straight
   const roundness =
     flare > 0
@@ -173,8 +169,14 @@ export const dockSilhouettePath = ({
   const outline = segments
     .map((segment) => drawSegment(box, segment, inset))
     .join(" ");
-  return `path("${outline} Z")`;
+  return `${outline} Z`;
 };
+
+/// The same outline as a clip; an unlaid-out surface stays unclipped.
+export const dockSilhouettePath = (options: DockSilhouetteOptions) =>
+  options.width > 0 && options.height > 0
+    ? `path("${dockSilhouette(options)}")`
+    : "none";
 
 /// A message hangs by the outline it measures; only a resident takes one from its dock.
 export const residentOutline = (
@@ -184,8 +186,7 @@ export const residentOutline = (
   if (surface.presentation !== "docked") {
     return UNDOCKED_OUTLINE;
   }
-  if (isSideDockedSurface(surface)) {
-    return SIDE_OUTLINE;
-  }
-  return mode === "compact" ? RESTING_OUTLINE : OPENED_OUTLINE;
+  return mode === "compact" && !isSideDockedSurface(surface)
+    ? RESTING_OUTLINE
+    : DOCK_OUTLINE;
 };

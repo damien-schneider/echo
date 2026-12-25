@@ -1,24 +1,75 @@
 import { Tabs, TabsList, TabsTab } from "@ctrl-ui/react/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@ctrl-ui/react/ui/tooltip";
+import { AnimatePresence, m } from "motion/react";
 import { DotIcon } from "@/components/ui/dot-icon";
 import { NOTCH_TABS, TABS, type TabId } from "@/features/navigation/navigation";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { NotchMotion } from "@/features/shell/notch-motion";
 import { NotchShape } from "@/features/shell/notch-shape";
 import { cn } from "@/lib/utils";
 
 const IDLE_GLOW = "drop-shadow-[0_0_3px_var(--e-glow-1)]";
 
-// TabsTab must stay a direct child of TabsList: ctrl-ui counts tabs by element type.
-const renderTab = (tab: TabId, activeTab: TabId) => {
-  const { glyph, label } = TABS[tab];
-  const isActive = tab === activeTab;
-  return (
-    <TabsTab aria-label={label} key={tab} value={tab}>
-      <DotIcon
-        className={isActive ? "size-[17px]" : cn("size-[18px]", IDLE_GLOW)}
-        name={glyph}
+// 6 + 18 + 6: as wide as tall, so it shares the center of the island's round bump.
+const GEAR_CIRCLE =
+  "[--cui-tabs-trigger-padding-inline-end:6px] [--cui-tabs-trigger-padding-inline-start:6px]";
+
+// Motion bends the corners back while it stretches the pill; it needs their radius here.
+const PILL_CORNERS = { borderRadius: 15 } as const;
+
+/** The lit pill; presence lets Motion read where it was before the labels change width. */
+const OpenTabPill = ({ isOpen }: { isOpen: boolean }) => (
+  <AnimatePresence initial={false}>
+    {isOpen ? (
+      <m.span
+        animate={PILL_CORNERS}
+        aria-hidden="true"
+        className="notch-pill"
+        initial={false}
+        layoutCrossfade={false}
+        layoutId="notch-pill"
       />
-      {isActive ? <span>{label}</span> : null}
-    </TabsTab>
+    ) : null}
+  </AnimatePresence>
+);
+
+/** One icon tab; its name is a tooltip until the tab writes it out itself. */
+const NotchTab = ({ activeTab, tab }: { activeTab: TabId; tab: TabId }) => {
+  const isActive = activeTab === tab;
+  const { glyph, label } = TABS[tab];
+  const isGear = tab === "general";
+  const writesName = isActive && !isGear;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <TabsTab
+            aria-label={label}
+            className={cn(isGear && GEAR_CIRCLE)}
+            data-named={writesName || undefined}
+            render={<m.button layout="position" layoutDependency={activeTab} />}
+            value={tab}
+          />
+        }
+      >
+        <OpenTabPill isOpen={isActive} />
+        <m.span layout="position" layoutDependency={activeTab}>
+          <DotIcon
+            className={cn("size-[18px]", !isActive && IDLE_GLOW)}
+            name={glyph}
+          />
+        </m.span>
+        {writesName ? <span className="notch-name">{label}</span> : null}
+      </TooltipTrigger>
+      <TooltipContent hidden={writesName} side="bottom">
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 };
 
@@ -29,30 +80,34 @@ export function NotchTabs() {
   const [dictate, selection, ...rest] = NOTCH_TABS;
   return (
     <div className="dark relative flex h-10 shrink-0 items-center pr-[15px] pl-[25px]">
-      <NotchShape />
-      <Tabs className="notch-tabs" onValueChange={openTab} value={activeTab}>
-        <TabsList aria-label="Sections" className="gap-0.5">
-          {renderTab(dictate, activeTab)}
-          {renderTab(selection, activeTab)}
-          <span
-            aria-hidden="true"
-            className="flex h-[30px] w-2.5 items-center justify-center"
+      <NotchMotion>
+        <NotchShape activeTab={activeTab} />
+        <TooltipProvider>
+          <Tabs
+            className="notch-tabs"
+            onValueChange={openTab}
+            value={activeTab}
           >
-            <span className="size-[3px] rounded-full bg-e-fg-3" />
-          </span>
-          {rest.map((tab) => renderTab(tab, activeTab))}
-          <span aria-hidden="true" className="w-[21px]" />
-          <TabsTab aria-label={TABS.general.label} value="general">
-            <DotIcon
-              className={cn(
-                "size-[18px]",
-                activeTab !== "general" && IDLE_GLOW
-              )}
-              name={TABS.general.glyph}
-            />
-          </TabsTab>
-        </TabsList>
-      </Tabs>
+            <TabsList aria-label="Sections" className="gap-0.5">
+              <NotchTab activeTab={activeTab} tab={dictate} />
+              <NotchTab activeTab={activeTab} tab={selection} />
+              <m.span
+                aria-hidden="true"
+                className="flex h-[30px] w-2.5 items-center justify-center"
+                layout="position"
+                layoutDependency={activeTab}
+              >
+                <span className="size-[3px] rounded-full bg-e-fg-3" />
+              </m.span>
+              {rest.map((tab) => (
+                <NotchTab activeTab={activeTab} key={tab} tab={tab} />
+              ))}
+              <span aria-hidden="true" className="w-7" />
+              <NotchTab activeTab={activeTab} tab="general" />
+            </TabsList>
+          </Tabs>
+        </TooltipProvider>
+      </NotchMotion>
     </div>
   );
 }

@@ -192,7 +192,7 @@ pub(super) fn wayland_anchor_edges(placement: OverlayPlacement) -> (bool, bool, 
     }
 }
 
-fn normalized_offset(offset: f64) -> f64 {
+pub(super) fn normalized_offset(offset: f64) -> f64 {
     if offset.is_finite() {
         offset.clamp(0.0, 1.0)
     } else {

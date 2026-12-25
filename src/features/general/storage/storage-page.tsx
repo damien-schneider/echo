@@ -24,7 +24,7 @@ const StorageNotice = ({
       {children}
     </p>
     {onRetry ? (
-      <Button onClick={onRetry} size="sm" variant="surface">
+      <Button onClick={onRetry} size="md" variant="surface">
         Try again
       </Button>
     ) : null}
@@ -64,7 +64,10 @@ export function StoragePage() {
       {entries.length === 0 && !error ? (
         <StorageNotice>{`No models on ${thisDevice()} yet.`}</StorageNotice>
       ) : (
-        <ul aria-label="Models on disk" className="flex flex-col px-5 py-1">
+        <ul
+          aria-label="Models on disk"
+          className="settings-panel flex flex-col"
+        >
           {entries.map((entry) => (
             <StorageModelRow
               entry={entry}

@@ -1,21 +1,21 @@
-/* Mirrors HOVER_TOOLBAR and SIDE_DOCK in surface.rs: each size includes the 10px shoulders. */
+/* Mirrors DOCK_LENGTH, DOCK_DEPTH and GRIP_ALONG in surface.rs; the length includes the 10px shoulders. */
 .echo-island-resident {
   position: relative;
   display: flex;
-  width: 236px;
-  height: 44px;
-  padding-inline: 20px;
+  width: 200px;
+  height: 40px;
+  padding: 0 16px 0 20px;
   contain: layout paint;
   color: var(--e-fg-2);
   pointer-events: auto;
 }
 
-/* One size: a side dock already shows every action, so it never grows. */
+/* The same dock turned: a side dock already shows every action, so it never grows. */
 .echo-island-resident[data-orientation="vertical"] {
   flex-direction: column;
-  width: 48px;
-  height: 170px;
-  padding: 10px 0;
+  width: 40px;
+  height: 200px;
+  padding: 20px 0 16px;
 }
 
 .echo-island-resident[data-expanded="false"] {
@@ -25,9 +25,7 @@
 .echo-island-resident-panel {
   display: flex;
   flex: 1 1 auto;
-  gap: 4px;
   align-items: center;
-  justify-content: center;
 }
 
 .echo-island-resident[data-orientation="vertical"] .echo-island-resident-panel {
@@ -87,22 +85,24 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 16px;
+  width: 36px;
+  height: 20px;
   padding: 0;
   color: var(--e-fg-3);
   pointer-events: auto;
   cursor: grab;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   opacity: 0;
-  transition: opacity 140ms ease-out;
+  transition:
+    opacity 140ms ease-out,
+    color 120ms ease-out;
 }
 
 .echo-island-resident[data-orientation="horizontal"] .echo-island-dock-grip {
-  width: 16px;
-  height: 32px;
+  width: 20px;
+  height: 36px;
 }
 
 .echo-island-dock-grip[data-live="true"] {
@@ -120,6 +120,7 @@
   width: 14px;
   height: 14px;
   pointer-events: none;
+  transition: rotate 220ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .echo-island-resident[data-orientation="horizontal"]
@@ -129,7 +130,7 @@
 
 .echo-island-dock-grip:focus-visible {
   outline: 1px solid var(--e-lit);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
 
 .recording-overlay-root[data-dragging="true"] .echo-island-dock-grip {
@@ -137,15 +138,21 @@
   cursor: grabbing;
 }
 
+/* Half of the 8px between two actions: their targets meet, so no dead strip splits the dock. */
 .echo-island-action-toolbar {
+  --action-reach: 4px;
+  --action-inset: 0 calc(-1 * var(--action-reach));
   display: flex;
   flex: none;
-  gap: 6px;
+  gap: calc(2 * var(--action-reach));
   align-items: center;
+  padding-inline: var(--action-reach);
 }
 
 .echo-island-action-toolbar[data-orientation="vertical"] {
+  --action-inset: calc(-1 * var(--action-reach)) 0;
   flex-direction: column;
+  padding: var(--action-reach) 0;
 }
 
 .echo-island-action-item {
@@ -155,15 +162,9 @@
   line-height: 0;
 }
 
-.echo-island-action-divider {
-  flex: none;
-  width: 3px;
-  height: 3px;
-  background: var(--e-fg-4);
-  border-radius: 999px;
-}
-
 .echo-island .echo-island-action {
+  /* the pill below paints hover, not the island's shared round fill */
+  --hover-fill: transparent;
   --cui-button-height: 28px;
   --cui-button-radius: 999px;
   --cui-button-icon: 14px;
@@ -176,20 +177,36 @@
   --cui-button-shadow: none;
   --cui-button-hover-shadow: none;
   --cui-button-press-shadow: none;
-  scale: 1;
-  transition:
-    scale 120ms cubic-bezier(0.25, 1, 0.5, 1),
-    color 120ms ease-out,
-    background-color 120ms ease-out;
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
 }
 
-/* fill and color land at once; only leaving fades */
-:where(:root:not([data-native-hover])) .echo-island-action:hover,
-.echo-island-action[data-hovered] {
-  --cui-button-background: var(--e-fill-2);
-  --cui-button-foreground: var(--e-fg-1);
-  scale: 1.06;
-  transition-property: scale;
+/* The pill reaches along the dock, so its ends run 6px inside the dock's own rounded end. */
+.echo-island-action::before,
+.echo-island-action::after {
+  position: absolute;
+  inset: var(--action-inset);
+  content: "";
+}
+
+/* ::after holds the full target while the pill grows into it. */
+.echo-island-action::before {
+  z-index: -1;
+  background: var(--e-fill-2);
+  border-radius: 14px;
+  opacity: 0;
+  scale: 0.86;
+  transition:
+    opacity 120ms ease-out,
+    scale 160ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+:where(:root:not([data-native-hover]))
+  .echo-island-action:hover:not(:disabled)::before,
+.echo-island-action[data-hovered]:not(:disabled)::before {
+  opacity: 1;
+  scale: 1;
 }
 
 .echo-island-action[data-active="true"] {
@@ -197,20 +214,28 @@
 }
 
 .echo-island-action:focus-visible {
-  outline: 1px solid var(--e-lit);
-  outline-offset: 1px;
+  outline: none;
 }
 
-.echo-island-action:active {
-  scale: 0.9;
+.echo-island-action:focus-visible::before {
+  outline: 1px solid var(--e-lit);
+  outline-offset: -1px;
+  opacity: 1;
+  scale: 1;
+}
+
+.echo-island-action:active:not(:disabled)::before {
+  scale: 0.92;
   transition-duration: 80ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .echo-island-dock-grip,
+  .echo-island-dock-grip-icon,
   .echo-island-resident,
   .echo-island-resident-actions,
-  .echo-island-action {
+  .echo-island-action,
+  .echo-island-action::before {
     transition: none;
     animation: none;
   }

@@ -31,7 +31,7 @@ export function HistoryLimit() {
           }
           iconOnly
           onClick={() => step("fewer")}
-          size="sm"
+          size="md"
           variant="surface"
         >
           <DotIcon name="minus" size={13} />
@@ -49,7 +49,7 @@ export function HistoryLimit() {
           }
           iconOnly
           onClick={() => step("more")}
-          size="sm"
+          size="md"
           variant="surface"
         >
           <DotIcon name="plus" size={13} />

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 import { RevealFolderButton } from "@/components/ui/reveal-folder-button";
 import { ClearTypedButton } from "@/features/history/clear-typed-button";
 import {
@@ -7,11 +7,11 @@ import {
 } from "@/features/history/feed/history-sources-store";
 import { FilesPage } from "@/features/history/files/files-page";
 import { HistoryListPage } from "@/features/history/list/history-list-page";
-import { usePlaybackStore } from "@/features/history/playback/playback-store";
 import { HistoryErrorState } from "@/features/history/states/history-error-state";
 import { useHistoryRailBadges } from "@/features/history/use-history-rail-badges";
 import type { SubPageId } from "@/features/navigation/navigation";
 import { useActivePage } from "@/features/navigation/navigation-store";
+import { useStopPlaybackOnLeave } from "@/features/playback/playback-store";
 import { TabPage } from "@/features/shell/tab-page";
 
 const HISTORY_PAGES: Record<SubPageId<"history">, () => ReactNode> = {
@@ -26,7 +26,7 @@ export function HistoryTab() {
   const page = useActivePage("history");
   useHistorySources();
   useHistoryRailBadges();
-  useEffect(() => () => usePlaybackStore.getState().stop(), []);
+  useStopPlaybackOnLeave();
   return (
     <TabPage
       actions={

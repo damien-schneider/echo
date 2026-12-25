@@ -8,6 +8,7 @@ import {
   waitForTauriListener,
 } from "@e2e/fixtures";
 import { builtInMacBookProNotch } from "@e2e/overlay-chat/notch";
+import { settledFrame } from "@e2e/overlay-island-probe";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 test("chat puts the caret in the message box as it opens and closes on Escape", async ({
@@ -59,7 +60,7 @@ test("chat offers the selected model's download inline", async ({ page }) => {
     state: "not_downloaded",
   });
   await expect(
-    page.getByText("Gemma 4 E2B · Private, on-device")
+    page.getByText("Gemma 4 E2B, private on this device")
   ).toBeVisible();
   await expect(
     page
@@ -79,7 +80,7 @@ test("chat offers the selected model's download inline", async ({ page }) => {
     percentage: 50,
     total: 3_427_880_384,
   });
-  await expect(page.getByText("Downloading Gemma 4 E2B · 50%")).toBeVisible();
+  await expect(page.getByText("Downloading Gemma 4 E2B: 50%")).toBeVisible();
 });
 
 test("chat repair reports its reason and visibly starts recovery", async ({
@@ -199,6 +200,7 @@ const openNotchedChat = async (page: Page) => {
   await expect
     .poll(async () => (await morph.boundingBox())?.width ?? 0)
     .toBeGreaterThanOrEqual(570);
+  await settledFrame(hud.locator(".echo-island-hud-flank").first());
 };
 
 const assertNotchFlankGeometry = async (page: Page) => {

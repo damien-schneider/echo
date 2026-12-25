@@ -21,7 +21,7 @@ const PermissionBanner = ({ permission }: { permission: MacosPermission }) => {
   return (
     <section
       aria-live="polite"
-      className="mb-4 flex items-center justify-between gap-4 rounded-lg border border-border p-4"
+      className="mb-4 flex items-center justify-between gap-4 rounded-(--radius-panel) bg-e-fill-1 px-6 py-4"
       role={isError ? "alert" : "status"}
     >
       <div className="min-w-0">

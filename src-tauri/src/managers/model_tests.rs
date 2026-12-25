@@ -85,6 +85,21 @@ mod transcription_profile_tests {
     }
 
     #[test]
+    fn each_size_names_the_whisper_model_it_runs() {
+        let names = transcription_profile_statuses(TranscriptionModelSize::Small, |_| {
+            ProfileArtifact::default()
+        })
+        .into_iter()
+        .map(|status| status.model_name)
+        .collect::<Vec<_>>();
+
+        assert_eq!(
+            names,
+            ["Whisper Small", "Whisper Large v3 Turbo", "Whisper Large v3"]
+        );
+    }
+
+    #[test]
     fn profile_statuses_derive_active_and_download_state() {
         let statuses =
             transcription_profile_statuses(TranscriptionModelSize::Medium, |id| ProfileArtifact {
@@ -128,9 +143,10 @@ mod transcription_profile_tests {
         let json = serde_json::to_value(status).unwrap();
         let object = json.as_object().unwrap();
 
-        assert_eq!(object.len(), 10);
+        assert_eq!(object.len(), 11);
         assert!(object.contains_key("size"));
         assert!(object.contains_key("label"));
+        assert!(object.contains_key("model_name"));
         assert!(object.contains_key("description"));
         assert!(object.contains_key("download_size_mb"));
         assert!(object.contains_key("is_downloaded"));

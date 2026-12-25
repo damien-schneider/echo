@@ -1,5 +1,4 @@
 use super::{advance, glide_start, is_at_rest, GlideMotion, GlidePoint};
-use crate::overlay::layout::OverlayFrame;
 
 const FRAME: f64 = 1.0 / 120.0;
 
@@ -59,45 +58,18 @@ fn a_stalled_tick_does_not_fling_the_window_past_its_dock() {
 }
 
 #[test]
-fn a_same_shaped_window_glides_from_exactly_where_it_was_let_go() {
-    let dropped = OverlayFrame {
-        height: 236.0,
-        width: 48.0,
-        x: 700.0,
-        y: 300.0,
-    };
-    let landing = OverlayFrame {
-        x: 1392.0,
-        y: 120.0,
-        ..dropped
-    };
+fn a_window_reappears_with_its_grip_where_it_was_let_go() {
+    // a side dock dropped at (700, 300), its grip at (24, 34) inside the window
+    let held_grip = GlidePoint { x: 724.0, y: 334.0 };
+
+    // same edge: the window has not moved at all
     assert_eq!(
-        glide_start(dropped, landing),
+        glide_start(held_grip, (24.0, 34.0)),
         GlidePoint { x: 700.0, y: 300.0 }
     );
-}
-
-#[test]
-fn a_reshaped_window_reappears_centred_on_the_drop() {
-    let dropped = OverlayFrame {
-        height: 236.0,
-        width: 48.0,
-        x: 700.0,
-        y: 300.0,
-    };
-    let landing = OverlayFrame {
-        height: 48.0,
-        width: 236.0,
-        x: 602.0,
-        y: 852.0,
-    };
-    let start = glide_start(dropped, landing);
+    // turned to a top dock: only the grip stays
     assert_eq!(
-        start.x + landing.width / 2.0,
-        dropped.x + dropped.width / 2.0
-    );
-    assert_eq!(
-        start.y + landing.height / 2.0,
-        dropped.y + dropped.height / 2.0
+        glide_start(held_grip, (34.0, 20.0)),
+        GlidePoint { x: 690.0, y: 314.0 }
     );
 }

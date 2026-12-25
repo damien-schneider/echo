@@ -3,16 +3,13 @@ import { ClamshellMicrophoneSelector } from "@/components/settings/clamshell-mic
 import { EchoShortcut } from "@/components/settings/echo-shortcut";
 import { MicrophoneSelector } from "@/components/settings/microphone-selector";
 import { PushToTalk } from "@/components/settings/push-to-talk";
-import { CaptureFacts } from "@/features/dictate/record/capture-facts";
-import { StagePanel } from "@/features/dictate/stage-panel";
+import { LastDictationStrip } from "@/features/dictate/last-dictation/last-dictation-strip";
 import { SettingsSection } from "@/features/settings/settings-section";
 
 export function RecordPage() {
   return (
     <>
-      <StagePanel spacing="tight">
-        <CaptureFacts />
-      </StagePanel>
+      <LastDictationStrip />
       <SettingsSection
         description="Works in every app, even with this window closed."
         title="Shortcut"

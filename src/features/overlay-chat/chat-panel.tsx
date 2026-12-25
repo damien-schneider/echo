@@ -93,7 +93,7 @@ const ChatHeaderEnd = ({
       >
         <span className="sr-only">Answering with </span>
         {modelName}
-        <span aria-hidden="true"> · Private, on-device</span>
+        <span aria-hidden="true">, private on this device</span>
       </p>
     ) : null}
     <CloseChatButton onClose={onClose} />

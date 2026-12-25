@@ -1,8 +1,8 @@
 import { visibleTranscript } from "@/features/meeting/transcript-order";
 import { type LiveLine, liveLines } from "@/features/meetings/live/live-lines";
+import { SpeakerLine } from "@/features/meetings/shared/speaker-line";
 import { useMeetingModel } from "@/features/model-download/use-meeting-model";
 import { cn } from "@/lib/utils";
-import { formatClock } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 const SHOWN_LINES = 6;
@@ -76,14 +76,11 @@ export const LiveTranscript = () => {
             )}
             key={line.key}
           >
-            <span
-              className={cn(
-                "font-mono text-[10.5px] uppercase tracking-[1px]",
-                newest ? "text-e-fg-1" : "text-e-fg-2"
-              )}
-            >
-              {line.speaker} · {formatClock(line.startMs / 1000)}
-            </span>
+            <SpeakerLine
+              isCurrent={newest}
+              speaker={line.speaker}
+              startMs={line.startMs}
+            />
             <LineText line={line} newest={newest} />
           </li>
         );

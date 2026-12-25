@@ -10,11 +10,11 @@ import {
   FIX_WORDS_ATTRIBUTE,
   useFixWordStore,
 } from "@/features/history/list/fix-word-store";
-import { PlayCapsule } from "@/features/history/playback/play-capsule";
-import { usePlaybackStore } from "@/features/history/playback/playback-store";
-import { useRecording } from "@/features/history/playback/use-recording";
-import { WaveformScrubber } from "@/features/history/playback/waveform-scrubber";
-import { clockTime } from "@/lib/utils/time-format";
+import { DotPlayButton } from "@/features/playback/dot-play-button";
+import { usePlaybackStore } from "@/features/playback/playback-store";
+import { useRecording } from "@/features/playback/use-recording";
+import { WaveformScrubber } from "@/features/playback/waveform-scrubber";
+import { clockTime, formatClock } from "@/lib/utils/time-format";
 
 const LEAD_GLYPHS: Record<FeedEntry["kind"], DotGlyphName> = {
   capture: "bookmark",
@@ -30,50 +30,43 @@ const LEAD_LABELS: Record<FeedEntry["kind"], string> = {
 
 function GlyphLead({ kind }: { kind: FeedEntry["kind"] }) {
   return (
-    <span className="flex size-[30px] items-center justify-center text-e-fg-2">
+    <span className="flex size-9 items-center justify-center text-e-fg-2">
       <DotIcon label={LEAD_LABELS[kind]} name={LEAD_GLYPHS[kind]} size={13} />
     </span>
   );
 }
 
-function DictationLead({
-  entryId,
-  fileName,
-}: {
-  entryId: number;
-  fileName: string;
-}) {
-  const recording = useRecording(fileName);
-  if (recording.status !== "ready") {
-    return <GlyphLead kind="dictation" />;
-  }
+function PlayLead({ entryId, src }: { entryId: number; src: string }) {
+  const playing = usePlaybackStore(
+    (state) => state.entryId === entryId && state.playing
+  );
+  const toggle = usePlaybackStore((state) => state.toggle);
   return (
-    <PlayCapsule
-      duration={recording.duration}
-      entryId={entryId}
-      src={recording.src}
+    <DotPlayButton
+      label={playing ? "Pause recording" : "Play recording"}
+      onClick={() => toggle(entryId, src)}
+      playing={playing}
     />
   );
 }
 
-function EntryMeta({ item }: { item: FeedEntry }) {
+interface EntryMetaProps {
+  item: FeedEntry;
+  /** Seconds of the recording, once known. */
+  length?: number;
+}
+
+function EntryMeta({ item, length }: EntryMetaProps) {
   const saved = item.kind === "dictation" && item.entry.saved;
   return (
-    <p className="flex flex-wrap items-center gap-1.5 text-[12px]">
+    <p className="flex flex-wrap items-center gap-x-3 text-[12px] text-e-fg-3 tabular-nums">
       {item.app ? (
-        <>
-          <span className="font-medium text-e-fg-2">{item.app}</span>
-          <span aria-hidden="true" className="text-e-fg-4">
-            ·
-          </span>
-        </>
+        <span className="font-medium text-e-fg-2">{item.app}</span>
       ) : null}
-      <time
-        className="text-e-fg-3"
-        dateTime={dateOfSeconds(item.timestamp).toISOString()}
-      >
+      <time dateTime={dateOfSeconds(item.timestamp).toISOString()}>
         {clockTime(dateOfSeconds(item.timestamp))}
       </time>
+      {length === undefined ? null : <span>{formatClock(length)}</span>}
       {saved ? (
         <DotIcon
           className="text-e-fg-2"
@@ -114,25 +107,37 @@ function EntryText({
   );
 }
 
-/** One History row: lead (play or kind glyph), text, meta, hover actions in reserved space. */
-export function HistoryEntryRow({ item }: { item: FeedEntry }) {
+function LoadedWaveform() {
+  const position = usePlaybackStore((state) => state.position);
+  return (
+    <div className="flex items-center gap-2.5 pt-1.5 pb-0.5">
+      <WaveformScrubber />
+      <span className="type-mono text-[11px] text-e-fg-3">
+        {formatClock(position)}
+      </span>
+    </div>
+  );
+}
+
+interface EntryRowProps {
+  item: FeedEntry;
+  lead: ReactNode;
+  length?: number;
+}
+
+/** Lead (play or kind glyph), text, meta, hover actions in reserved space. */
+function EntryRow({ item, lead, length }: EntryRowProps) {
   const fixing = useFixWordStore((state) =>
     state.target?.entryKey === item.key ? state.target.span : null
   );
   const clearFixing = useFixWordStore((state) => state.clear);
-  const isPlaying = usePlaybackStore(
+  const isLoaded = usePlaybackStore(
     (state) => item.kind === "dictation" && state.entryId === item.entry.id
   );
   const canFixWords = item.kind === "dictation" && item.text.trim() !== "";
-  let lead: ReactNode = <GlyphLead kind={item.kind} />;
-  if (item.kind === "dictation") {
-    lead = (
-      <DictationLead entryId={item.entry.id} fileName={item.entry.file_name} />
-    );
-  }
   return (
-    <li className="group/entry flex gap-3.5 px-6 py-3.5">
-      <div className="w-[62px] shrink-0">{lead}</div>
+    <li className="group/entry hover-fill mx-3 flex gap-3.5 rounded-(--radius-panel) px-3 py-3">
+      <div className="w-9 shrink-0">{lead}</div>
       <div className="flex min-w-0 flex-1 flex-col gap-[7px]">
         <div className="flow-root">
           <div className="float-right -my-[7.5px] ml-3.5 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/entry:opacity-100">
@@ -151,9 +156,34 @@ export function HistoryEntryRow({ item }: { item: FeedEntry }) {
             onDone={clearFixing}
           />
         ) : null}
-        <EntryMeta item={item} />
-        {isPlaying ? <WaveformScrubber /> : null}
+        <EntryMeta item={item} length={length} />
+        {isLoaded ? <LoadedWaveform /> : null}
       </div>
     </li>
+  );
+}
+
+type DictationItem = Extract<FeedEntry, { kind: "dictation" }>;
+
+function DictationRow({ item }: { item: DictationItem }) {
+  const recording = useRecording(item.entry.file_name);
+  if (recording.status !== "ready") {
+    return <EntryRow item={item} lead={<GlyphLead kind="dictation" />} />;
+  }
+  return (
+    <EntryRow
+      item={item}
+      lead={<PlayLead entryId={item.entry.id} src={recording.src} />}
+      length={recording.duration}
+    />
+  );
+}
+
+/** One History entry; a dictation also plays back. */
+export function HistoryEntryRow({ item }: { item: FeedEntry }) {
+  return item.kind === "dictation" ? (
+    <DictationRow item={item} />
+  ) : (
+    <EntryRow item={item} lead={<GlyphLead kind={item.kind} />} />
   );
 }

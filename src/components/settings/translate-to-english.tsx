@@ -1,30 +1,25 @@
 import { Switch } from "@ctrl-ui/react/ui/switch";
-import { useId } from "react";
+import { SettingRow } from "@/features/settings/setting-row";
 import {
   useIsSettingUpdating,
   useSetting,
   useSettingsStore,
 } from "@/stores/settings-store";
 
-/** Inline "Translate to English" switch for the Transcribe settings line. */
+/** Writes English whatever language you speak. */
 export const TranslateToEnglish = () => {
-  const id = useId();
   const translateToEnglish = useSetting("translate_to_english");
   const updating = useIsSettingUpdating("translate_to_english");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   return (
-    <div className="flex items-center gap-3">
-      <label className="text-[13px] text-e-fg-3" htmlFor={id}>
-        Translate to English
-      </label>
+    <SettingRow title="Translate to English">
       <Switch
         checked={translateToEnglish === true}
         disabled={updating || translateToEnglish === undefined}
-        id={id}
         onCheckedChange={(enabled) =>
           updateSetting("translate_to_english", enabled)
         }
       />
-    </div>
+    </SettingRow>
   );
 };

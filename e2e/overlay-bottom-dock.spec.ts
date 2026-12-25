@@ -75,7 +75,7 @@ test("hovered, a bottom dock hangs from its edge as one toolbar with settings in
   const frame = await settledFrame(morph);
   expect(Math.round(620 - frame.y - frame.height)).toBe(0);
   expect([Math.round(frame.width), Math.round(frame.height)]).toEqual([
-    236, 44,
+    200, 40,
   ]);
 
   const settingsBox = await requiredBox(settings);

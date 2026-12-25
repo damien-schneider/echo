@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { MonoLabel } from "@/features/settings/mono-label";
 import { cn } from "@/lib/utils";
 
 interface StatFigureProps {
@@ -10,7 +9,7 @@ interface StatFigureProps {
   value: ReactNode;
 }
 
-/** Big Doto number with its unit and a mono caption, as in General › Storage ("4.2 GB · ON THIS MAC"). */
+/** Big Doto number with its unit, and what it counts underneath. */
 export function StatFigure({
   value,
   unit,
@@ -32,9 +31,7 @@ export function StatFigure({
           <span className="text-[12px] text-e-fg-2 leading-[1.6]">{unit}</span>
         ) : null}
       </p>
-      <MonoLabel size="sm" tone="lit">
-        {caption}
-      </MonoLabel>
+      <span className="type-row-desc text-e-fg-2">{caption}</span>
     </div>
   );
 }

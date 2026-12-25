@@ -1,7 +1,6 @@
-use super::{grab_offset, held_island, painted_preview, preview_paint, PreviewPaint, SnapTarget};
+use super::{grab_along, held_placement, painted_preview, preview_paint, PreviewPaint, SnapTarget};
 use crate::overlay::layout::{
-    compute_overlay_geometry_for_size, dock_location_from_frame, MonitorBounds, OverlayFrame,
-    OverlayPlacement,
+    compute_overlay_geometry_for_size, MonitorBounds, OverlayFrame, OverlayPlacement,
 };
 use crate::settings::{OverlayDockEdge, OverlayPosition};
 
@@ -104,36 +103,62 @@ fn crossing_screens_remounts_the_preview_over_the_new_monitor() {
     assert_eq!(preview_paint(Some(painted), next), PreviewPaint::Mount);
 }
 
-#[test]
-fn a_grip_held_near_the_end_previews_the_dock_level_with_the_island() {
-    let docked = OverlayFrame {
-        height: 236.0,
-        width: 48.0,
-        x: 1392.0,
-        y: 332.0,
-    };
-    let grip = OverlayFrame {
+const RIGHT_DOCK: OverlayFrame = OverlayFrame {
+    height: 200.0,
+    width: 40.0,
+    x: 1400.0,
+    y: 332.0,
+};
+
+fn pointer_at(x: f64, y: f64) -> OverlayFrame {
+    OverlayFrame {
         height: 0.0,
         width: 0.0,
-        x: 1416.0,
-        y: 360.0,
-    };
-    let grab = grab_offset(docked, grip);
-    // pulled straight off the edge: the island keeps its height, the pointer stays at the grip
-    let pulled = OverlayFrame { x: 1180.0, ..grip };
+        x,
+        y,
+    }
+}
 
-    let (dock_edge, dock_offset) = dock_location_from_frame(MONITOR, held_island(pulled, grab));
-    let placement = OverlayPlacement {
-        dock_edge,
-        dock_offset,
-        position: OverlayPosition::Edge,
-    };
-    let (_, preview_y, _, preview_height) =
-        compute_overlay_geometry_for_size(MONITOR, placement, docked.width, docked.height);
+/// The right dock held by its grip, with the pointer now at `pointer`.
+fn pulled_to(pointer: OverlayFrame) -> OverlayPlacement {
+    let along = grab_along(
+        OverlayDockEdge::Right,
+        RIGHT_DOCK,
+        pointer_at(1420.0, 362.0),
+    );
+    held_placement(MONITOR, pointer, along, OverlayDockEdge::Right)
+}
 
-    assert_eq!(dock_edge, OverlayDockEdge::Right);
+#[test]
+fn pulled_straight_off_its_edge_the_dock_previews_level_with_where_it_was() {
+    let placement = pulled_to(pointer_at(1180.0, 362.0));
+    let (_, y, _, _) = compute_overlay_geometry_for_size(MONITOR, placement, 40.0, 200.0);
+
+    assert_eq!(placement.dock_edge, OverlayDockEdge::Right);
+    assert!((y - RIGHT_DOCK.y).abs() < 0.001);
+}
+
+#[test]
+fn pulled_to_another_edge_the_dock_unfolds_from_the_held_grip() {
+    let placement = pulled_to(pointer_at(700.0, 60.0));
+    let (x, _, _, _) = compute_overlay_geometry_for_size(MONITOR, placement, 200.0, 40.0);
+
+    assert_eq!(placement.dock_edge, OverlayDockEdge::Top);
+    assert!((x + 30.0 - 700.0).abs() < 0.001);
+}
+
+#[test]
+fn a_dock_in_a_corner_stays_on_its_edge_when_only_picked_up() {
+    let docked = OverlayFrame {
+        y: 0.0,
+        ..RIGHT_DOCK
+    };
+    // the grip sits nearer to the top edge than to its own
+    let grip = pointer_at(1412.0, 22.0);
+    let along = grab_along(OverlayDockEdge::Right, docked, grip);
+
     assert_eq!(
-        preview_y + preview_height / 2.0,
-        docked.y + docked.height / 2.0
+        held_placement(MONITOR, grip, along, OverlayDockEdge::Right).dock_edge,
+        OverlayDockEdge::Right
     );
 }

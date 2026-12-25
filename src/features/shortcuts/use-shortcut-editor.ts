@@ -55,7 +55,8 @@ const listenWhileRecording = ({
     }
   };
   const handleClick = (event: MouseEvent) => {
-    if (event.target instanceof Node && !container?.contains(event.target)) {
+    // The path is fixed at dispatch; the clicked keycap may already be replaced.
+    if (container && !event.composedPath().includes(container)) {
       onCancel();
     }
   };

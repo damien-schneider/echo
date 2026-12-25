@@ -15,9 +15,10 @@ import {
 import { MetaLine } from "@/features/meetings/shared/meta-line";
 import { openMeeting } from "@/features/meetings/shared/open-meeting";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { DotPlayButton } from "@/features/playback/dot-play-button";
 import type { Meeting } from "@/lib/types";
 import { errorMessage } from "@/lib/utils";
-import { clockTime, formatClock } from "@/lib/utils/time-format";
+import { clockTime } from "@/lib/utils/time-format";
 import { useMeetingStore } from "@/stores/meeting-store";
 
 export interface TranscribeControl {
@@ -26,34 +27,26 @@ export interface TranscribeControl {
   transcribe: (meetingId: number) => void;
 }
 
-const PlayCapsule = ({ meeting }: { meeting: Meeting }) => {
+const EntryLead = ({ meeting }: { meeting: Meeting }) => {
   if (meeting.status === "recording") {
     return (
-      <span className="flex h-7 items-center gap-1.5 px-2.5 font-mono text-[11px] text-e-rec-text">
-        <span className="size-1.5 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
-        REC
+      <span className="flex size-9 items-center justify-center">
+        <span className="size-2 rounded-full bg-e-rec shadow-[0_0_8px_var(--e-rec-glow)]" />
       </span>
     );
   }
   return (
-    <Button
-      aria-label={`Play ${meeting.title}`}
+    <DotPlayButton
+      label={`Play ${meeting.title}`}
       onClick={() => openMeeting(meeting.id, { play: true })}
-      size="sm"
-      variant="surface"
-    >
-      <DotIcon name="play" />
-      <span className="font-mono text-[11px] tabular-nums">
-        {formatClock((meeting.duration_ms ?? 0) / 1000)}
-      </span>
-    </Button>
+    />
   );
 };
 
 const EntryActions = ({ meeting }: { meeting: Meeting }) => {
   const deleteMeeting = useMeetingStore((s) => s.deleteMeeting);
   return (
-    <div className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+    <div className="relative z-1 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
       <ConfirmButton
         iconOnly
         label={`Delete ${meeting.title}`}
@@ -96,14 +89,14 @@ export const MeetingEntry = ({ meeting, transcription }: MeetingEntryProps) => {
   return (
     <article
       aria-label={meeting.title}
-      className="group flex items-start gap-3.5 px-6 py-3.5"
+      className="group hover-fill relative mx-3 flex items-start gap-3.5 rounded-(--radius-panel) px-3 py-3"
     >
-      <div className="w-18 shrink-0">
-        <PlayCapsule meeting={meeting} />
+      <div className="relative z-1 w-9 shrink-0">
+        <EntryLead meeting={meeting} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-[7px]">
         <button
-          className="flex flex-col gap-[7px] text-left outline-none focus-visible:underline"
+          className="row-target flex flex-col gap-[7px]"
           onClick={() => openEntry(meeting)}
           type="button"
         >
@@ -112,7 +105,11 @@ export const MeetingEntry = ({ meeting, transcription }: MeetingEntryProps) => {
           </span>
           <MetaLine
             lead={clockTime(meetingDate(meeting))}
-            parts={[formatLength(meeting.duration_ms)]}
+            parts={[
+              status === "recording"
+                ? "Recording now"
+                : formatLength(meeting.duration_ms),
+            ]}
           />
         </button>
         {status === "processing" ? (
@@ -124,12 +121,14 @@ export const MeetingEntry = ({ meeting, transcription }: MeetingEntryProps) => {
         <EntryActions meeting={meeting} />
       )}
       {needsTranscript(status) ? (
-        <TranscribeButton
-          busy={transcription.pendingId === meeting.id}
-          disabled={transcription.blocked}
-          onTranscribe={() => transcription.transcribe(meeting.id)}
-          status={status}
-        />
+        <div className="relative z-1">
+          <TranscribeButton
+            busy={transcription.pendingId === meeting.id}
+            disabled={transcription.blocked}
+            onTranscribe={() => transcription.transcribe(meeting.id)}
+            status={status}
+          />
+        </div>
       ) : null}
     </article>
   );

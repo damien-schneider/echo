@@ -10,8 +10,6 @@ const voiceCommandsAreAvailable = getNormalizedOsPlatform() !== "linux";
 /** Every feature that runs on the rewriting model, and where it starts. */
 export function WhereItRuns() {
   const facts = useSelectionKeyFacts();
-  const polishKeys = facts.polish.keys.join(" ");
-  const chatKeys = facts.chat.keys.join(" ");
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
@@ -19,14 +17,11 @@ export function WhereItRuns() {
         title="Where it runs"
       />
       <InfoList label="Features that use the model">
-        <InfoRow
-          description={`Rewrites the text you select with ${polishKeys}.`}
-          title="Polish"
-        >
+        <InfoRow description="Rewrites the text you select." title="Polish">
           <KeyCombo keys={facts.polish.keys} size="sm" />
         </InfoRow>
         <InfoRow
-          description={`Answers about the selection in the island with ${chatKeys}.`}
+          description="Answers about the selection in the island."
           title="Chat"
         >
           <KeyCombo keys={facts.chat.keys} size="sm" />
@@ -42,7 +37,7 @@ export function WhereItRuns() {
             description="Runs what you say when no text field has focus."
             title="Voice commands"
           >
-            <RowTag>Selection · Prompts</RowTag>
+            <RowTag>Prompts</RowTag>
           </InfoRow>
         ) : null}
       </InfoList>

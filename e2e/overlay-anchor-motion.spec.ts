@@ -149,32 +149,28 @@ test("gives every resident action clear hover feedback", async ({ page }) => {
     const action = page.getByRole("button", { name });
     // the toolbar's end gutter: inside the silhouette, past the shoulder, off every action
     await resident.hover({ position: { x: 14, y: residentBox.height / 2 } });
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(200);
     const resting = await action.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
-        backgroundColor: style.backgroundColor,
         boxShadow: style.boxShadow,
-        scale: style.scale,
+        pill: getComputedStyle(element, "::before").opacity,
       };
     });
 
     await action.hover();
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(200);
     const hovered = await action.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
-        backgroundColor: style.backgroundColor,
         boxShadow: style.boxShadow,
-        scale: style.scale,
+        pill: getComputedStyle(element, "::before").opacity,
       };
     });
 
-    expect(hovered.backgroundColor, `${name} background`).not.toBe(
-      resting.backgroundColor
-    );
+    expect(resting.pill, `${name} pill at rest`).toBe("0");
+    expect(hovered.pill, `${name} pill under the pointer`).toBe("1");
     expect(hovered.boxShadow, `${name} shadow`).toBe("none");
-    expect(hovered.scale, `${name} scale`).not.toBe(resting.scale);
     await expect(toolbar).toBeVisible();
   }
 });

@@ -87,8 +87,9 @@ export const useModelStore = create<ModelStore>((set, get) => ({
         set({ modelStatus: "unloaded" });
       }
     } catch (error) {
+      console.error("Failed to read transcription status:", error);
       set({
-        error: `Failed to read transcription status: ${error}`,
+        error: "Couldn't check the transcription model.",
         modelStatus: "error",
       });
     }
@@ -100,7 +101,8 @@ export const useModelStore = create<ModelStore>((set, get) => ({
       const profiles = await loadProfilePayload();
       set({ error: null, profiles });
     } catch (error) {
-      set({ error: `Failed to load transcription profiles: ${error}` });
+      console.error("Failed to load transcription profiles:", error);
+      set({ error: "Couldn't load the transcription models." });
     }
   },
   modelStatus: "unloaded",

@@ -12,6 +12,7 @@ const POLISH_CATALOG = [
 const transcriptionProfile = (
   size: string,
   label: string,
+  modelName: string,
   downloadMb: number,
   extra: Record<string, unknown>
 ) => ({
@@ -23,6 +24,7 @@ const transcriptionProfile = (
   is_recommended: false,
   label,
   memory_mb: 500,
+  model_name: modelName,
   partial_download_mb: null,
   size,
   ...extra,
@@ -30,12 +32,14 @@ const transcriptionProfile = (
 
 // Small in use, Medium never fetched, Large paused at 472 MB.
 const PROFILES = [
-  transcriptionProfile("small", "Small", 190, {
+  transcriptionProfile("small", "Small", "Whisper Small", 190, {
     is_active: true,
     is_downloaded: true,
   }),
-  transcriptionProfile("medium", "Medium", 574, {}),
-  transcriptionProfile("large", "Large", 1080, { partial_download_mb: 472 }),
+  transcriptionProfile("medium", "Medium", "Whisper Large v3 Turbo", 574, {}),
+  transcriptionProfile("large", "Large", "Whisper Large v3", 1080, {
+    partial_download_mb: 472,
+  }),
 ];
 
 test.beforeEach(async ({ page }) => {

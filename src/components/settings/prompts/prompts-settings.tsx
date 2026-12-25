@@ -42,7 +42,7 @@ const PromptLibraryState = () => {
         <p className="type-row-desc flex-1 text-e-rec-text" role="alert">
           Couldn't load prompts: {library.message}
         </p>
-        <Button onClick={retry} size="sm" variant="surface">
+        <Button onClick={retry} size="md" variant="surface">
           Retry
         </Button>
       </div>

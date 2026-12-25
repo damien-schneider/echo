@@ -24,7 +24,7 @@ const TONE_CLASSES = {
   ok: "text-e-fg-1",
 } as const satisfies Record<AboutUpdateView["tone"], string>;
 
-/** "Up to date · Check again", or the update in progress, from the real updater. */
+/** Up to date or not, or the update in progress, from the real updater. */
 export function UpdateStatusLine() {
   const { check, install, snapshot } = useUpdateStatus();
   const view = aboutUpdateView(snapshot);

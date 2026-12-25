@@ -39,10 +39,10 @@ export const updateNotice = (
   overrides: Partial<UpdateNotice> = {}
 ): UpdateNotice => ({
   actionLabel: "Update",
-  content: lineContent("notice", "Update available · v0.5.0"),
+  content: lineContent("notice", "Echo 0.5.0 is available"),
   decoration: "none",
   isDismissible: true,
-  text: "Update available · v0.5.0",
+  text: "Echo 0.5.0 is available",
   visualState: "steady",
   ...overrides,
 });

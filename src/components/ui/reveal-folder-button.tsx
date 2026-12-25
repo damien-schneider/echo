@@ -33,7 +33,7 @@ export function RevealFolderButton({
   disabled = false,
   iconOnly = false,
   label = revealFolderLabel(),
-  variant = "ghost",
+  variant = "surface",
 }: RevealFolderButtonProps) {
   if (!iconOnly) {
     return (

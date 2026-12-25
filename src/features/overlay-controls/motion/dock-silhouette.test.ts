@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  DOCK_OUTLINE,
   dockSilhouettePath,
   residentOutline,
 } from "@/features/overlay-controls/motion/dock-silhouette";
@@ -36,28 +37,26 @@ const everyPointOf = (path: string) => subpathsOf(path).flatMap(pointsOf);
 const pairsOf = (path: string) =>
   outlineOf(path).map(({ x, y }) => `${x},${y}`);
 
-const SIDE = residentOutline(
-  { anchor: "right", presentation: "docked" },
-  "actions"
-);
-const OPENED = residentOutline(
-  { anchor: "top", presentation: "docked" },
-  "actions"
-);
 const RESTING = residentOutline(
   { anchor: "top", presentation: "docked" },
   "compact"
 );
 
-const SIDE_DOCK = { anchor: "right", height: 170, width: 48 } as const;
-const docked = dockSilhouettePath({ ...SIDE_DOCK, ...SIDE });
-const lifted = dockSilhouettePath({ ...SIDE_DOCK, ...SIDE, isLifted: true });
-const toolbar = dockSilhouettePath({
+const SIDE_DOCK = {
+  anchor: "right",
+  height: 200,
+  width: 40,
+  ...DOCK_OUTLINE,
+} as const;
+const TOP_DOCK = {
   anchor: "top",
-  height: 44,
-  width: 236,
-  ...OPENED,
-});
+  height: 40,
+  width: 200,
+  ...DOCK_OUTLINE,
+} as const;
+const docked = dockSilhouettePath(SIDE_DOCK);
+const lifted = dockSilhouettePath({ ...SIDE_DOCK, isLifted: true });
+const toolbar = dockSilhouettePath(TOP_DOCK);
 const sliver = dockSilhouettePath({
   anchor: "top",
   height: 8,
@@ -78,7 +77,7 @@ describe("resident outline", () => {
     for (const anchor of ["left", "right"] as const) {
       for (const mode of ["compact", "actions"] as const) {
         expect(residentOutline({ anchor, presentation: "docked" }, mode)).toBe(
-          SIDE
+          DOCK_OUTLINE
         );
       }
     }
@@ -91,7 +90,7 @@ describe("resident outline", () => {
       ).toBe(RESTING);
       expect(
         residentOutline({ anchor, presentation: "docked" }, "actions")
-      ).toBe(OPENED);
+      ).toBe(DOCK_OUTLINE);
     }
   });
 });
@@ -110,8 +109,7 @@ describe("dock silhouette", () => {
     }
   });
 
-  // the design's paths: M0 0h72c-2.2 0-4 1.8-4 4…, M0 0h236c-5.5 0-10 4.5-10 10v14c0 11-9 20-20 20…
-  test("the resting sliver and the opened toolbar trace the design", () => {
+  test("the resting sliver and the opened toolbar flare off their edge, then round away from it", () => {
     expect(pairsOf(sliver)).toEqual(
       expect.arrayContaining(["0,0", "4,4", "8,8", "64,8", "68,4", "72,0"])
     );
@@ -119,44 +117,49 @@ describe("dock silhouette", () => {
       expect.arrayContaining([
         "0,0",
         "10,10",
-        "10,24",
-        "30,44",
-        "206,44",
-        "226,24",
-        "226,10",
-        "236,0",
+        "10,20",
+        "30,40",
+        "170,40",
+        "190,20",
+        "190,10",
+        "200,0",
       ])
     );
   });
 
-  // M48 0c0 5.5-4.5 10-10 10h-20c-9.9 0-18 8.1-18 18v114…
-  test("a right dock flares off its edge, then rounds its far side by 18", () => {
-    expect(pairsOf(docked)).toEqual(
-      expect.arrayContaining([
-        "48,0",
-        "38,10",
-        "18,10",
-        "0,28",
-        "0,142",
-        "18,160",
-        "38,160",
-        "48,170",
-      ])
-    );
+  // moving to another edge turns the dock, it does not restyle it
+  test("a side dock is the top dock turned a quarter", () => {
+    const turned = outlineOf(toolbar).map(({ x, y }) => ({
+      x: SIDE_DOCK.width - y,
+      y: x,
+    }));
+    expect(outlineOf(docked)).toEqual(turned);
   });
 
-  // the shoulders fold away, they don't turn into extra panel past the end buttons
-  test("a lifted island keeps the length it had docked", () => {
-    const along = outlineOf(lifted).map((point) => point.y);
-    expect(Math.min(...along)).toBe(SIDE.shoulder);
-    expect(Math.max(...along)).toBe(SIDE_DOCK.height - SIDE.shoulder);
+  // a disc is the one shape an edge change cannot show; its middle is where the grip sits
+  test("a lifted dock is the same disc round its grip at every edge", () => {
+    const discOf = (path: string) => {
+      const points = outlineOf(path);
+      const xs = points.map((point) => point.x);
+      const ys = points.map((point) => point.y);
+      return {
+        bottom: Math.max(...ys),
+        left: Math.min(...xs),
+        right: Math.max(...xs),
+        top: Math.min(...ys),
+      };
+    };
+    expect(discOf(lifted)).toEqual({ bottom: 50, left: 0, right: 40, top: 10 });
+    expect(discOf(dockSilhouettePath({ ...TOP_DOCK, isLifted: true }))).toEqual(
+      { bottom: 40, left: 10, right: 50, top: 0 }
+    );
   });
 
   test("the outline never leaves its frame", () => {
     const frames = [
-      { height: 170, path: docked, width: 48 },
-      { height: 170, path: lifted, width: 48 },
-      { height: 44, path: toolbar, width: 236 },
+      { height: 200, path: docked, width: 40 },
+      { height: 200, path: lifted, width: 40 },
+      { height: 40, path: toolbar, width: 200 },
       { height: 8, path: sliver, width: 72 },
     ];
     for (const { height, path, width } of frames) {
@@ -175,9 +178,9 @@ describe("dock silhouette", () => {
       outlineOf(docked).map((point) => point.y),
       outlineOf(toolbar).map((point) => point.x),
       outlineOf(sliver).map((point) => point.x),
-      outlineOf(
-        dockSilhouettePath({ anchor: "top", height: 5, width: 38, ...OPENED })
-      ).map((point) => point.x),
+      outlineOf(dockSilhouettePath({ ...TOP_DOCK, height: 5, width: 38 })).map(
+        (point) => point.x
+      ),
     ];
     for (const run of runs) {
       expect(run).toEqual(run.toSorted((first, second) => first - second));
@@ -186,8 +189,8 @@ describe("dock silhouette", () => {
 
   test("right and bottom anchors mirror left and top", () => {
     const mirrors = [
-      { from: "left", height: 170, to: "right", width: 48, ...SIDE },
-      { from: "top", height: 44, to: "bottom", width: 236, ...OPENED },
+      { ...SIDE_DOCK, from: "left", to: "right" },
+      { ...TOP_DOCK, from: "top", to: "bottom" },
     ] as const;
     for (const { from, to, ...options } of mirrors) {
       const source = everyPointOf(

@@ -37,7 +37,7 @@ export function SettingsSection({
         {action}
       </div>
       {children ? (
-        <div className="py-1 [--muted-foreground:var(--e-fg-3)]">
+        <div className="settings-panel [--muted-foreground:var(--e-fg-3)]">
           <FieldGroup variant="card">{children}</FieldGroup>
         </div>
       ) : null}
