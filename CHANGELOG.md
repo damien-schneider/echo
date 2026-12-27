@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.8.25] - 2026-12-27
+
+### Added
+- Chat can do things, not only answer. Ask it to open an app, a folder or a website, save or find a note, search your past dictations and meetings, or work out a sum or a date. Each step it takes shows in the answer, and a step that fails says why. This needs the Qwen3 4B model.
+- Build your own tools in Selection > Tools. A tool opens the apps and links you list, in order. Group tools into packs, turn a pack off when you don't need it, and run a tool by asking for it or by typing `/` in Chat.
+- Past chats are kept on your computer. Reopen one from the clock button and carry on, with the text it was about. Delete one with two clicks.
+- In Chat, insert an answer into the text you were writing or over your selection (macOS, Windows and Linux with X11), copy it, or ask for another one. Press the up arrow to edit your last question.
+- Prompts have a real editor, with undo, find and four templates to start from. Type `{{` to insert today's date, the app in front or the text you copied last. Try a draft on a sample and see what it changes before you save it. Leave without saving and your draft is still there next time.
+- Duplicate a built-in prompt to change it.
+
+### Changed
+- Echo has a new look. The main window has five tabs (Dictate, Selection, History, Meetings and General), a search across settings, and light and dark themes. The island, the chat and the panels follow the same design.
+- Recordings play the same way everywhere. Dictate, History and Meetings show a waveform you can click to jump through a recording.
+- On new Windows and Linux installs, the shortcuts are Ctrl+Shift+Space to dictate, Ctrl+Shift+1 for Polish and Ctrl+Shift+2 for Chat. The old ones often belonged to another app. If you already use Echo, yours stay as they are.
+- On Windows and Linux, the setting that records what you type is gone. Echo has no way there to skip an app such as your password manager.
+
+### Fixed
+- Echo could write the beginning of a dictation to its log file. It no longer does.
+- A dictation or a Polish could erase an image or a file you had copied. Echo now puts back what you had copied.
+- An answer cut short by the model could replace your whole text. Echo now says the text is too long and changes nothing.
+- The language model could keep up to 8 GB of old prompts in memory.
+- Prompts you wrote yourself sometimes answered in English when your text was in another language.
+- Changing a setting could have no effect on the island until you restarted Echo.
+- On Windows, Echo ships the system libraries it needs, so it starts on a PC that never had them. The language model no longer opens a console window, and it closes before an update installs.
+- On Windows, a meeting records the other side of the call, not only your microphone.
+- On Windows, the island stays in place when your screens use different scales, and no longer blocks clicks around it. The window has one title bar instead of two.
+- On Windows and Linux, keys still held from a shortcut no longer turn a copy or a paste into another command.
+- On Linux, Echo could close when you opened the chat on Wayland, or when a meeting recorded the other side of the call.
+- On Linux, when your desktop doesn't let apps use global shortcuts, Echo says so instead of staying silent.
+- On Linux, the .deb and .rpm packages list every library Echo needs.
+
 ## [0.8.24] - 2026-12-02
 
 ### Fixed
