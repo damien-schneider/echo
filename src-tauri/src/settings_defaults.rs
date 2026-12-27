@@ -99,30 +99,12 @@ pub(super) fn get_default_shortcut() -> &'static str {
     }
 }
 
-/// Linux Wayland uses Ctrl+Shift+Space to avoid key leak (shortcuts don't consume events).
+/// Ctrl+Space belongs to code completion and to the Chinese keyboard on Windows, and Ctrl+Alt is AltGr there.
 pub(super) fn release_default_shortcut() -> &'static str {
-    #[cfg(target_os = "windows")]
-    {
-        "ctrl+space"
-    }
-    #[cfg(target_os = "macos")]
-    {
+    if cfg!(target_os = "macos") {
         "option+space"
-    }
-    #[cfg(target_os = "linux")]
-    {
-        if std::env::var("XDG_SESSION_TYPE")
-            .map(|s| s.eq_ignore_ascii_case("wayland"))
-            .unwrap_or(false)
-        {
-            "ctrl+shift+space"
-        } else {
-            "ctrl+space"
-        }
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        "alt+space"
+    } else {
+        "ctrl+shift+space"
     }
 }
 
@@ -145,19 +127,28 @@ pub(super) struct ActionShortcut {
     pub(super) dev: &'static str,
 }
 
+/// Alt+1 and Alt+2 switch tabs in Linux browsers and open tool windows in code editors.
+const fn release_action_shortcut(mac: &'static str, elsewhere: &'static str) -> &'static str {
+    if cfg!(target_os = "macos") {
+        mac
+    } else {
+        elsewhere
+    }
+}
+
 pub(super) const ACTION_SHORTCUTS: [ActionShortcut; 2] = [
     ActionShortcut {
         id: "polish",
         name: "Polish",
         description: "Runs your Polish prompt on the selected text.",
-        release: "Alt+1",
+        release: release_action_shortcut("Alt+1", "Ctrl+Shift+1"),
         dev: "Ctrl+Alt+1",
     },
     ActionShortcut {
         id: "chat",
         name: "Chat",
         description: "Opens the chat with the selected text.",
-        release: "Alt+2",
+        release: release_action_shortcut("Alt+2", "Ctrl+Shift+2"),
         dev: "Ctrl+Alt+2",
     },
 ];

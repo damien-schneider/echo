@@ -5,12 +5,12 @@ use windows::core::Result;
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
 };
-use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, IUIAutomationElement, IUIAutomationTextPattern, UIA_TextPatternId,
 };
 
 use super::DirectSelection;
+use crate::windows_accessibility::echo_is_in_front;
 
 /// A provider that hangs past this must not stall the shortcut; its worker finishes on its own.
 const PROVIDER_TIMEOUT: Duration = Duration::from_millis(300);
@@ -36,18 +36,28 @@ fn read_on_com_thread() -> DirectSelection {
     if unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_err() {
         return DirectSelection::Unavailable;
     }
-    let selection = focused_selection().unwrap_or(DirectSelection::Unavailable);
+    let selection = selection_of_another_app().unwrap_or(DirectSelection::Unavailable);
     unsafe { CoUninitialize() };
     selection
+}
+
+/// Looks again after reading: the chat may take the focus in between, and its text is not the user's selection.
+fn selection_of_another_app() -> Result<DirectSelection> {
+    if echo_is_in_front() {
+        return Ok(DirectSelection::Unavailable);
+    }
+    let selection = focused_selection()?;
+    Ok(if echo_is_in_front() {
+        DirectSelection::Unavailable
+    } else {
+        selection
+    })
 }
 
 fn focused_selection() -> Result<DirectSelection> {
     let automation: IUIAutomation =
         unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }?;
     let focused = unsafe { automation.GetFocusedElement() }?;
-    if unsafe { focused.CurrentProcessId() }? as u32 == unsafe { GetCurrentProcessId() } {
-        return Ok(DirectSelection::Unavailable);
-    }
     let Some(pattern) = text_pattern(&automation, focused)? else {
         return Ok(DirectSelection::Unavailable);
     };

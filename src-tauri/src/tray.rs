@@ -23,18 +23,48 @@ static SHOWN_STATE: Mutex<TrayIconState> = Mutex::new(TrayIconState::Idle);
 
 pub fn get_current_theme(app: &AppHandle) -> AppTheme {
     if cfg!(target_os = "linux") {
-        AppTheme::Colored
-    } else {
-        if let Some(main_window) = app.get_webview_window(crate::startup::MAIN_WINDOW_LABEL) {
-            match main_window.theme().unwrap_or(Theme::Dark) {
-                Theme::Light => AppTheme::Light,
-                Theme::Dark => AppTheme::Dark,
-                _ => AppTheme::Dark,
-            }
-        } else {
-            AppTheme::Dark
-        }
+        return AppTheme::Colored;
     }
+    let window_theme = app
+        .get_webview_window(crate::startup::MAIN_WINDOW_LABEL)
+        .and_then(|main_window| main_window.theme().ok());
+    icon_theme(taskbar_is_light(), window_theme)
+}
+
+/// Windows colours its taskbar apart from its apps: a light app can sit above a dark taskbar.
+fn icon_theme(taskbar_is_light: Option<bool>, window_theme: Option<Theme>) -> AppTheme {
+    if taskbar_is_light.unwrap_or(window_theme == Some(Theme::Light)) {
+        AppTheme::Light
+    } else {
+        AppTheme::Dark
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn taskbar_is_light() -> Option<bool> {
+    None
+}
+
+/// Dark when the value is missing: Windows had no light taskbar before it wrote one.
+#[cfg(target_os = "windows")]
+fn taskbar_is_light() -> Option<bool> {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+
+    let mut value = 0u32;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    let read = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+            w!("SystemUsesLightTheme"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some(std::ptr::from_mut(&mut value).cast()),
+            Some(&mut size),
+        )
+    };
+    Some(read.is_ok() && value == 1)
 }
 
 pub fn get_icon_path(theme: AppTheme, state: TrayIconState) -> &'static str {
@@ -160,4 +190,23 @@ pub(crate) fn check_for_updates(app: &AppHandle) {
         warn!("Failed to open the About dialog: {error}");
     }
     crate::updates::check_in_background(app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{icon_theme, AppTheme};
+    use tauri::Theme;
+
+    #[test]
+    fn the_icon_follows_the_taskbar_when_it_differs_from_the_app() {
+        assert_eq!(icon_theme(Some(false), Some(Theme::Light)), AppTheme::Dark);
+        assert_eq!(icon_theme(Some(true), Some(Theme::Dark)), AppTheme::Light);
+    }
+
+    #[test]
+    fn the_icon_follows_the_app_where_the_taskbar_has_no_colour_of_its_own() {
+        assert_eq!(icon_theme(None, Some(Theme::Light)), AppTheme::Light);
+        assert_eq!(icon_theme(None, Some(Theme::Dark)), AppTheme::Dark);
+        assert_eq!(icon_theme(None, None), AppTheme::Dark);
+    }
 }

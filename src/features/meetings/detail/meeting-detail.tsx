@@ -64,11 +64,7 @@ function MeetingDetailView({ meeting }: { meeting: Meeting }) {
       ) : null}
       <TranscriptSection
         emptyNote={EMPTY_TRANSCRIPT_NOTES[meeting.status]}
-        onPlayFrom={(ms) => {
-          if (source) {
-            playFrom(source, ms / 1000);
-          }
-        }}
+        onPlayFrom={source && ((ms) => playFrom(source, ms / 1000))}
         positionMs={playback.position * 1000}
         segments={segments}
       />

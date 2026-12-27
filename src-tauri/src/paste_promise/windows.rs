@@ -8,13 +8,11 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 use tokio::sync::oneshot;
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{SetLastError, ERROR_SUCCESS, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::{
-    CloseClipboard, EmptyClipboard, GetClipboardOwner, OpenClipboard, RegisterClipboardFormatW,
-    SetClipboardData,
+    EmptyClipboard, GetClipboardOwner, RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW,
     SendMessageTimeoutW, TranslateMessage, HWND_MESSAGE, MSG, SMTO_ABORTIFHUNG, WINDOW_EX_STYLE,
@@ -22,6 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{Fetcher, Generation, PromisedTranscript, Receipt};
+use crate::clipboard::win32::{hand_over, OpenedClipboard};
 
 /// Spelled out so the clipboard module does not depend on the OLE feature set.
 const CF_UNICODETEXT: u32 = 13;
@@ -35,7 +34,7 @@ const EXCLUDE_FROM_MONITORS: PCWSTR = w!("ExcludeClipboardContentFromMonitorProc
 const VIEWER_IGNORE: PCWSTR = w!("Clipboard Viewer Ignore");
 
 struct PendingPromise {
-    utf16: Vec<u16>,
+    utf16_bytes: Vec<u8>,
     consumed_tx: Option<oneshot::Sender<Receipt>>,
 }
 
@@ -68,12 +67,15 @@ pub(super) fn is_available() -> bool {
 pub(super) fn write_promised_transcript(text: &str) -> Result<PromisedTranscript, String> {
     let window = window().ok_or("No clipboard window to promise from")?;
     let (consumed_tx, consumed) = oneshot::channel();
-    let mut utf16: Vec<u16> = text.encode_utf16().collect();
-    utf16.push(0);
+    let utf16_bytes = text
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .flat_map(u16::to_ne_bytes)
+        .collect();
     *PROMISE
         .lock()
         .map_err(|_| "The clipboard promise lock is poisoned")? = Some(PendingPromise {
-        utf16,
+        utf16_bytes,
         consumed_tx: Some(consumed_tx),
     });
 
@@ -177,13 +179,12 @@ unsafe extern "system" fn promise_wndproc(
             LRESULT(0)
         }
         WM_RENDERALLFORMATS => {
-            if unsafe { OpenClipboard(Some(window)) }.is_ok() {
+            if let Ok(_opened) = OpenedClipboard::open(Some(window)) {
                 SELF_EMPTYING.store(true, Ordering::SeqCst);
                 if unsafe { EmptyClipboard() }.is_ok() {
                     render_transcript(false);
                 }
                 SELF_EMPTYING.store(false, Ordering::SeqCst);
-                let _ = unsafe { CloseClipboard() };
             }
             LRESULT(0)
         }
@@ -198,18 +199,23 @@ unsafe extern "system" fn promise_wndproc(
 }
 
 fn claim_clipboard(window: HWND) -> bool {
-    if unsafe { OpenClipboard(Some(window)) }.is_err() {
+    let Ok(_opened) = OpenedClipboard::open(Some(window)) else {
         return false;
-    }
+    };
     SELF_EMPTYING.store(true, Ordering::SeqCst);
-    let claimed = unsafe { EmptyClipboard() }.is_ok()
-        && unsafe { SetClipboardData(CF_UNICODETEXT, None) }.is_ok();
+    let claimed = unsafe { EmptyClipboard() }.is_ok() && promise_text();
     if claimed {
         mark_as_transient();
     }
     SELF_EMPTYING.store(false, Ordering::SeqCst);
-    let _ = unsafe { CloseClipboard() };
     claimed
+}
+
+/// A promise answers with the null handle it was given, so only the last error tells it from a refusal.
+fn promise_text() -> bool {
+    unsafe { SetLastError(ERROR_SUCCESS) };
+    unsafe { SetClipboardData(CF_UNICODETEXT, None) }
+        .map_or_else(|answer| answer.code().is_ok(), |_| true)
 }
 
 /// A one-byte payload is all these formats carry: clipboard managers look for their presence.
@@ -219,11 +225,8 @@ fn mark_as_transient() {
         if format == 0 {
             continue;
         }
-        let Some(handle) = global_copy(&[0u16]) else {
-            continue;
-        };
-        if unsafe { SetClipboardData(format, Some(HANDLE(handle.0))) }.is_err() {
-            unsafe { GlobalFree(Some(handle)) }.ok();
+        if let Err(error) = hand_over(format, &[0]) {
+            log::debug!("Clipboard managers may keep this transcript: {error}");
         }
     }
 }
@@ -236,11 +239,9 @@ fn render_transcript(receipted: bool) {
     let Some(pending) = promise.as_mut() else {
         return;
     };
-    if let Some(handle) = global_copy(&pending.utf16) {
-        if unsafe { SetClipboardData(CF_UNICODETEXT, Some(HANDLE(handle.0))) }.is_err() {
-            unsafe { GlobalFree(Some(handle)) }.ok();
-            return;
-        }
+    if let Err(error) = hand_over(CF_UNICODETEXT, &pending.utf16_bytes) {
+        log::warn!("Windows refused the pasted transcript: {error}");
+        return;
     }
     if !receipted {
         return;
@@ -257,18 +258,4 @@ fn drop_pending_promise() {
     if let Ok(mut promise) = PROMISE.lock() {
         *promise = None;
     }
-}
-
-/// Clipboard data must live in moveable global memory the system takes ownership of.
-fn global_copy(utf16: &[u16]) -> Option<HGLOBAL> {
-    let bytes = std::mem::size_of_val(utf16);
-    let handle = unsafe { GlobalAlloc(GMEM_MOVEABLE, bytes) }.ok()?;
-    let target = unsafe { GlobalLock(handle) };
-    if target.is_null() {
-        unsafe { GlobalFree(Some(handle)) }.ok();
-        return None;
-    }
-    unsafe { std::ptr::copy_nonoverlapping(utf16.as_ptr(), target.cast::<u16>(), utf16.len()) };
-    let _ = unsafe { GlobalUnlock(handle) };
-    Some(handle)
 }

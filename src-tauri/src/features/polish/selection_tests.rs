@@ -3,11 +3,16 @@ use crate::features::polish::policy::MAX_POLISH_CHARACTERS;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+#[path = "selection/fake_clipboard.rs"]
+mod fake_clipboard;
+#[path = "selection/paste_tests.rs"]
+mod paste_tests;
 #[path = "selection/test_support.rs"]
 mod test_support;
-use test_support::{fixture, fixture_with_options, ClipboardFaults, FixtureOptions};
+use fake_clipboard::ClipboardFaults;
+use test_support::{fixture, fixture_with_options, FixtureOptions};
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn replaces_selection_and_restores_all_clipboard_formats() {
     let fixture = fixture("This are wrong.", "This is wrong.");
     let original = fixture.clipboard.current();
@@ -23,7 +28,7 @@ async fn replaces_selection_and_restores_all_clipboard_formats() {
     assert_eq!(fixture.clipboard.current(), original);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn restores_selected_line_structure_when_the_model_reflows_text() {
     let fixture = fixture(
         "This are wrong.\nKeep this second line.",
@@ -44,7 +49,7 @@ async fn restores_selected_line_structure_when_the_model_reflows_text() {
     );
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn rejected_output_explains_that_the_original_text_was_kept() {
     let fixture = fixture("longword\notherword", "longwordotherword");
     let generation = fixture.cancellation.begin();
@@ -61,7 +66,7 @@ async fn rejected_output_explains_that_the_original_text_was_kept() {
     assert_eq!(fixture.paste_count.load(Ordering::SeqCst), 0);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn captures_selection_identical_to_existing_clipboard() {
     let fixture = fixture("original clipboard", "Original clipboard.");
     let generation = fixture.cancellation.begin();
@@ -75,7 +80,7 @@ async fn captures_selection_identical_to_existing_clipboard() {
     );
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn chat_capture_keeps_text_beyond_the_polish_limit() {
     let selection = "x".repeat(MAX_POLISH_CHARACTERS + 1);
     let fixture = fixture(&selection, "ignored");
@@ -91,7 +96,7 @@ async fn chat_capture_keeps_text_beyond_the_polish_limit() {
     );
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn chat_capture_preserves_multiline_terminal_output() {
     let selection = "$ bun test\n31 pass\n0 fail";
     let fixture = fixture(selection, "ignored");
@@ -107,7 +112,7 @@ async fn chat_capture_preserves_multiline_terminal_output() {
     );
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn restores_user_clipboard_change_made_during_inference() {
     let fixture = fixture_with_options(FixtureOptions {
         clipboard_change: Some("user changed clipboard"),
@@ -215,7 +220,7 @@ async fn a_clipboard_that_cannot_be_restored_still_polishes_the_selection() {
     assert_eq!(fixture.paste_count.load(Ordering::SeqCst), 1);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn capture_phase_finishes_before_any_inference_work() {
     let fixture = fixture("This are wrong.", "This is wrong.");
     let original = fixture.clipboard.current();
@@ -233,7 +238,7 @@ async fn capture_phase_finishes_before_any_inference_work() {
     assert_eq!(fixture.clipboard.current(), original);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn empty_copied_text_returns_without_inference() {
     let fixture = fixture_with_options(FixtureOptions {
         selection: "   ",
@@ -254,7 +259,7 @@ async fn empty_copied_text_returns_without_inference() {
     assert_eq!(fixture.paste_count.load(Ordering::SeqCst), 0);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn the_line_zed_copies_when_nothing_is_selected_is_not_a_selection() {
     let fixture = fixture_with_options(FixtureOptions {
         selection: "alpha bravo charlie\n",
@@ -274,7 +279,7 @@ async fn the_line_zed_copies_when_nothing_is_selected_is_not_a_selection() {
     assert_eq!(fixture.clipboard.current(), original);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_zed_copy_with_any_real_selection_is_captured() {
     let fixture = fixture_with_options(FixtureOptions {
         selection: "bravo\nalpha bravo charlie\n",
@@ -294,7 +299,7 @@ async fn a_zed_copy_with_any_real_selection_is_captured() {
     assert_eq!(captured.as_deref(), Some("bravo\nalpha bravo charlie\n"));
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn focus_loss_and_newer_invocation_never_paste() {
     let focus_lost = fixture_with_options(FixtureOptions {
         focus_change: Some("com.example.Other"),
@@ -318,7 +323,7 @@ async fn focus_loss_and_newer_invocation_never_paste() {
     assert_eq!(stale.paste_count.load(Ordering::SeqCst), 0);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn token_limit_and_unchanged_output_do_not_paste() {
     let too_many = fixture_with_options(FixtureOptions {
         token_count: 1501,
@@ -342,7 +347,7 @@ async fn token_limit_and_unchanged_output_do_not_paste() {
     assert_eq!(unchanged.paste_count.load(Ordering::SeqCst), 0);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn clipboard_only_mode_leaves_polished_text_copied() {
     let fixture = fixture("This are wrong.", "This is wrong.");
     fixture.clipboard.write_text("This are wrong.").unwrap();

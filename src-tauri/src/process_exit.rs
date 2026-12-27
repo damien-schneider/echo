@@ -2,7 +2,7 @@
 
 use tauri::{AppHandle, RunEvent};
 
-/// Cmd+Q, tray and updater all reach the final `Exit`.
+/// Cmd+Q, tray and updater all reach the final `Exit`, except the updater on Windows.
 #[derive(Default)]
 pub(crate) struct ExitFlow {
     requested_code: Option<i32>,
@@ -19,6 +19,12 @@ impl ExitFlow {
             _ => {}
         }
     }
+}
+
+/// The updater on Windows ends the process itself, and a server left running locks the files its installer replaces.
+pub(crate) fn clean_up_for_installer(app: &AppHandle) {
+    crate::features::polish::app_exit::shutdown(app);
+    app.cleanup_before_exit();
 }
 
 /// Replaces Tauri's post-`Exit` cleanup, relaunch and `exit`.

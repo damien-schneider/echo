@@ -27,6 +27,7 @@ fn target(monitor: MonitorBounds, edge: OverlayDockEdge, island: OverlayFrame) -
             dock_offset: 0.5,
             position: OverlayPosition::Edge,
         },
+        scale: 1.0,
     }
 }
 

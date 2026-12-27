@@ -22,6 +22,7 @@ export const NOTIFICATION_WINDOW: OverlayWindowChannel = {
   surfaceEvent: "overlay-notification-surface",
 };
 
+export const NOTIFICATION_INPUT_COMMAND = "set_overlay_notification_input_box";
 export const NOTIFICATION_HIDE_COMMAND = "hide_overlay_notification";
 export const NOTIFICATION_REQUEST_COMMAND = "request_overlay_notification";
 export const NOTIFICATION_REQUEST_EVENT = "overlay-notification-request";
@@ -65,9 +66,10 @@ export type NotificationRequestEvent = z.infer<
   typeof NotificationRequestEventSchema
 >;
 
-const ChatTextContextSchema = z.object({
+export const ChatTextContextSchema = z.object({
+  /// What comes after `text` and doesn't fit in what the model reads.
+  rest: z.string().nullable(),
   source: z.enum(["clipboard", "selection"]),
-  truncated: z.boolean(),
   text: z.string(),
 });
 

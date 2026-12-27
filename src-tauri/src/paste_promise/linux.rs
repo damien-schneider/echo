@@ -262,7 +262,7 @@ fn answer(
     let _ = connection.flush();
 }
 
-/// The only branch that is a paste, so the receipt fires here with the requesting client.
+/// The only branch that can be a paste, so the receipt fires here with the requesting client.
 fn serve_transcript(
     connection: &RustConnection,
     window: Window,
@@ -286,16 +286,24 @@ fn serve_transcript(
     if !written {
         return false;
     }
+    let Some(by) = pasting_client(connection, window, request.requestor) else {
+        return true;
+    };
     if let Some(tx) = pending.consumed_tx.take() {
         let _ = tx.send(Receipt {
             at: Instant::now(),
-            by: fetcher_of(connection, window, request.requestor),
+            by,
         });
     }
     true
 }
 
-fn fetcher_of(connection: &RustConnection, window: Window, requestor: Window) -> Fetcher {
+/// `None` for a clipboard manager such as Klipper, which reads every change before the paste does.
+fn pasting_client(
+    connection: &RustConnection,
+    window: Window,
+    requestor: Window,
+) -> Option<Fetcher> {
     let client_mask = connection.setup().resource_id_mask;
     let Some(focused) = connection
         .get_input_focus()
@@ -303,16 +311,12 @@ fn fetcher_of(connection: &RustConnection, window: Window, requestor: Window) ->
         .and_then(|cookie| cookie.reply().ok())
         .map(|reply| reply.focus)
     else {
-        return Fetcher::Unknown;
+        return Some(Fetcher::Unknown);
     };
     if focused <= 1 || same_client(focused, window, client_mask) {
-        return Fetcher::Unknown;
+        return Some(Fetcher::Unknown);
     }
-    if same_client(requestor, focused, client_mask) {
-        Fetcher::Focused
-    } else {
-        Fetcher::Foreign
-    }
+    same_client(requestor, focused, client_mask).then_some(Fetcher::Focused)
 }
 
 /// X namespaces resource ids per client, so shared high bits mean one application.

@@ -10,11 +10,15 @@ import { Button } from "@ctrl-ui/react/ui/button";
 import { Toggle } from "@ctrl-ui/react/ui/toggle";
 import { DotIcon } from "@echo/ui/dot-icon";
 import type { MotionValue } from "motion/react";
-import { useEffect, useId, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import {
   composerHint,
   withDictationPreview,
 } from "@/features/overlay-chat/chat";
+import {
+  type AnswerInsertion,
+  answerForKeys,
+} from "@/features/overlay-chat/conversation/answer-insertion";
 import {
   PROMPT_MENU_ID,
   promptOptionId,
@@ -67,6 +71,7 @@ const DictateButton = ({ dictation, voice }: DictateButtonProps) => {
 interface MessageComposerProps {
   canSend: boolean;
   chat: ChatSession;
+  insertion: AnswerInsertion | null;
   menu: PromptMenu;
   placeholder: string;
   voice: MotionValue<number>;
@@ -89,9 +94,13 @@ const ThinkToggle = ({
   </Toggle>
 );
 
+const insertsAnswer = (event: KeyboardEvent) =>
+  event.key === "Enter" && (event.metaKey || event.ctrlKey);
+
 export const MessageComposer = ({
   canSend,
   chat,
+  insertion,
   menu,
   placeholder,
   voice,
@@ -102,6 +111,7 @@ export const MessageComposer = ({
     inputRef.current?.focus();
   }, [inputRef]);
   useFollowLatestText(chat.dictation.preview, inputRef);
+  const insertable = answerForKeys(chat);
   const highlighted = menu.isOpen ? menu.visible.at(menu.highlight) : undefined;
   const submitGlyph = (
     <GlyphSwap glyph={chat.isResponding ? "stop" : "send"}>
@@ -131,7 +141,21 @@ export const MessageComposer = ({
           aria-describedby={hintId}
           aria-haspopup="listbox"
           className="max-h-28 min-h-8"
-          onKeyDown={menu.onKeyDown}
+          onKeyDown={(event) => {
+            menu.onKeyDown(event);
+            if (insertsAnswer(event) && insertion && insertable) {
+              event.preventDefault();
+              insertion.insert(insertable);
+            }
+            if (
+              event.key === "ArrowUp" &&
+              !menu.isOpen &&
+              chat.editLastQuestion
+            ) {
+              event.preventDefault();
+              chat.editLastQuestion();
+            }
+          }}
           placeholder={placeholder}
           readOnly={chat.dictation.state !== "idle"}
           ref={chat.inputRef}
@@ -144,6 +168,7 @@ export const MessageComposer = ({
               id={hintId}
             >
               {composerHint({
+                canUseTools: chat.canUseTools,
                 hasInput: chat.input.trim().length > 0,
                 isMenuOpen: menu.isOpen,
               })}

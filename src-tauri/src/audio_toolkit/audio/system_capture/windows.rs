@@ -10,12 +10,15 @@ use std::time::Duration;
 
 use wasapi::{initialize_mta, DeviceEnumerator, Direction, SampleType, StreamMode, WaveFormat};
 
+use super::packet_clock::PacketClock;
 use super::SystemAudioCapture;
 use crate::audio_toolkit::audio::FrameResampler;
 use crate::audio_toolkit::constants::SAMPLE_RATE;
 
 const NATIVE_SAMPLE_RATE: u32 = 48_000;
 const NATIVE_CHANNELS: u16 = 2;
+/// Room for a transcription to keep the processor busy without losing sound: 200 ms.
+const BUFFER_DURATION_HNS: i64 = 2_000_000;
 
 pub struct WindowsSystemCapture {
     shutdown: Arc<AtomicBool>,
@@ -98,15 +101,13 @@ fn capture_loop(tx: mpsc::Sender<Vec<f32>>, shutdown: Arc<AtomicBool>) -> Result
     let blockalign = desired.get_blockalign() as usize;
     let channels = desired.get_nchannels() as usize;
 
-    let (_default_period, min_period) = audio_client
-        .get_device_period()
-        .context("WASAPI: get_device_period")?;
     let mode = StreamMode::EventsShared {
         autoconvert: true,
-        buffer_duration_hns: min_period,
+        buffer_duration_hns: BUFFER_DURATION_HNS,
     };
+    // Capture on a render device is what asks for loopback; Render would open it for playback
     audio_client
-        .initialize_client(&desired, &Direction::Render, &mode)
+        .initialize_client(&desired, &Direction::Capture, &mode)
         .context("WASAPI: initialize_client (loopback)")?;
 
     let h_event = audio_client
@@ -124,6 +125,14 @@ fn capture_loop(tx: mpsc::Sender<Vec<f32>>, shutdown: Arc<AtomicBool>) -> Result
         SAMPLE_RATE,
         Duration::from_millis(100),
     );
+
+    let mut send = |samples: &[f32]| {
+        resampler.push(samples, |frame| {
+            let _ = tx.send(frame.to_vec());
+        });
+    };
+    let mut clock = PacketClock::new(NATIVE_SAMPLE_RATE);
+    let one_second_of_silence = vec![0.0; NATIVE_SAMPLE_RATE as usize];
 
     let mut scratch = vec![0u8; blockalign * buffer_frame_count];
 
@@ -143,6 +152,14 @@ fn capture_loop(tx: mpsc::Sender<Vec<f32>>, shutdown: Arc<AtomicBool>) -> Result
             if frames == 0 {
                 break;
             }
+            let timestamp = (!info.flags.timestamp_error).then_some(info.timestamp);
+            let mut silence = clock.silence_before(timestamp, u64::from(frames)) as usize;
+            while silence > 0 {
+                let block = silence.min(one_second_of_silence.len());
+                send(&one_second_of_silence[..block]);
+                silence -= block;
+            }
+
             let n_bytes = frames as usize * blockalign;
             let n_frames = frames as usize;
             // Float32, `channels` samples per frame
@@ -171,10 +188,7 @@ fn capture_loop(tx: mpsc::Sender<Vec<f32>>, shutdown: Arc<AtomicBool>) -> Result
                 }
             }
 
-            let tx_clone = tx.clone();
-            resampler.push(&mono, |frame| {
-                let _ = tx_clone.send(frame.to_vec());
-            });
+            send(&mono);
         }
     }
 

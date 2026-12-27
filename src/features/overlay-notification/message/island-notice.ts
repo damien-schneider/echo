@@ -1,10 +1,14 @@
 import type { IslandNotice } from "@/features/overlay-controls/runtime/overlay-event-payloads";
 import type { IslandMessage } from "@/features/overlay-notification/message/island-message";
+import { SETTINGS_APPS } from "@/features/permissions/permission-copy";
 import { useDictateShortcutName } from "@/features/shortcuts/use-dictate-keys";
 import { usePolishShortcutName } from "@/features/shortcuts/use-shortcut-names";
+import { useSystemAbilities } from "@/hooks/use-system-abilities";
+import { getNormalizedOsPlatform } from "@/lib/os";
 import { useFollowSettings } from "@/stores/settings-store";
 
 export interface NoticeKeys {
+  canReadSelections: boolean;
   dictate: string;
   polish: string;
 }
@@ -35,7 +39,7 @@ const NOTICE_WORDING: Record<IslandNotice["code"], NoticeWording> = {
   }),
   microphone_off: () => ({
     glyph: "warning",
-    hint: "Enable it in System Settings.",
+    hint: `Enable it in ${SETTINGS_APPS[getNormalizedOsPlatform()]}.`,
     title: "Microphone is off for Echo",
   }),
   microphone_unavailable: () => ({
@@ -58,10 +62,12 @@ const NOTICE_WORDING: Record<IslandNotice["code"], NoticeWording> = {
     hint: "The audio is kept in History.",
     title: "No speech detected",
   }),
-  no_text_selected: (_, keys) => ({
+  no_text_selected: (_, { canReadSelections, polish }) => ({
     glyph: null,
-    hint: `Select text, then press ${keys.polish} again.`,
-    title: "No selected text was copied",
+    hint: `${canReadSelections ? "Select" : "Copy"} text, then press ${polish} again.`,
+    title: canReadSelections
+      ? "No selected text was copied"
+      : "No text on the clipboard",
   }),
   no_text_to_save: () => ({
     glyph: null,
@@ -108,6 +114,7 @@ export const noticeMessage = (
 export const useNoticeKeys = (): NoticeKeys => {
   useFollowSettings();
   return {
+    canReadSelections: useSystemAbilities().canReadSelections,
     dictate: useDictateShortcutName(),
     polish: usePolishShortcutName(),
   };

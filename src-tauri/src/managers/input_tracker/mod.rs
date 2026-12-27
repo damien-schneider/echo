@@ -14,6 +14,8 @@ use std::thread;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
+use crate::system_abilities::SystemAbilities;
+
 pub use database::open_input_db;
 use database::save_entry_to_db;
 use platform::get_active_app_info_fast;
@@ -96,6 +98,9 @@ impl InputTrackerManager {
     }
 
     pub fn start(&mut self, app_handle: AppHandle) -> Result<()> {
+        if !SystemAbilities::of_this_system().can_record_typed_text {
+            anyhow::bail!("Typed text stays off where no app can be skipped");
+        }
         if self.enabled.load(Ordering::SeqCst) {
             log::warn!("[InputTracker] Already running, skipping start");
             return Ok(());

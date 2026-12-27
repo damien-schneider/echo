@@ -38,11 +38,22 @@ export const setupAppResponses = () => {
     ],
     ["plugin:macos-permissions|request_accessibility_permission", () => null],
     ["plugin:store|get_store", () => 1],
+    ["plugin:store|load", () => 1],
     ["plugin:store|get", () => [null, false]],
     ["plugin:store|has", () => false],
     ["plugin:event|listen", state.registerEvent],
     ["plugin:event|unlisten", state.unregisterEvent],
     ["get_shortcut_failures", () => []],
+    [
+      "get_system_abilities",
+      () => ({
+        canPaste: true,
+        canReadSelections: true,
+        canRecordTypedText: true,
+        canRunVoiceCommands: true,
+        canSaveWithDoubleShift: true,
+      }),
+    ],
   ];
   for (const [command, response] of responses) {
     state.exactResponses.set(command, response);
@@ -51,6 +62,10 @@ export const setupAppResponses = () => {
 
 export const setupPolishResponses = () => {
   const state = window.__ECHO_TEST_STATE__;
+  const chatReply = () => ({
+    answer: state.chatReply,
+    left_out: state.chatLeftOut,
+  });
   const responses: [string, (args?: unknown) => unknown][] = [
     [
       "get_polish_status",
@@ -71,10 +86,13 @@ export const setupPolishResponses = () => {
       () =>
         state.holdsChatReply
           ? new Promise<unknown>((resolve) => {
-              state.chatReplyResolvers.push(() => resolve(state.chatReply));
+              state.chatReplyResolvers.push(() => resolve(chatReply()));
             })
-          : state.chatReply,
+          : chatReply(),
     ],
+    ["save_chat", () => 1],
+    ["list_chats", () => state.pastChats],
+    ["run_chat_tools", () => state.chatToolRuns],
     ["get_overlay_chat_context", () => state.chatContextResponse],
     ["download_polish_model", () => new Promise(() => undefined)],
     ["repair_polish_model", () => new Promise(() => undefined)],

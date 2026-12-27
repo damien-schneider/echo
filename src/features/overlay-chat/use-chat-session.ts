@@ -1,40 +1,37 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
-import { z } from "zod";
 import {
-  buildChatSystemPrompt,
-  CHAT_ANSWER_EVENT,
-  ChatAnswerEventSchema,
   type ChatMessage,
   type ChatNotice,
   type ChatPrompt,
-  chatFailure,
-  chatModelBlock,
-  dropEmptyAssistantTurn,
-  makeMessageId,
-  promptMessages,
-  updateAssistantMessage,
   withDictatedText,
 } from "@/features/overlay-chat/chat";
-import { usePromptAutoRun } from "@/features/overlay-chat/prompt-picker/use-prompt-auto-run";
 import {
-  type ChatRequestHandle,
+  type PastChat,
+  readPastChat,
+} from "@/features/overlay-chat/past/past-chats";
+import { usePromptAutoRun } from "@/features/overlay-chat/prompt-picker/use-prompt-auto-run";
+import type { MenuChoice } from "@/features/overlay-chat/prompt-picker/use-prompt-menu";
+import {
   type ChatSessionChange,
   changeChatDictation,
   changeChatSession,
-  changeChatSessionFromRequest,
   chatEdgeFor,
   chatSessionFor,
   chooseThinking,
-  failedTurn,
   hearChatDictation,
   holdChatSession,
   pendingQuestionIsDue,
   restartChatSession,
-  startedTurn,
   useChatSessionStore,
 } from "@/features/overlay-chat/session/chat-session-store";
+import { sendChatTurn } from "@/features/overlay-chat/session/chat-turn";
+import {
+  canRetry,
+  editedSession,
+  lastTurn,
+  typedSession,
+} from "@/features/overlay-chat/session/last-turn";
+import { toolChoices } from "@/features/overlay-chat/tools/tool-choices";
 import {
   type ChatDictation,
   useChatDictation,
@@ -43,22 +40,8 @@ import type {
   ChatContextEvent,
   ChatTextContext,
 } from "@/features/overlay-controls/runtime/overlay-windows";
-import { readCommand } from "@/lib/async/load-state";
 import type { PolishStatus } from "@/lib/types";
-
-const abortable = <T>(operation: Promise<T>, signal: AbortSignal): Promise<T> =>
-  new Promise<T>((resolve, reject) => {
-    const handleAbort = () =>
-      reject(signal.reason ?? new Error("Chat request cancelled"));
-    if (signal.aborted) {
-      handleAbort();
-      return;
-    }
-    signal.addEventListener("abort", handleAbort, { once: true });
-    operation.then(resolve, reject).finally(() => {
-      signal.removeEventListener("abort", handleAbort);
-    });
-  });
+import { useSettingOrDefault } from "@/stores/settings-store";
 
 interface ChatSessionOptions {
   context: ChatTextContext | null;
@@ -70,129 +53,39 @@ interface ChatSessionOptions {
 }
 
 export interface ChatSession {
+  canUseTools: boolean;
+  /// What the chat is about: the current text, or the one a past chat was about.
+  context: ChatTextContext | null;
+  contextState: ChatContextEvent["state"];
   dictation: ChatDictation;
+  /// `null` when there is no typed question to edit, or a draft it would replace.
+  editLastQuestion: (() => void) | null;
   error: ChatNotice | null;
+  firstReadId: string | null;
   input: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  isPastChatsOpen: boolean;
   isResponding: boolean;
   isThinking: boolean;
   messages: ChatMessage[];
+  prompt: ChatPrompt | null;
+  reopen: (chat: PastChat) => Promise<void>;
   restart: () => void;
+  /// `null` while answering, and when asking again would do something twice.
+  retry: (() => void) | null;
   send: () => void;
   setInput: (value: string) => void;
+  setPastChatsOpen: (isOpen: boolean) => void;
   showError: (title: string) => void;
+  /// Asks nothing by itself: the active prompt already ran on this text.
+  startNew: () => void;
   stop: () => void;
   thinkingMode: {
     selected: boolean;
     setSelected: (selected: boolean) => void;
   } | null;
+  tools: MenuChoice[];
 }
-
-interface AssistantStreamOptions {
-  assistantId: string;
-  context: ChatTextContext | null;
-  handle: ChatRequestHandle;
-  messages: ChatMessage[];
-  modelId?: string;
-  prompt: ChatPrompt | null;
-}
-
-const requestBundledResponse = async (options: AssistantStreamOptions) => {
-  const showAnswer = (answer: string) =>
-    changeChatSessionFromRequest(options.handle, (session) => ({
-      messages: updateAssistantMessage(
-        session.messages,
-        options.assistantId,
-        answer
-      ),
-    }));
-  const stopListening = await listen<unknown>(CHAT_ANSWER_EVENT, (event) => {
-    const published = ChatAnswerEventSchema.safeParse(event.payload);
-    if (published.success && published.data.stream_id === options.assistantId) {
-      showAnswer(published.data.answer);
-    }
-  });
-  const { signal } = options.handle.controller;
-  try {
-    const answer = await abortable(
-      readCommand("chat_with_polish_model", z.string(), {
-        messages: promptMessages(options.messages, options.context),
-        modelId: options.modelId,
-        streamId: options.assistantId,
-        system: buildChatSystemPrompt(options.context, options.prompt),
-        thinking: options.handle.thinking,
-      }),
-      signal
-    );
-    showAnswer(answer);
-  } finally {
-    stopListening();
-    if (signal.aborted) {
-      await invoke("stop_polish_chat", { streamId: options.assistantId });
-    }
-  }
-};
-
-interface ChatTurnOptions {
-  context: ChatTextContext | null;
-  generation: number;
-  modelStatus: PolishStatus;
-  prompt: ChatPrompt | null;
-  /// `null` runs the active prompt on the reference instead of asking.
-  question: string | null;
-}
-
-/// Question and pending answer land before any await, so the panel never waits on IPC.
-const sendChatTurn = async (options: ChatTurnOptions) => {
-  const question = options.question?.trim() ?? null;
-  const store = useChatSessionStore.getState();
-  const session = chatSessionFor(store, options.generation);
-  if (question === "" || session.request !== null) {
-    return;
-  }
-  const { model, state } = options.modelStatus;
-  const block = chatModelBlock(state, model?.name);
-  if (block !== null) {
-    changeChatSession(options.generation, () => ({ error: { title: block } }));
-    return;
-  }
-  const assistantId = makeMessageId();
-  const controller = new AbortController();
-  const handle = {
-    controller,
-    generation: options.generation,
-    thinking:
-      question !== null && model?.supports_thinking === true && store.thinking,
-  };
-  const started = startedTurn(session, {
-    assistantId,
-    question,
-    request: handle,
-  });
-  changeChatSession(options.generation, () => started);
-  try {
-    await requestBundledResponse({
-      assistantId,
-      context: options.context,
-      handle,
-      messages: started.messages,
-      modelId: model?.id,
-      prompt: options.prompt,
-    });
-  } catch (caught) {
-    changeChatSessionFromRequest(handle, (current) =>
-      controller.signal.aborted
-        ? { messages: dropEmptyAssistantTurn(current.messages, assistantId) }
-        : failedTurn(current, {
-            assistantId,
-            failure: chatFailure(caught, "get a reply"),
-            question,
-          })
-    );
-  } finally {
-    changeChatSessionFromRequest(handle, () => ({ request: null }));
-  }
-};
 
 /// Whatever covers the chat keeps its session alive; the last surface to leave ends it.
 export const useChatSessionHold = (generation: number | null) => {
@@ -237,23 +130,37 @@ const usePendingQuestion = (isDue: boolean, ask: () => void) => {
 };
 
 export const useChatSession = ({
-  context,
-  contextState,
+  context: currentContext,
+  contextState: currentContextState,
   generation,
   isPromptReady,
   modelStatus,
-  prompt,
+  prompt: currentPrompt,
 }: ChatSessionOptions): ChatSession => {
   const session = useChatSessionStore((store) =>
     chatSessionFor(store, generation)
   );
+  const { context, contextState, prompt } = session.reopened
+    ? { ...session.reopened, contextState: "ready" as const }
+    : {
+        context: currentContext,
+        contextState: currentContextState,
+        prompt: currentPrompt,
+      };
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { model, state: modelState } = modelStatus;
   const thinking = useChatSessionStore((store) => store.thinking);
   const change = (next: ChatSessionChange) =>
     changeChatSession(generation, next);
-  const sendTurn = (question: string | null) =>
-    sendChatTurn({ context, generation, modelStatus, prompt, question });
+  const sendTurn = (question: string | null, before?: ChatMessage[]) =>
+    sendChatTurn({
+      before,
+      context,
+      generation,
+      modelStatus,
+      prompt,
+      question,
+    });
   const dictation = useSessionDictation(generation);
   usePromptAutoRun({
     canRun: !session.isQuestionPending && session.messages.length === 0,
@@ -269,22 +176,58 @@ export const useChatSession = ({
     pendingQuestionIsDue({ contextState, modelState, session }),
     () => sendTurn(session.input)
   );
+  const opensApps = !useSettingOrDefault("disabled_tool_packs").includes(
+    "computer"
+  );
+  const ownToolPacks = useSettingOrDefault("own_tool_packs");
+  const isResponding = session.request !== null;
+  const edited = isResponding ? null : editedSession(session);
+  const last = isResponding ? null : lastTurn(session.messages);
   return {
+    canUseTools: model?.supports_voice_commands === true && opensApps,
+    context,
+    contextState,
     dictation,
+    editLastQuestion:
+      edited &&
+      (() => {
+        change(() => edited);
+        inputRef.current?.focus();
+      }),
     error: session.error,
+    firstReadId: session.firstReadId,
     input: session.input,
     inputRef,
-    isResponding: session.request !== null,
+    isPastChatsOpen: session.isPastChatsOpen,
+    isResponding,
     isThinking: session.request?.thinking === true,
     messages: session.messages,
+    prompt,
+    reopen: async (chat) =>
+      restartChatSession(generation, await readPastChat(chat)),
     restart: () => restartChatSession(generation),
+    retry:
+      last !== null && canRetry(session.messages)
+        ? () => {
+            sendTurn(last.question, last.before);
+          }
+        : null,
     send: () => {
       sendTurn(session.input);
     },
-    /// An edited handover is a draft again: it goes out when the user sends it.
-    setInput: (input) => change(() => ({ input, isQuestionPending: false })),
+    setInput: (input) => change((current) => typedSession(current, input)),
+    setPastChatsOpen: (isPastChatsOpen) => change(() => ({ isPastChatsOpen })),
     showError: (title) => change(() => ({ error: { title } })),
+    startNew: () => restartChatSession(generation, { isPromptRunArmed: false }),
     stop: () => session.request?.controller.abort(),
+    tools: toolChoices(ownToolPacks, context !== null).map((tool) => ({
+      ...tool,
+      choose: () =>
+        change(() => ({
+          input: tool.message,
+          isQuestionPending: tool.sendsAtOnce,
+        })),
+    })),
     thinkingMode: model?.supports_thinking
       ? { selected: thinking, setSelected: chooseThinking }
       : null,

@@ -6,6 +6,7 @@ import type {
 } from "@/features/overlay-controls/runtime/overlay-windows";
 import { PendingDots } from "@/features/overlay-notification/activity/pending-dots";
 import type { PolishModelProgress } from "@/features/polish/polish-model-state";
+import { useSystemAbilities } from "@/hooks/use-system-abilities";
 import type { PolishStatus } from "@/lib/types";
 import { formatModelSize } from "@/lib/utils/format";
 
@@ -23,12 +24,23 @@ interface ChatReferenceProps {
 }
 const STATUS_ROW_CLASS =
   "m-0 flex min-h-7 min-w-0 items-center gap-2.5 border-0 p-0 px-1 type-section-desc text-e-fg-2 leading-4";
-const LoadingChatReference = () => (
-  <output aria-label="Selected text context" className={STATUS_ROW_CLASS}>
+const REFERENCE_WORDS = {
+  clipboard: {
+    checking: "Checking the clipboard…",
+    label: "Clipboard text",
+    missing: "No text on the clipboard",
+  },
+  selection: {
+    checking: "Checking selected text…",
+    label: "Selected text",
+    missing: "No text selected",
+  },
+} as const satisfies Record<ChatTextContext["source"], object>;
+type ReferenceWords = (typeof REFERENCE_WORDS)[ChatTextContext["source"]];
+const LoadingChatReference = ({ words }: { words: ReferenceWords }) => (
+  <output aria-label={`${words.label} context`} className={STATUS_ROW_CLASS}>
     <PendingDots />
-    <span className="echo-chat-shimmer shimmer-text">
-      Checking selected text…
-    </span>
+    <span className="echo-chat-shimmer shimmer-text">{words.checking}</span>
   </output>
 );
 const AccessibilityChatReference = ({
@@ -50,24 +62,23 @@ const AccessibilityChatReference = ({
     </Button>
   </fieldset>
 );
-const EmptyChatReference = () => (
-  <fieldset aria-label="Selected text context" className={STATUS_ROW_CLASS}>
+const EmptyChatReference = ({ words }: { words: ReferenceWords }) => (
+  <fieldset aria-label={`${words.label} context`} className={STATUS_ROW_CLASS}>
     <span className="echo-chat-quote-bar self-stretch" />
-    <span className="text-e-fg-3">No text selected</span>
+    <span className="text-e-fg-3">{words.missing}</span>
   </fieldset>
 );
 const SelectedChatReference = ({ context }: { context: ChatTextContext }) => {
-  const referenceLabel =
-    context.source === "clipboard" ? "Clipboard text" : "Selected text";
+  const { label } = REFERENCE_WORDS[context.source];
   return (
     <fieldset
-      aria-label="Selected text context"
+      aria-label={`${label} context`}
       className="m-0 flex min-w-0 items-stretch gap-3 border-0 p-0"
     >
       <span className="echo-chat-quote-bar" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="echo-chat-tag">
-          {context.truncated ? `${referenceLabel}, shortened` : referenceLabel}
+          {context.rest === null ? label : `${label}, shortened`}
         </div>
         <blockquote className="type-label line-clamp-3 break-words text-e-fg-2 leading-[1.45] [overflow-wrap:anywhere]">
           {context.text}
@@ -81,8 +92,10 @@ export const ChatReference = ({
   onRequestAccessibility,
   state,
 }: ChatReferenceProps) => {
+  const { canReadSelections } = useSystemAbilities();
+  const words = REFERENCE_WORDS[canReadSelections ? "selection" : "clipboard"];
   if (state === "loading") {
-    return <LoadingChatReference />;
+    return <LoadingChatReference words={words} />;
   }
   if (state === "permission_required") {
     return (
@@ -92,7 +105,7 @@ export const ChatReference = ({
     );
   }
   return context === null ? (
-    <EmptyChatReference />
+    <EmptyChatReference words={words} />
   ) : (
     <SelectedChatReference context={context} />
   );

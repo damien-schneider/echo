@@ -40,6 +40,19 @@ fn validated_chat_response_rejects_malformed_or_empty_payloads() {
 }
 
 #[test]
+fn an_answer_cut_short_never_replaces_a_whole_text() {
+    let answer = |reason: &str| {
+        serde_json::json!({
+            "choices": [{ "finish_reason": reason, "message": { "content": "Half of the" } }]
+        })
+        .to_string()
+    };
+
+    assert!(parse_chat_response(&answer("stop")).is_ok());
+    assert!(parse_chat_response(&answer("length")).is_err());
+}
+
+#[test]
 fn bundled_chat_serializes_the_frontend_conversation() {
     let messages: Vec<crate::features::polish::BundledChatMessage> =
         serde_json::from_value(serde_json::json!([

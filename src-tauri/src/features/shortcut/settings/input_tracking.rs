@@ -3,6 +3,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::managers::input_tracker::InputTrackerManager;
 use crate::settings;
+use crate::system_abilities::SystemAbilities;
 
 #[tauri::command]
 pub fn change_input_tracking_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
@@ -10,6 +11,11 @@ pub fn change_input_tracking_setting(app: AppHandle, enabled: bool) -> Result<()
         "[InputTracker] change_input_tracking_setting called with enabled={}",
         enabled
     );
+    if enabled && !SystemAbilities::of_this_system().can_record_typed_text {
+        return Err(
+            "Echo can’t skip apps on this system yet, so typed text stays off.".to_string(),
+        );
+    }
 
     settings::update_settings(&app, |s| {
         s.input_tracking_enabled = enabled;

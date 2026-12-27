@@ -215,7 +215,6 @@ impl PolishManager {
         settings::update_settings(&self.app, |settings| {
             settings.polish_model_id = Some(model.id.to_string());
         });
-        settings::announce_settings_change(&self.app, "polish_model_id");
         self.publish_status(
             model.into(),
             PolishStatus {

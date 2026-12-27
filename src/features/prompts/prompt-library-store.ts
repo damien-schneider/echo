@@ -10,7 +10,7 @@ import {
 } from "@/lib/async/load-state";
 import { useSettingsStore } from "@/stores/settings-store";
 
-const PromptEntrySchema = z.object({
+export const PromptEntrySchema = z.object({
   id: z.string(),
   instruction: z.string(),
   locked: z.boolean(),

@@ -5,13 +5,19 @@ import { MicrophoneSelector } from "@/components/settings/microphone-selector";
 import { PushToTalk } from "@/components/settings/push-to-talk";
 import { LastDictationStrip } from "@/features/dictate/last-dictation/last-dictation-strip";
 import { SettingsSection } from "@/features/settings/settings-section";
+import { useShortcutWorks } from "@/features/shortcuts/use-shortcut-names";
 
 export function RecordPage() {
+  const shortcutWorks = useShortcutWorks("transcribe");
   return (
     <>
       <LastDictationStrip />
       <SettingsSection
-        description="Works in every app, even with this window closed."
+        description={
+          shortcutWorks
+            ? "Works in every app, even with this window closed."
+            : undefined
+        }
         title="Shortcut"
       >
         <EchoShortcut

@@ -8,7 +8,18 @@ import {
   type ChatNotice,
   visibleMessages,
 } from "@/features/overlay-chat/chat";
+import {
+  type AnswerInsertion,
+  answerForKeys,
+} from "@/features/overlay-chat/conversation/answer-insertion";
+import {
+  AnswerActions,
+  EditQuestionAction,
+} from "@/features/overlay-chat/conversation/message-actions";
 import { useStickToBottom } from "@/features/overlay-chat/conversation/use-stick-to-bottom";
+import { isWholeAnswer } from "@/features/overlay-chat/tools/chat-tools";
+import { ToolSteps } from "@/features/overlay-chat/tools/tool-steps";
+import type { ChatSession } from "@/features/overlay-chat/use-chat-session";
 import { PendingDots } from "@/features/overlay-notification/activity/pending-dots";
 
 const AssistantMarkdown = lazy(async () => ({
@@ -42,21 +53,28 @@ interface MessageBodyProps {
   isThinking: boolean;
   message: ChatMessage;
 }
-const MessageBody = ({
-  isStreaming,
-  isThinking,
-  message,
-}: MessageBodyProps) => {
-  if (message.role === CHAT_ROLES.user) {
-    return <PlainText text={message.content} />;
+const AnswerText = ({ isStreaming, isThinking, message }: MessageBodyProps) => {
+  if (message.content) {
+    return (
+      <Suspense fallback={<PlainText text={message.content} />}>
+        <AssistantMarkdown isStreaming={isStreaming} text={message.content} />
+      </Suspense>
+    );
   }
-  if (!message.content) {
-    return <PendingAnswer isThinking={isThinking} />;
+  return isStreaming && !isWholeAnswer(message.steps ?? []) ? (
+    <PendingAnswer isThinking={isThinking} />
+  ) : null;
+};
+const MessageBody = (props: MessageBodyProps) => {
+  const { content, role, steps } = props.message;
+  if (role === CHAT_ROLES.user) {
+    return <PlainText text={content} />;
   }
   return (
-    <Suspense fallback={<PlainText text={message.content} />}>
-      <AssistantMarkdown isStreaming={isStreaming} text={message.content} />
-    </Suspense>
+    <div className="flex flex-col gap-2">
+      {steps ? <ToolSteps steps={steps} /> : null}
+      <AnswerText {...props} />
+    </div>
   );
 };
 interface EnteringRowProps {
@@ -70,13 +88,11 @@ const EnteringRow = ({ chatRole, children, className }: EnteringRowProps) => (
   </m.div>
 );
 interface MessageListProps {
-  error: ChatNotice | null;
-  isResponding: boolean;
-  isThinking: boolean;
-  messages: ChatMessage[];
+  chat: ChatSession;
+  insertion: AnswerInsertion | null;
 }
 // A plain element, not a component: AnimatePresence keys its direct children.
-const errorRow = (error: NonNullable<MessageListProps["error"]>) => (
+const errorRow = (error: ChatNotice) => (
   <EnteringRow
     className="flex flex-col gap-1 break-words [overflow-wrap:anywhere]"
     key="error"
@@ -88,17 +104,59 @@ const errorRow = (error: NonNullable<MessageListProps["error"]>) => (
   </EnteringRow>
 );
 
-export const MessageList = ({
-  error,
-  isResponding,
-  isThinking,
-  messages,
-}: MessageListProps) => {
+const rowClass = (role: ChatMessage["role"]) =>
+  cn(
+    "group/turn min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]",
+    role === CHAT_ROLES.user
+      ? "echo-chat-question type-body-sm ml-auto w-fit max-w-[82%] text-right text-e-fg-2"
+      : "type-body mr-auto max-w-full py-1 text-e-fg-1"
+  );
+
+interface MessageActionsProps {
+  chat: ChatSession;
+  insertion: AnswerInsertion | null;
+  isLastTurn: boolean;
+  message: ChatMessage;
+}
+
+const MessageActions = ({
+  chat,
+  insertion,
+  isLastTurn,
+  message,
+}: MessageActionsProps) => {
+  if (isLastTurn && chat.isResponding) {
+    return null;
+  }
+  if (message.role === CHAT_ROLES.assistant) {
+    return (
+      <AnswerActions
+        insertion={insertion}
+        insertsByKeys={isLastTurn && answerForKeys(chat) !== null}
+        onError={chat.showError}
+        retry={isLastTurn ? chat.retry : null}
+        text={message.content}
+      />
+    );
+  }
+  return isLastTurn && chat.editLastQuestion ? (
+    <EditQuestionAction onEdit={chat.editLastQuestion} />
+  ) : null;
+};
+
+/// The model silently forgetting the start would read as Echo losing the thread.
+const LeftOutLine = () => (
+  <p className="type-row-desc mb-3 border-e-line border-t pt-2 text-e-fg-3">
+    This chat got long. Echo no longer reads what’s above.
+  </p>
+);
+
+export const MessageList = ({ chat, insertion }: MessageListProps) => {
+  const { error, firstReadId, isResponding, isThinking, messages } = chat;
   const rows = visibleMessages(messages);
   const lastMessage = messages.at(-1);
   const lastUserMessageId =
-    messages.filter((message) => message.role === CHAT_ROLES.user).at(-1)?.id ??
-    "";
+    messages.findLast((message) => message.role === CHAT_ROLES.user)?.id ?? "";
   const { contentRef, viewportRef } = useStickToBottom(lastUserMessageId);
   return (
     <ScrollArea
@@ -114,17 +172,22 @@ export const MessageList = ({
           {rows.map((message) => (
             <EnteringRow
               chatRole={message.role}
-              className={cn(
-                "min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]",
-                message.role === CHAT_ROLES.user
-                  ? "echo-chat-question type-body-sm ml-auto w-fit max-w-[82%] text-right text-e-fg-2"
-                  : "type-body mr-auto max-w-full py-1 text-e-fg-1"
-              )}
+              className={rowClass(message.role)}
               key={message.id}
             >
+              {message.id === firstReadId ? <LeftOutLine /> : null}
               <MessageBody
                 isStreaming={isResponding && message.id === lastMessage?.id}
                 isThinking={isThinking}
+                message={message}
+              />
+              <MessageActions
+                chat={chat}
+                insertion={insertion}
+                isLastTurn={
+                  message.id === lastMessage?.id ||
+                  message.id === lastUserMessageId
+                }
                 message={message}
               />
             </EnteringRow>

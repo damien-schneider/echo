@@ -16,6 +16,7 @@ use symphonia::core::{
 };
 
 use crate::audio_toolkit::constants::SAMPLE_RATE;
+use crate::process_window::without_console_window;
 
 /// Every extension `AudioFormat::from_path` reads, in words.
 pub const SUPPORTED_FORMATS: &str =
@@ -74,7 +75,7 @@ fn decode_video_with_ffmpeg<P: AsRef<Path>>(file_path: P) -> Result<Vec<f32>> {
     let ffmpeg_path = find_ffmpeg()?;
     let sample_rate = SAMPLE_RATE.to_string();
 
-    let output = Command::new(&ffmpeg_path)
+    let output = without_console_window(&mut Command::new(&ffmpeg_path))
         .args([
             "-i",
             path.to_str().unwrap_or_default(),
@@ -155,7 +156,7 @@ fn ffmpeg_common_paths() -> &'static [&'static str] {
 
 /// PATH first, then platform-specific common paths.
 fn find_ffmpeg() -> Result<String> {
-    if Command::new(FFMPEG_BIN)
+    if without_console_window(&mut Command::new(FFMPEG_BIN))
         .arg("-version")
         .output()
         .map(|o| o.status.success())
@@ -165,7 +166,10 @@ fn find_ffmpeg() -> Result<String> {
     }
 
     let locator = if cfg!(windows) { "where" } else { "which" };
-    if let Ok(output) = Command::new(locator).arg("ffmpeg").output() {
+    if let Ok(output) = without_console_window(&mut Command::new(locator))
+        .arg("ffmpeg")
+        .output()
+    {
         if output.status.success() {
             if let Some(path) = String::from_utf8_lossy(&output.stdout)
                 .lines()

@@ -49,8 +49,10 @@ interface EchoTestState {
   buildOverlaySurface: (mode: string) => unknown;
   callbacks: Map<number, (payload: unknown) => void>;
   chatContextResponse: unknown;
+  chatLeftOut: number;
   chatReply: string;
   chatReplyResolvers: Array<() => void>;
+  chatToolRuns: unknown;
   commands: string[];
   emitOverlaySurface: (mode: string) => void;
   eventListeners: Map<string, Map<number, (payload: unknown) => void>>;
@@ -66,6 +68,7 @@ interface EchoTestState {
   overlayModePreflightResolvers: Array<() => void>;
   overlayModePreflightsToDefer: number;
   overlayNotch: OverlayNotchGeometry | null;
+  pastChats: unknown;
   polishStatus: string;
   registerEvent: (args: unknown) => number;
   respond: (command: string, args?: unknown) => unknown;
@@ -89,8 +92,10 @@ const installEchoTestState = (invokeDefaults: Record<string, unknown>) => {
     buildOverlaySurface: () => null,
     callbacks: new Map(),
     chatContextResponse: { context: null, generation: 1, state: "ready" },
+    chatLeftOut: 0,
     chatReply: "Qwen3 4B reply",
     chatReplyResolvers: [],
+    chatToolRuns: [],
     commands: [],
     emitOverlaySurface: () => undefined,
     eventListeners: new Map(),
@@ -106,6 +111,7 @@ const installEchoTestState = (invokeDefaults: Record<string, unknown>) => {
     overlayModePreflightResolvers: [],
     overlayModePreflightsToDefer: 0,
     overlayNotch: null,
+    pastChats: [],
     polishStatus: "not_downloaded",
     registerEvent: () => 0,
     respond: () => null,
@@ -120,7 +126,7 @@ export const setupEchoTestState = {
     `() => (${installEchoTestState.toString()})(${JSON.stringify(INVOKE_DEFAULTS)})`,
 };
 
-// ?accessibility=denied|invalid, ?polish=<state>, ?chatReply=…, ?selectedContext=…
+// ?accessibility=denied|invalid, ?polish=<state>, ?chatReply=…, ?chatTools=<json>, ?selectedContext=…
 export const setupQueryState = () => {
   const state = window.__ECHO_TEST_STATE__;
   const query = new URLSearchParams(window.location.search);
@@ -128,11 +134,12 @@ export const setupQueryState = () => {
   state.accessibilityPermission =
     accessibility === "invalid" ? "invalid" : accessibility !== "denied";
   state.chatReply = query.get("chatReply") ?? state.chatReply;
+  state.chatToolRuns = JSON.parse(query.get("chatTools") ?? "[]");
   state.polishStatus = query.get("polish") ?? state.polishStatus;
   const selectedContext = query.get("selectedContext");
   if (selectedContext !== null) {
     state.chatContextResponse = {
-      context: { source: "selection", text: selectedContext, truncated: false },
+      context: { source: "selection", text: selectedContext, rest: null },
       generation: 1,
       state: "ready",
     };

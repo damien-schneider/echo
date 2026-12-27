@@ -6,6 +6,7 @@ import { RecordGlyph } from "@/features/overlay-controls/glyph/record-glyph";
 import type { IslandActionState } from "@/features/overlay-controls/recording-overlay-state";
 import { ISLAND_ACTIONS_EXIT_SECONDS } from "@/features/overlay-controls/runtime/island-control-state";
 import { useShortcutKeys } from "@/features/shortcuts/use-shortcut-names";
+import { useSystemAbilities } from "@/hooks/use-system-abilities";
 import { useFollowSettings } from "@/stores/settings-store";
 
 interface IslandActionsProps {
@@ -27,9 +28,12 @@ const withKeys = (title: string, keys: string[]) =>
 
 const useActionTitles = (recordLabel: string) => {
   useFollowSettings();
+  const { canReadSelections } = useSystemAbilities();
+  const polishLabel = `Polish ${canReadSelections ? "selected" : "copied"} text`;
   return {
     chat: withKeys("Open Echo chat", useShortcutKeys("chat")),
-    polish: withKeys("Polish selected text", useShortcutKeys("polish")),
+    polish: withKeys(polishLabel, useShortcutKeys("polish")),
+    polishLabel,
     record: withKeys(recordLabel, useShortcutKeys("transcribe")),
   };
 };
@@ -177,7 +181,7 @@ export const IslandActions = ({
       <IslandActionButton
         disabled={actionState !== "idle"}
         icon={<DotIcon name="wand" />}
-        label="Polish selected text"
+        label={titles.polishLabel}
         onAction={onPolish}
         title={titles.polish}
       />

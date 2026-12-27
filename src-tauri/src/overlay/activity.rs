@@ -1,17 +1,11 @@
 use super::generation::{OverlayGeneration, OverlayGenerationToken};
-#[cfg(target_os = "linux")]
-use super::layout::{update_wayland_anchors, OverlayPlacement};
 use super::live_dictation;
 use super::notice::IslandNotice;
-#[cfg(target_os = "linux")]
-use super::window::RECORDING_OVERLAY_LABEL;
 use super::window_modes::{self, update_overlay_position};
 use super::window_setup;
 use crate::settings::{self, OverlayPosition};
 use log::{debug, info, warn};
 use std::time::Duration;
-#[cfg(target_os = "linux")]
-use tauri::Manager;
 use tauri::{AppHandle, Emitter};
 
 static OVERLAY_GENERATION: OverlayGeneration = OverlayGeneration::new();
@@ -52,16 +46,6 @@ fn withdraw_notice(app_handle: &AppHandle) {
     let _ = app_handle.emit("hide-overlay", ());
 }
 
-#[cfg(target_os = "linux")]
-fn present_hud_on_gnome(app_handle: &AppHandle) {
-    if !crate::wayland::is_wayland() {
-        return;
-    }
-    if let Some(hud) = app_handle.get_webview_window(RECORDING_OVERLAY_LABEL) {
-        crate::wayland::present_gnome_overlay(&hud);
-    }
-}
-
 /// run_on_main_thread required for Wayland GTK/layer-shell.
 pub(crate) fn show_preparing_overlay(app_handle: &AppHandle) {
     let generation = OVERLAY_GENERATION.begin();
@@ -88,10 +72,6 @@ pub(crate) fn show_preparing_overlay(app_handle: &AppHandle) {
         );
 
         debug!("[Overlay] Showing recording overlay");
-        #[cfg(target_os = "linux")]
-        if let Some(hud) = app_handle.get_webview_window(RECORDING_OVERLAY_LABEL) {
-            update_wayland_anchors(&hud, OverlayPlacement::from_settings(&settings));
-        }
         let _ = app_handle.emit("show-overlay", "preparing");
     });
     if let Err(error) = result {
@@ -131,9 +111,6 @@ pub(crate) fn show_transcribing_overlay(app_handle: &AppHandle) {
         }
 
         update_overlay_position(&app_handle);
-
-        #[cfg(target_os = "linux")]
-        present_hud_on_gnome(&app_handle);
         let _ = app_handle.emit("show-overlay", "transcribing");
     });
     if let Err(error) = result {
@@ -263,11 +240,6 @@ fn render_overlay_presentation(app_handle: &AppHandle, pending: PendingOverlayPr
     }
 
     update_overlay_position(app_handle);
-
-    #[cfg(target_os = "linux")]
-    if !overlay_is_off {
-        present_hud_on_gnome(app_handle);
-    }
     let _ = app_handle.emit(
         "show-overlay",
         serde_json::json!({

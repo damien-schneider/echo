@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
+import { copyName } from "@/features/prompt-editor/drafts/copy-name";
 import { usePromptLibraryStore } from "@/features/prompts/prompt-library-store";
 import {
   PROMPT_SURFACES,
@@ -7,6 +8,7 @@ import {
   type SurfacePromptRefs,
   surfaceChanges,
 } from "@/features/prompts/prompt-surfaces";
+import { dataOr } from "@/lib/async/load-state";
 import { useSetting, useSettingsStore } from "@/stores/settings-store";
 
 interface PromptDraft {
@@ -25,6 +27,9 @@ interface SavePromptOptions {
 
 const AddedPromptSchema = z.object({ id: z.string() });
 
+const addPrompt = async (draft: PromptDraft) =>
+  AddedPromptSchema.parse(await invoke("add_prompt", { ...draft })).id;
+
 export const useSurfacePromptRefs = (): SurfacePromptRefs => ({
   chat: useSetting("chat_prompt") ?? null,
   dictation: useSetting("dictation_prompt") ?? null,
@@ -32,6 +37,7 @@ export const useSurfacePromptRefs = (): SurfacePromptRefs => ({
 });
 
 export const usePromptActions = () => {
+  const library = usePromptLibraryStore((s) => s.library);
   const loadLibrary = usePromptLibraryStore((s) => s.load);
   const refreshSettings = useSettingsStore((s) => s.refreshSettings);
   const updateSetting = useSettingsStore((s) => s.updateSetting);
@@ -43,8 +49,7 @@ export const usePromptActions = () => {
   };
   const writePrompt = async ({ draft, id, locked }: SavePromptOptions) => {
     if (id === undefined) {
-      return AddedPromptSchema.parse(await invoke("add_prompt", { ...draft }))
-        .id;
+      return addPrompt(draft);
     }
     if (!locked) {
       await invoke("update_prompt", { id, ...draft });
@@ -64,8 +69,16 @@ export const usePromptActions = () => {
       )
     );
     await loadLibrary();
+    return promptId;
+  };
+  const duplicate = async ({ instruction, name }: PromptDraft) => {
+    const taken = dataOr(library, []).map((entry) => entry.name);
+    const id = await addPrompt({ instruction, name: copyName(name, taken) });
+    await loadLibrary();
+    return id;
   };
   return {
+    duplicate,
     remove: (id: string) => reloadAfter(invoke("delete_prompt", { id })),
     save,
   };

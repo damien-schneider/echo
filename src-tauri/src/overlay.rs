@@ -1,10 +1,12 @@
 mod activity;
 mod chat_context_follow;
 pub(crate) mod context_menu;
+mod desktop_frame;
 mod drag_preview;
 mod events;
 mod generation;
 mod glide;
+mod input_region;
 mod layout;
 mod live_dictation;
 #[cfg(target_os = "macos")]
@@ -167,6 +169,19 @@ pub(crate) fn settle_overlay_notification_mode(
     mode: String,
 ) -> Result<(), String> {
     window_modes::settle_notification_mode(&app_handle, &mode)
+}
+
+/// `island` is where the page rests in its window, `None` while it moves.
+#[tauri::command]
+pub(crate) fn set_overlay_notification_input_box(
+    app_handle: AppHandle,
+    island: Option<surface::OverlayBoxPayload>,
+    origin: surface::OverlayOriginPayload,
+) -> Result<(), String> {
+    let Some(window) = app_handle.get_webview_window(window::OVERLAY_NOTIFICATION_LABEL) else {
+        return Ok(());
+    };
+    input_region::take_clicks_on(&window, island, origin)
 }
 
 #[tauri::command]

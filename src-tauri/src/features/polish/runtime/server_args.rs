@@ -3,6 +3,10 @@ const MAX_THREADS: usize = 8;
 
 const CONTEXT_TOKENS: usize = 4096;
 
+/// Kept prompts let a chat and its tool question take turns without rereading everything.
+/// llama.cpp would keep 8 GB of them, about 100 MB per correction.
+const KEPT_PROMPTS_MIB: usize = 512;
+
 /// Every completion the sidecar serves is capped here, and the input budget is what is left over.
 pub(in crate::features::polish) const MAX_RESPONSE_TOKENS: usize = 2_048;
 const PROMPT_OVERHEAD_TOKENS: usize = 256;
@@ -47,6 +51,8 @@ pub(super) fn server_arguments(binding: ServerBinding<'_>) -> Vec<String> {
         "off",
         "--parallel",
         "1",
+        "--cache-ram",
+        &KEPT_PROMPTS_MIB.to_string(),
     ]
     .map(str::to_string)
     .to_vec()
@@ -108,6 +114,19 @@ mod tests {
             .windows(2)
             .any(|pair| pair == ["--api-key".to_string(), "secret".to_string()]));
         assert!(arguments.contains(&"--no-webui".to_string()));
+    }
+
+    #[test]
+    fn prompts_kept_from_earlier_requests_never_fill_the_memory() {
+        let arguments = server_arguments(ServerBinding {
+            model_path: "/models/polish.gguf",
+            port: 1,
+            api_key: "key",
+        });
+
+        assert!(arguments
+            .windows(2)
+            .any(|pair| pair == ["--cache-ram".to_string(), "512".to_string()]));
     }
 
     #[test]

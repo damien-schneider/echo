@@ -75,6 +75,11 @@
   --leading-relaxed: 20px;
 }
 
+/* at rest the library puts the tools first, where our hint would read into the placeholder */
+.echo-chat-composer [data-slot="tools"] {
+  order: 0;
+}
+
 .echo-chat-control {
   --cui-button-radius: 999px;
   --focus-ring: var(--e-lit);
@@ -95,7 +100,7 @@
   --cui-button-height: var(--echo-chat-control);
 }
 
-.echo-chat-pill[aria-expanded="true"] {
+.echo-chat-control[aria-expanded="true"] {
   --cui-button-background: var(--e-fill-2);
 }
 
@@ -119,6 +124,31 @@
   line-height: 14px;
   color: var(--e-fg-3);
   content: "You";
+}
+
+.echo-chat-message-action {
+  --cui-button-height: 24px;
+  --cui-button-foreground: var(--e-fg-3);
+  --cui-button-hover-foreground: var(--e-fg-1);
+}
+
+/* the last answer keeps its actions in sight; older turns show theirs when reached */
+.group\/turn:not(:last-child) .echo-chat-message-action {
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.group\/turn:is(:hover, :focus-within) .echo-chat-message-action {
+  opacity: 1;
+}
+
+.echo-chat-past > :nth-child(2) {
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.echo-chat-past:is(:hover, :focus-within) > :nth-child(2) {
+  opacity: 1;
 }
 
 .echo-chat-quote-bar {

@@ -1,17 +1,14 @@
+use crate::assistant::{self, Asked, Request, ToolRun};
 use crate::features::polish::manager::PolishManager;
+use crate::managers::tts::TtsManager;
 use crate::settings::{get_settings, AppSettings};
 use anyhow::{Context, Result};
-use log::warn;
+use log::{error, warn};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 use tokio::time::{timeout_at, Instant};
-
-mod command;
-mod tools;
-
-pub(crate) use tools::{speak_reply, ToolResult};
 
 /// Past this the words are delivered as spoken: a paste that waits longer feels lost.
 pub(crate) const MODEL_PASS_BUDGET: Duration = Duration::from_secs(27);
@@ -31,7 +28,7 @@ pub(crate) struct Spoken<'a> {
 pub(crate) enum ModelPassOutcome {
     Unchanged,
     Rewritten { text: String, prompt_name: String },
-    Commanded(ToolResult),
+    Commanded(ToolRun),
 }
 
 impl ModelPassOutcome {
@@ -89,30 +86,50 @@ async fn commanded(
     spoken: &Spoken<'_>,
     deadline: Instant,
 ) -> Result<ModelPassOutcome> {
-    let body = command::request_body(spoken.transcript);
-    let Some(answer) = timeout_at(deadline, polish.complete_with_tools(&body))
+    let request = Request {
+        question: spoken.transcript,
+        earlier: None,
+        selection: None,
+        last_answer: None,
+    };
+    let requested = assistant::requested_calls(app, polish, Asked::ByVoice, &request);
+    let Some(calls) = timeout_at(deadline, requested)
         .await
         .context("Voice command timed out")??
     else {
         return rewritten(polish, spoken.transcript, deadline).await;
     };
     let mut results = Vec::new();
-    for voice_command in command::commands_in(&answer)? {
+    for call in calls {
         // cancel only stops this task at its next await: a tool must not start past it
         if crate::actions::OPERATION_GENERATION.load(Ordering::SeqCst) != spoken.generation {
             break;
         }
-        results.push(tools::execute(app, voice_command).await);
+        results.push(assistant::run(app, call).await);
     }
     Ok(reply_among(results).map_or(ModelPassOutcome::Unchanged, ModelPassOutcome::Commanded))
 }
 
 /// One island line for several commands: a failure must not hide behind a later success.
-fn reply_among(mut results: Vec<ToolResult>) -> Option<ToolResult> {
-    match results.iter().position(|result| !result.success) {
+fn reply_among(mut results: Vec<ToolRun>) -> Option<ToolRun> {
+    match results.iter().position(|result| !result.succeeded) {
         Some(failed) => Some(results.swap_remove(failed)),
         None => results.pop(),
     }
+}
+
+/// Only a command's reply is spoken: dictated text already lands where the user reads it.
+pub(crate) fn speak_reply(app: &AppHandle, message: &str) {
+    if message.is_empty() || !get_settings(app).tts_enabled {
+        return;
+    }
+    let tts = app.state::<Arc<TtsManager>>().inner().clone();
+    let message = message.to_string();
+    std::thread::spawn(move || {
+        if let Err(e) = tts.speak(&message) {
+            error!("TTS failed: {e}");
+        }
+    });
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -174,15 +191,14 @@ pub(crate) fn routed_model_pass(app: &AppHandle) -> Option<ModelPass> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        model_pass_for, reply_among, DictationTarget, EnabledPasses, ModelPass, ToolResult,
-    };
+    use super::{model_pass_for, reply_among, DictationTarget, EnabledPasses, ModelPass, ToolRun};
     use crate::settings::{get_default_settings, AppSettings, PolishLevel, PromptRef};
 
-    fn reply(display_message: &str, success: bool) -> ToolResult {
-        ToolResult {
-            display_message: display_message.to_string(),
-            success,
+    fn reply(message: &str, succeeded: bool) -> ToolRun {
+        ToolRun {
+            message: message.to_string(),
+            succeeded,
+            findings: None,
         }
     }
 
@@ -193,7 +209,7 @@ mod tests {
             reply("Opened Firefox", true),
         ];
 
-        let reported = reply_among(results).map(|reply| reply.display_message);
+        let reported = reply_among(results).map(|reply| reply.message);
 
         assert_eq!(reported.as_deref(), Some("Couldn't find an app named Slak"));
     }
@@ -202,7 +218,7 @@ mod tests {
     fn commands_that_all_worked_report_the_last_one() {
         let results = vec![reply("Opened Slack", true), reply("Opened Firefox", true)];
 
-        let reported = reply_among(results).map(|reply| reply.display_message);
+        let reported = reply_among(results).map(|reply| reply.message);
 
         assert_eq!(reported.as_deref(), Some("Opened Firefox"));
     }

@@ -12,7 +12,7 @@ interface TabConfig {
   glyph: DotGlyphName;
   label: string;
   pages: readonly SubPageConfig[];
-  /** {shortcut} and {device} become the Dictate keys and "this Mac". */
+  /** {shortcut}, {device} and {select} become the Dictate keys, "this Mac" and "Select" or "Copy". */
   subtitle: string;
 }
 
@@ -98,14 +98,22 @@ export const TABS = {
       },
       {
         id: "prompts",
+        keywords: ["prompt", "new prompt", "instruction"],
+        label: "Prompts",
+      },
+      {
+        id: "tools",
         keywords: [
-          "prompt",
-          "new prompt",
-          "instruction",
           "voice commands",
           "speak replies",
+          "open apps",
+          "notes",
+          "web search",
+          "tool pack",
+          "new tool",
+          "automation",
         ],
-        label: "Prompts",
+        label: "Tools",
       },
       {
         id: "model",
@@ -121,7 +129,7 @@ export const TABS = {
         label: "Model",
       },
     ],
-    subtitle: "Select text in any app, then press a key.",
+    subtitle: "{select} text in any app, then press a key.",
   },
   history: {
     glyph: "history",
@@ -164,7 +172,7 @@ export const TABS = {
         label: "Files",
       },
     ],
-    subtitle: "Everything you dictated, typed or captured, kept on {device}.",
+    subtitle: "Everything Echo keeps stays on {device}.",
   },
   meetings: {
     glyph: "people",

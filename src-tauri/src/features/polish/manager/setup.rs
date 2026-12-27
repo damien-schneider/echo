@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 use crate::managers::model::ModelManager;
+use crate::system_abilities::SystemAbilities;
 
 use super::super::runtime::PolishRuntimeConfig;
 use super::super::selection::SelectionMode;
@@ -112,11 +113,11 @@ fn polish_server_filename() -> &'static str {
 }
 
 pub(super) fn selection_mode() -> SelectionMode {
-    #[cfg(target_os = "linux")]
-    if crate::wayland::is_wayland() {
-        return SelectionMode::ClipboardOnly;
+    if SystemAbilities::of_this_system().can_read_selections {
+        SelectionMode::ReplaceSelection
+    } else {
+        SelectionMode::ClipboardOnly
     }
-    SelectionMode::ReplaceSelection
 }
 
 #[cfg(test)]

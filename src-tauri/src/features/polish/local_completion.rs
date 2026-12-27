@@ -4,21 +4,19 @@ use std::sync::Arc;
 use super::manager::PolishManager;
 
 impl PolishManager {
-    pub(crate) async fn complete_with_tools(
-        &self,
-        body: &serde_json::Value,
-    ) -> Result<Option<String>> {
+    /// `None` when the chosen model can't pick tools.
+    pub(crate) async fn tool_choice(&self, body: &serde_json::Value) -> Result<Option<String>> {
         if !self.supports_voice_commands() {
             return Ok(None);
         }
         let runtime = self
             .prepared_runtime()
             .await
-            .context("Failed to prepare the local model for voice commands")?;
+            .context("Failed to prepare the local model to pick a tool")?;
         if !self.supports_voice_commands() {
             return Ok(None);
         }
-        runtime.complete_with_tools(body).await.map(Some)
+        runtime.tool_choice(body).await.map(Some)
     }
 
     /// Loading the weights while the user still speaks keeps the reload out of the paste delay.

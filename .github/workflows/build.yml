@@ -125,8 +125,7 @@ jobs:
         # AppImage-based linuxdeploy bundler can mount itself. Recent
         # ubuntu-24.04 runner images stopped shipping FUSE preinstalled,
         # which caused tauri-bundler to fail with `failed to run linuxdeploy`
-        # at the bundling step. The post-build FUSE install (used for the
-        # libwayland strip) runs too late to fix this.
+        # at the bundling step.
         run: |
           sudo apt-get update
           sudo apt-get install -y libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libspeechd-dev libgtk-layer-shell-dev fuse libfuse2 \
@@ -620,14 +619,17 @@ jobs:
               chmod +x "$APPIMAGE"
               "$APPIMAGE" --appimage-extract >/dev/null
               LISTING=$(find squashfs-root -path "*/$SIDECAR" -type f)
+              # The computer's own graphics driver needs its own copy of this library.
+              WAYLAND_CLIENT=$(find squashfs-root -name 'libwayland-client.so*')
               rm -rf squashfs-root
               test -n "$LISTING"
+              test -z "$WAYLAND_CLIENT"
               FOUND=1
             fi
           done
           test "$FOUND" -eq 1
 
-      - name: Verify Polish sidecar in Windows bundles
+      - name: Verify Polish sidecar and system libraries in Windows bundles
         if: contains(inputs.platform, 'windows')
         shell: pwsh
         run: |
@@ -660,14 +662,26 @@ jobs:
             } else {
               & 7z x $installer.FullName "-o$extract" -y -bso0 -bsp0 | Out-Null
             }
-            $found = Get-ChildItem $extract -Recurse -File |
+            $server = Get-ChildItem $extract -Recurse -File |
               Where-Object { $_.Name -eq "llama-server.exe" }
-            if (-not $found) {
+            if (-not $server) {
               Write-Host "Unpacked $($installer.Name) contains:"
               Get-ChildItem $extract -Recurse -File |
                 Select-Object -First 60 -ExpandProperty FullName |
                 ForEach-Object { Write-Host "  $_" }
               throw "Polish sidecar missing from $($installer.FullName)"
+            }
+            # This runner has these libraries in System32, a clean PC does not.
+            $visualCpp = @("msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll")
+            # Only x64 code imports this one.
+            if ($target -notlike "aarch64*") { $visualCpp += "vcruntime140_1.dll" }
+            $app = Get-ChildItem $extract -Recurse -File |
+              Where-Object { $_.Name -eq "echo-app.exe" }
+            $needed = @($visualCpp | ForEach-Object { Join-Path $server.DirectoryName $_ }) +
+              @(@("vulkan-1.dll") + $visualCpp | ForEach-Object { Join-Path $app.DirectoryName $_ })
+            $missing = $needed | Where-Object { -not (Test-Path $_) }
+            if ($missing) {
+              throw "$($installer.Name) lacks $($missing -join ', ')"
             }
             Remove-Item $extract -Recurse -Force -ErrorAction Ignore
           }
@@ -681,57 +695,6 @@ jobs:
             src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/dmg/*.dmg
             src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/macos/*.app
           retention-days: 30
-
-      - name: Install FUSE for AppImage processing
-        if: contains(inputs.platform, 'ubuntu')
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y fuse libfuse2
-
-      - name: Remove libwayland-client.so from AppImage
-        if: contains(inputs.platform, 'ubuntu')
-        run: |
-          # Find the AppImage file
-          APPIMAGE_PATH=$(find src-tauri/target/${{ steps.build-profile.outputs.profile }}/bundle/appimage -name "*.AppImage" | head -1)
-
-          if [ -n "$APPIMAGE_PATH" ]; then
-            echo "Processing AppImage: $APPIMAGE_PATH"
-
-            # Make AppImage executable
-            chmod +x "$APPIMAGE_PATH"
-
-            # Extract AppImage
-            cd "$(dirname "$APPIMAGE_PATH")"
-            APPIMAGE_NAME=$(basename "$APPIMAGE_PATH")
-
-            # Extract using the AppImage itself
-            "./$APPIMAGE_NAME" --appimage-extract
-
-            # Remove libwayland-client.so files
-            echo "Removing libwayland-client.so files..."
-            find squashfs-root -name "libwayland-client.so*" -type f -delete
-
-            # List what was removed for verification
-            echo "Files remaining in lib directories:"
-            find squashfs-root -name "lib*" -type d | head -5 | while read dir; do
-              echo "Contents of $dir:"
-              ls "$dir" | grep -E "(wayland|fuse)" || echo "  No wayland/fuse libraries found"
-            done
-
-            # Get appimagetool
-            wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
-            chmod +x appimagetool-x86_64.AppImage
-
-            # Repackage AppImage with no-appstream to avoid warnings
-            ARCH=x86_64 ./appimagetool-x86_64.AppImage --no-appstream squashfs-root "$APPIMAGE_NAME"
-
-            # Clean up
-            rm -rf squashfs-root appimagetool-x86_64.AppImage
-
-            echo "libwayland-client.so removed from AppImage successfully"
-          else
-            echo "No AppImage found to process"
-          fi
 
       - name: Upload artifacts (Linux)
         if: inputs.upload-artifacts && contains(inputs.platform, 'ubuntu')

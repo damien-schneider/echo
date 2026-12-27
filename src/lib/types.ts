@@ -117,6 +117,41 @@ export type Capture = z.infer<typeof CaptureSchema>;
 
 export const CapturesSchema = z.array(CaptureSchema);
 
+const BuiltinPackSchema = z.enum([
+  "computer",
+  "notes",
+  "your_words",
+  "numbers",
+  "web",
+]);
+
+export type BuiltinPack = z.infer<typeof BuiltinPackSchema>;
+
+const OwnToolStepSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("open_app"), name: z.string() }),
+  z.object({ kind: z.literal("open_link"), link: z.string() }),
+]);
+
+export type OwnToolStep = z.infer<typeof OwnToolStepSchema>;
+
+const OwnToolSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  steps: z.array(OwnToolStepSchema),
+  used_when: z.string(),
+});
+
+export type OwnTool = z.infer<typeof OwnToolSchema>;
+
+const OwnToolPackSchema = z.object({
+  enabled: z.boolean(),
+  id: z.string(),
+  name: z.string(),
+  tools: z.array(OwnToolSchema),
+});
+
+export type OwnToolPack = z.infer<typeof OwnToolPackSchema>;
+
 export const SettingsSchema = z.object({
   always_on_microphone: z.boolean(),
   audio_feedback: z.boolean(),
@@ -132,6 +167,7 @@ export const SettingsSchema = z.object({
   debug_logging_enabled: z.boolean().optional().default(false),
   debug_mode: z.boolean(),
   dictation_prompt: z.string().nullable().optional().default(null),
+  disabled_tool_packs: z.array(BuiltinPackSchema).optional().default([]),
   double_shift_capture_enabled: z.boolean().optional().default(true),
   history_limit: z.number().optional().default(5),
   input_tracking_enabled: z.boolean().optional().default(false),
@@ -145,6 +181,7 @@ export const SettingsSchema = z.object({
   overlay_dock_edge: OverlayDockEdgeSchema.optional().default("right"),
   overlay_dock_offset: z.number().min(0).max(1).optional().default(0.5),
   overlay_position: OverlayPositionSchema,
+  own_tool_packs: z.array(OwnToolPackSchema).optional().default([]),
   paste_method: PasteMethodSchema.optional().default("ctrl_v"),
   polish_prompt: z.string().optional().default("natural"),
   push_to_talk: z.boolean(),

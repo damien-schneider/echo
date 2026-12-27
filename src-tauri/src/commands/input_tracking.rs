@@ -205,6 +205,7 @@ fn get_app_info_from_bundle(path: &std::path::Path) -> Option<(String, String)> 
     Some((name, bundle_id))
 }
 
+/// Once a system fills this list, `can_record_typed_text` in system_abilities.rs can open there too.
 #[cfg(not(target_os = "macos"))]
 fn get_apps_impl() -> Vec<(String, String)> {
     Vec::new()

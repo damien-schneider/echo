@@ -7,6 +7,8 @@ use std::sync::mpsc;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(any(target_os = "windows", test))]
+mod packet_clock;
 #[cfg(target_os = "windows")]
 mod windows;
 

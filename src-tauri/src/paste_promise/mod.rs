@@ -28,8 +28,6 @@ pub(crate) use linux::same_client;
 pub enum Fetcher {
     /// The client holding the input focus took the bytes — the paste reached the app it was aimed at.
     Focused,
-    /// Another client took them: a clipboard manager reading the change, never the paste.
-    Foreign,
     Unknown,
 }
 
@@ -49,13 +47,14 @@ pub struct PromisedTranscript {
     pub generation: Generation,
 }
 
-/// False on Wayland, headless X, and OSes without a promise protocol.
-pub fn is_available() -> bool {
-    platform::is_available()
-}
-
-pub fn write_promised_transcript(text: &str) -> Result<PromisedTranscript, String> {
+/// `None` on Wayland, on a headless X, and when the system refuses: the paste then goes out without a receipt.
+pub fn promise(text: &str) -> Option<PromisedTranscript> {
+    if !platform::is_available() {
+        return None;
+    }
     platform::write_promised_transcript(text)
+        .inspect_err(|error| log::warn!("Pasting without a receipt: {error}"))
+        .ok()
 }
 
 pub fn generation() -> Generation {

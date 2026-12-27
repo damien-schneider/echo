@@ -1,6 +1,9 @@
 import { pasteMethodOptions } from "@/features/dictate/paste/paste-methods";
 import { ChoiceList, ChoiceRow } from "@/features/settings/choice-list";
-import { useIsWayland } from "@/features/shortcuts/recording/shortcut-wayland";
+import {
+  MISSING_ABILITY,
+  useSystemAbilities,
+} from "@/hooks/use-system-abilities";
 import { getNormalizedOsPlatform } from "@/lib/os";
 import {
   useIsSettingUpdating,
@@ -12,19 +15,15 @@ export const PasteMethodSetting = () => {
   const pasteMethod = useSettingOrDefault("paste_method");
   const updating = useIsSettingUpdating("paste_method");
   const updateSetting = useSettingsStore((s) => s.updateSetting);
-  const isWayland = useIsWayland();
-  const options = pasteMethodOptions(getNormalizedOsPlatform(), isWayland);
+  const { canPaste } = useSystemAbilities();
+  const options = pasteMethodOptions(getNormalizedOsPlatform(), canPaste);
   return (
     <ChoiceList
-      description={
-        isWayland
-          ? "Wayland can’t paste for Echo: the text waits on your clipboard."
-          : undefined
-      }
-      disabled={updating || isWayland}
+      description={canPaste ? undefined : MISSING_ABILITY.canPaste}
+      disabled={updating || !canPaste}
       onValueChange={(method) => updateSetting("paste_method", method)}
       title="How text arrives"
-      value={isWayland ? "clipboard_only" : pasteMethod}
+      value={canPaste ? pasteMethod : "clipboard_only"}
     >
       {options.map((option) => (
         <ChoiceRow

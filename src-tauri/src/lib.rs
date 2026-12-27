@@ -1,6 +1,7 @@
 #![allow(unexpected_cfgs)] // objc 0.2.x macros emit spurious cargo-clippy cfg checks.
 
 pub mod actions;
+mod assistant;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod caret;
@@ -19,11 +20,13 @@ pub mod model_pass;
 mod overlay;
 mod paste_promise;
 mod process_exit;
+mod process_window;
 pub mod settings;
 #[cfg(unix)]
 mod signal_handle;
 mod startup;
 mod startup_guards;
+mod system_abilities;
 mod tray;
 mod updates;
 mod utils;
@@ -37,6 +40,7 @@ use features::shortcut;
 
 use env_filter::Builder as EnvFilterBuilder;
 use features::capture::CaptureStore;
+use features::chats::ChatStore;
 use features::polish::manager::PolishManager;
 use managers::audio::AudioRecordingManager;
 use managers::diarization::DiarizationManager;
@@ -87,6 +91,7 @@ fn initialize_core_logic(app_handle: &AppHandle) -> anyhow::Result<()> {
         Arc::new(HistoryManager::new(app_handle).context("the history database")?);
 
     let capture_store = Arc::new(CaptureStore::new(app_handle).context("the capture store")?);
+    let chat_store = Arc::new(ChatStore::new(app_handle).context("the chat store")?);
 
     let input_tracker_manager = Arc::new(Mutex::new(
         InputTrackerManager::new(app_handle).context("input tracking")?,
@@ -191,6 +196,7 @@ fn initialize_core_logic(app_handle: &AppHandle) -> anyhow::Result<()> {
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(history_manager.clone());
     app_handle.manage(capture_store);
+    app_handle.manage(chat_store);
     app_handle.manage(input_tracker_manager.clone());
     app_handle.manage(tts_manager.clone());
     app_handle.manage(meeting_manager.clone());
@@ -373,6 +379,9 @@ fn with_overlay_panel_plugin(builder: tauri::Builder<tauri::Wry>) -> tauri::Buil
 }
 
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    wayland::choose_gdk_backend();
+
     let app = with_overlay_panel_plugin(tauri::Builder::default())
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             // Icon drops via args.
@@ -542,7 +551,7 @@ pub fn run() {
             shortcut::bindings::reset_binding,
             shortcut::bindings::suspend_shortcuts,
             shortcut::bindings::resume_shortcuts,
-            shortcut::is_wayland_session,
+            system_abilities::get_system_abilities,
             shortcut::get_wayland_shortcuts,
             shortcut::failures::get_shortcut_failures,
             shortcut::overlay_keys::hold_overlay_key,
@@ -572,12 +581,21 @@ pub fn run() {
             shortcut::settings::prompts::get_chat_prompt,
             features::polish::levels::list_prompts,
             features::polish::dictation::rewrite_dictation,
+            features::polish::dictation::try_prompt,
             shortcut::settings::general::change_voice_commands_setting,
+            assistant::run_chat_tools,
+            assistant::own_tools::commands::change_disabled_tool_packs,
+            assistant::own_tools::commands::change_own_tool_packs,
+            assistant::own_tools::commands::try_own_tool,
             shortcut::settings::cleanup::change_cleanup_enabled_setting,
             shortcut::settings::cleanup::update_cleanup_dictionary,
             shortcut::settings::input_tracking::change_input_tracking_setting,
             shortcut::settings::input_tracking::change_input_tracking_excluded_apps,
             shortcut::settings::input_tracking::change_input_tracking_idle_timeout,
+            features::chats::save_chat,
+            features::chats::list_chats,
+            features::chats::read_chat,
+            features::chats::delete_chat,
             features::capture::get_captures,
             features::capture::delete_capture,
             features::capture::change_double_shift_capture_setting,
@@ -596,6 +614,7 @@ pub fn run() {
             overlay::get_overlay_notification_surface,
             overlay::set_overlay_notification_mode,
             overlay::settle_overlay_notification_mode,
+            overlay::set_overlay_notification_input_box,
             overlay::get_overlay_notification_request,
             overlay::get_overlay_chat_context,
             overlay::hide_overlay_notification,
@@ -643,6 +662,7 @@ pub fn run() {
             commands::audio::check_custom_sounds,
             commands::audio::get_microphone_permission_status,
             commands::audio::open_microphone_settings,
+            commands::opening::open_page_link,
             helpers::clamshell::is_laptop,
             commands::transcription::start_transcription_from_overlay,
             commands::transcription::stop_transcription_from_overlay,
@@ -652,6 +672,7 @@ pub fn run() {
             dictation::get_held_transcript,
             dictation::take_transcript_for_chat,
             dictation::copy_held_transcript,
+            dictation::chat_answer::insert_chat_answer,
             commands::history::get_history_entries,
             commands::history::toggle_history_entry_saved,
             commands::history::get_audio_file_path,

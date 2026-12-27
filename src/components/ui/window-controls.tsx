@@ -3,14 +3,19 @@ import { DotIcon } from "@echo/ui/dot-icon";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getNormalizedOsPlatform } from "@/lib/os";
 
-export const usesNativeTrafficLights = getNormalizedOsPlatform() === "mac";
+const platform = getNormalizedOsPlatform();
+
+export const usesNativeTrafficLights = platform === "mac";
+
+// macOS and Windows get the system's own buttons back in window_chrome.rs
+const drawsWindowButtons = platform === "linux";
 
 const runWindowAction = (label: string, action: () => Promise<void>) => {
   action().catch((error) => console.error(`Failed to ${label} window`, error));
 };
 
 export function WindowControls() {
-  if (usesNativeTrafficLights) {
+  if (!drawsWindowButtons) {
     return null;
   }
   const currentWindow = getCurrentWindow();

@@ -2,32 +2,58 @@ import { create } from "zustand";
 import {
   type ChatMessage,
   type ChatNotice,
+  type ChatPrompt,
+  dropEmptyAssistantTurn,
   withoutUnansweredTurn,
   withPendingTurn,
   withPromptRun,
 } from "@/features/overlay-chat/chat";
 import type { IslandEdge } from "@/features/overlay-controls/recording-overlay-state";
-import type { ChatContextEvent } from "@/features/overlay-controls/runtime/overlay-windows";
+import type {
+  ChatContextEvent,
+  ChatTextContext,
+} from "@/features/overlay-controls/runtime/overlay-windows";
 import type { PolishStatus } from "@/lib/types";
 
 export type ChatDictationState = "idle" | "recording" | "transcribing";
 
 interface ChatSessionState {
+  /// The chat before its last question went back to the message box.
+  edited: ChatMessage[] | null;
   error: ChatNotice | null;
+  /// The oldest message the model still read; `null` when it read them all.
+  firstReadId: string | null;
   input: string;
+  isPastChatsOpen: boolean;
   isPromptRunArmed: boolean;
   isQuestionPending: boolean;
   messages: ChatMessage[];
+  /// A past chat keeps its own text and prompt, whatever is selected and chosen now.
+  reopened: {
+    context: ChatTextContext | null;
+    prompt: ChatPrompt | null;
+  } | null;
   request: ChatRequestHandle | null;
+  /// `null` until the first answer is kept in the past chats.
+  saved: { id: number; title: string } | null;
 }
 
-const FRESH_CHAT_SESSION: ChatSessionState = {
+const FRESH_CONVERSATION = {
+  edited: null,
   error: null,
-  input: "",
+  firstReadId: null,
+  isPastChatsOpen: false,
   isPromptRunArmed: true,
   isQuestionPending: false,
   messages: [],
+  reopened: null,
   request: null,
+  saved: null,
+} satisfies Partial<ChatSessionState>;
+
+const FRESH_CHAT_SESSION: ChatSessionState = {
+  ...FRESH_CONVERSATION,
+  input: "",
 };
 
 /// One microphone per window: dictation outlives the chat it started in. Think likewise stays on until turned off.
@@ -75,6 +101,14 @@ export type ChatSessionChange = (
   session: ChatSessionState
 ) => Partial<ChatSessionState>;
 
+/// Stops the answer being written; its request still holds the chat it was for.
+const leaveChat = (session: ChatSessionState) => {
+  if (session.request) {
+    session.request.left = session;
+    session.request.controller.abort();
+  }
+};
+
 /// A newer chat replaces the open one and stops its stream; an older chat can no longer write.
 export const changeChatSession = (
   generation: number,
@@ -85,7 +119,7 @@ export const changeChatSession = (
     return;
   }
   if (store.open !== null && generation > store.open.generation) {
-    store.open.session.request?.controller.abort();
+    leaveChat(store.open.session);
   }
   const session = chatSessionFor(store, generation);
   useChatSessionStore.setState({
@@ -93,37 +127,38 @@ export const changeChatSession = (
   });
 };
 
-/// Switching prompt starts over, keeping the composer draft.
-export const restartChatSession = (generation: number) => {
-  const session = chatSessionFor(useChatSessionStore.getState(), generation);
-  session.request?.controller.abort();
-  changeChatSession(generation, () => ({
-    error: null,
-    isPromptRunArmed: true,
-    messages: [],
-    request: null,
-  }));
+/// Starts over, or goes on from a past chat, keeping the composer draft.
+export const restartChatSession = (
+  generation: number,
+  from: Partial<ChatSessionState> = {}
+) => {
+  leaveChat(chatSessionFor(useChatSessionStore.getState(), generation));
+  changeChatSession(generation, () => ({ ...FRESH_CONVERSATION, ...from }));
 };
 
 export interface ChatRequestHandle {
   controller: AbortController;
   generation: number;
+  /// The chat as it stood when the user left it before the answer ended.
+  left: ChatSessionState | null;
   thinking: boolean;
 }
 
-/// Only the live request writes — a superseded one must not touch what replaced it.
+export const sessionOfRequest = (handle: ChatRequestHandle) => {
+  const { open } = useChatSessionStore.getState();
+  return open?.session.request === handle ? open.session : handle.left;
+};
+
+/// A request writes to the chat it was asked in, never to what replaced it on screen.
 export const changeChatSessionFromRequest = (
   handle: ChatRequestHandle,
   change: ChatSessionChange
 ) => {
-  const { open } = useChatSessionStore.getState();
-  if (
-    open?.generation !== handle.generation ||
-    open.session.request !== handle
-  ) {
-    return;
+  if (handle.left) {
+    handle.left = { ...handle.left, ...change(handle.left) };
+  } else if (sessionOfRequest(handle)) {
+    changeChatSession(handle.generation, change);
   }
-  changeChatSession(handle.generation, change);
 };
 
 const sessionHolders = new Map<number, number>();
@@ -133,7 +168,7 @@ const closeUnheldChatSession = (generation: number) => {
   if (sessionHolders.has(generation) || open?.generation !== generation) {
     return;
   }
-  open.session.request?.controller.abort();
+  leaveChat(open.session);
   useChatSessionStore.setState({ open: null });
 };
 
@@ -163,7 +198,13 @@ export const startedTurn = (
   session: ChatSessionState,
   turn: StartedTurn
 ): ChatSessionState => {
-  const started = { ...session, error: null, request: turn.request };
+  const started = {
+    ...session,
+    edited: null,
+    error: null,
+    isPastChatsOpen: false,
+    request: turn.request,
+  };
   if (turn.question === null) {
     return {
       ...started,
@@ -182,8 +223,25 @@ export const startedTurn = (
   };
 };
 
-interface FailedTurn {
+interface StoppedTurn {
   assistantId: string;
+  /// What the turn was to replace, when the last one was asked again.
+  replaced?: ChatMessage[] | undefined;
+}
+
+/// Stopped before its first word, a new answer gives way to the one it was to replace.
+export const stoppedTurn = (
+  session: ChatSessionState,
+  { assistantId, replaced }: StoppedTurn
+): Partial<ChatSessionState> => {
+  const messages = dropEmptyAssistantTurn(session.messages, assistantId);
+  const wasUnanswered = messages.length < session.messages.length;
+  return { messages: wasUnanswered && replaced ? replaced : messages };
+};
+
+interface FailedTurn extends StoppedTurn {
+  /// The chat to go back to if the question that failed was an edited one.
+  edited?: ChatMessage[] | null;
   failure: ChatNotice;
   question: string | null;
 }
@@ -195,9 +253,17 @@ export const failedTurn = (
 ): Partial<ChatSessionState> => {
   const messages = withoutUnansweredTurn(session.messages, turn.assistantId);
   const wasUnanswered = messages.length < session.messages.length;
+  if (wasUnanswered && turn.replaced) {
+    return {
+      error: turn.failure,
+      input: session.input,
+      messages: turn.replaced,
+    };
+  }
   const restoredDraft =
     wasUnanswered && session.input === "" ? turn.question : null;
   return {
+    edited: restoredDraft === null ? null : (turn.edited ?? null),
     error: turn.failure,
     input: restoredDraft ?? session.input,
     messages,

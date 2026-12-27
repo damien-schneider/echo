@@ -1,5 +1,5 @@
 use log::warn;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 use tauri_plugin_autostart::ManagerExt;
 
 use crate::settings::{self, ClipboardHandling, OverlayPosition, PasteMethod};
@@ -48,14 +48,6 @@ pub fn change_debug_mode_setting(app: AppHandle, enabled: bool) -> Result<(), St
         s.debug_mode = enabled;
     });
 
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "debug_mode",
-            "value": enabled
-        }),
-    );
-
     Ok(())
 }
 
@@ -64,14 +56,6 @@ pub fn change_start_hidden_setting(app: AppHandle, enabled: bool) -> Result<(), 
     settings::update_settings(&app, |s| {
         s.start_hidden = enabled;
     });
-
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "start_hidden",
-            "value": enabled
-        }),
-    );
 
     Ok(())
 }
@@ -88,14 +72,6 @@ pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), Str
     } else {
         let _ = autostart_manager.disable();
     }
-
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "autostart_enabled",
-            "value": enabled
-        }),
-    );
 
     Ok(())
 }

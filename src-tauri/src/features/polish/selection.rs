@@ -2,35 +2,29 @@ use anyhow::{Context, Result};
 use async_trait::async_trait;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::Instant;
 
 mod copy_wait;
 mod line_copy;
 
 use super::policy::validate_polish_input;
 use super::transform::{transform, Framing, TransformRequest};
+use crate::clipboard::offer::Offer;
+use crate::clipboard::settlement::{PasteConfidence, PasteOutcome};
+use crate::clipboard::snapshot::ClipboardSnapshot;
 use crate::settings::Instruction;
 use copy_wait::copy_poll_delays;
 use line_copy::{copied_line_without_selection, ZED_COPY_METADATA};
 
 const MAX_POLISH_TOKENS: usize = 1_500;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct ClipboardFormat {
-    pub(super) name: String,
-    pub(super) data: Vec<u8>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct ClipboardSnapshot {
-    pub(super) formats: Vec<ClipboardFormat>,
-}
-
 pub(super) trait ClipboardPort: Send + Sync {
     fn snapshot(&self) -> Result<ClipboardSnapshot>;
     fn read_text(&self) -> Result<String>;
     fn read_format(&self, name: &str) -> Option<Vec<u8>>;
     fn write_text(&self, text: &str) -> Result<()>;
+    /// Puts the text out for one paste, with a receipt wherever the system can serve one.
+    fn offer_text(&self, text: &str) -> Result<Offer>;
     fn restore(&self, snapshot: &ClipboardSnapshot) -> Result<()>;
 }
 
@@ -202,8 +196,7 @@ impl PolishTransaction {
         {
             anyhow::bail!("Focused application changed while polishing");
         }
-        self.paste_and_restore(&output, generation).await?;
-        Ok(PolishOutcome::Replaced)
+        self.paste_and_restore(&output, generation).await
     }
 
     async fn capture_selection(&self, generation: u64) -> Result<Option<String>> {
@@ -250,17 +243,35 @@ impl PolishTransaction {
         }
     }
 
-    async fn paste_and_restore(&self, output: &str, generation: u64) -> Result<()> {
+    /// Nobody reading the text means nobody pasted it, as in X11 terminals, so it stays there to be pasted by hand.
+    async fn paste_and_restore(&self, output: &str, generation: u64) -> Result<PolishOutcome> {
         self.ensure_current(generation)?;
         let _clipboard_guard = self.ports.clipboard_access.lock().await;
-        let latest = self.ports.clipboard.snapshot()?;
-        self.ports.cancellation.commit_if_current(generation, || {
-            self.ports.clipboard.write_text(output)?;
-            let paste_result = self.ports.keyboard.paste();
-            std::thread::sleep(Duration::from_millis(100));
-            self.restore_best_effort(&latest);
-            paste_result
-        })
+        let copied_before = self.ports.clipboard.snapshot()?;
+        let (mut offer, keystroke) =
+            self.ports.cancellation.commit_if_current(generation, || {
+                let offer = self.ports.clipboard.offer_text(output)?;
+                let keystroke = Instant::now();
+                self.ports
+                    .keyboard
+                    .paste()
+                    .inspect_err(|_| self.restore_best_effort(&copied_before))?;
+                Ok((offer, keystroke))
+            })?;
+        let (outcome, _) = offer.verdict(keystroke, PasteConfidence::FluentApp).await;
+        let still_ours = offer.is_still_on_the_clipboard();
+        match outcome {
+            PasteOutcome::Consumed if still_ours => {
+                self.restore_best_effort(&copied_before);
+                Ok(PolishOutcome::Replaced)
+            }
+            PasteOutcome::Consumed => Ok(PolishOutcome::Replaced),
+            PasteOutcome::EatenByWatcher | PasteOutcome::Unconsumed if still_ours => {
+                self.ports.clipboard.write_text(output)?;
+                Ok(PolishOutcome::Copied)
+            }
+            _ => anyhow::bail!("Something else was copied before the polished text landed"),
+        }
     }
 
     fn ensure_current(&self, generation: u64) -> Result<()> {

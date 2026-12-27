@@ -24,7 +24,11 @@ export const events = (
 });
 
 // A Mac user's default bindings.
-export const noticeKeys: NoticeKeys = { dictate: "⌥ Space", polish: "⌥ 1" };
+export const noticeKeys: NoticeKeys = {
+  canReadSelections: true,
+  dictate: "⌥ Space",
+  polish: "⌥ 1",
+};
 
 export const meetingNotice = (
   overrides: Partial<MeetingNotice> = {}

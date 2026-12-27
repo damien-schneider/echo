@@ -4,7 +4,7 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// Bump when adding a migration.
-const CURRENT_SCHEMA_VERSION: u32 = 8;
+const CURRENT_SCHEMA_VERSION: u32 = 9;
 
 struct Migration {
     version: u32,
@@ -98,6 +98,17 @@ const MIGRATIONS: &[Migration] = &[
         version: 8,
         description: "add_meeting_system_offset_ms_column",
         sql: "ALTER TABLE meetings ADD COLUMN system_offset_ms INTEGER NOT NULL DEFAULT 0",
+    },
+    Migration {
+        version: 9,
+        description: "create_chats_table",
+        sql: "CREATE TABLE chats (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+        CREATE INDEX idx_chats_updated_at ON chats(updated_at)",
     },
 ];
 

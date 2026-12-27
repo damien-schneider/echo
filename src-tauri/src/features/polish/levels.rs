@@ -14,10 +14,19 @@ pub(crate) struct PromptEntry {
 /// One place to tune how far each level may go, in the prompt and in the guards that police it.
 pub(super) struct LevelPolicy {
     pub(super) system: &'static str,
-    pub(super) instruction: &'static str,
+    instruction: &'static str,
     pub(super) min_output_length_percent: usize,
     pub(super) max_output_length_percent: usize,
     pub(super) max_word_edit_percent: usize,
+}
+
+const KEEPS: &str = "Preserve meaning, tone, the same language, and every line break. Preserve URLs, emails, names, identifiers, and code exactly.";
+
+impl LevelPolicy {
+    /// Everything the level asks for: what the request says and what a copy of it starts from.
+    pub(super) fn wording(&self) -> String {
+        format!("{} {KEEPS}", self.instruction)
+    }
 }
 
 pub(super) fn level_policy(level: PolishLevel) -> LevelPolicy {
@@ -50,7 +59,7 @@ fn prompt_library(custom: &[Prompt]) -> Vec<PromptEntry> {
     let builtins = PolishLevel::ALL.into_iter().map(|level| PromptEntry {
         id: PromptRef::Builtin(level),
         name: level.name().to_string(),
-        instruction: level_policy(level).instruction.to_string(),
+        instruction: level_policy(level).wording(),
         locked: true,
     });
     let customs = custom.iter().map(|prompt| PromptEntry {
@@ -70,6 +79,21 @@ pub(crate) fn list_prompts(app: AppHandle) -> Vec<PromptEntry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A copy starts from this wording, so nothing the level asks for may be missing from it.
+    #[test]
+    fn a_built_in_shows_everything_it_asks_the_model_to_do() {
+        for entry in prompt_library(&[]) {
+            assert!(entry.instruction.contains("Fix"), "{}", entry.name);
+            assert!(
+                entry
+                    .instruction
+                    .contains("Preserve meaning, tone, the same language"),
+                "{}",
+                entry.name
+            );
+        }
+    }
 
     #[test]
     fn the_library_lists_locked_levels_before_custom_prompts() {

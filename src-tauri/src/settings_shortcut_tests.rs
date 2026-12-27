@@ -9,9 +9,60 @@ fn action(id: &str) -> &'static ActionShortcut {
 
 #[test]
 fn chat_opens_on_the_key_next_to_polish() {
-    assert_eq!(action("polish").release, "Alt+1");
-    assert_eq!(action("chat").release, "Alt+2");
+    let modifiers = if cfg!(target_os = "macos") {
+        "Alt"
+    } else {
+        "Ctrl+Shift"
+    };
+
+    assert_eq!(action("polish").release, format!("{modifiers}+1"));
+    assert_eq!(action("chat").release, format!("{modifiers}+2"));
     assert_eq!(action("chat").dev, "Ctrl+Alt+2");
+}
+
+/// Ctrl+Alt is AltGr on Windows, so a default holding both would fire while typing @ or €.
+#[test]
+fn no_release_default_types_a_character_on_windows() {
+    let defaults = ACTION_SHORTCUTS
+        .iter()
+        .map(|shortcut| shortcut.release)
+        .chain([release_default_shortcut()]);
+
+    for keys in defaults {
+        let keys = keys.to_lowercase();
+        assert!(!(keys.contains("ctrl") && keys.contains("alt")), "{keys}");
+    }
+}
+
+/// The keys of an install that predates the current defaults, on Windows and Linux.
+#[test]
+fn an_existing_install_keeps_the_keys_it_already_uses() {
+    let mut stored = get_default_settings();
+    let used = [
+        ("transcribe", "ctrl+space"),
+        ("polish", "Alt+1"),
+        ("chat", "Alt+2"),
+    ];
+    for (id, keys) in used {
+        let binding = stored.bindings.get_mut(id).unwrap();
+        binding.current_binding = keys.to_string();
+        binding.default_binding = keys.to_string();
+    }
+
+    let (loaded, _) = load_stored_settings(serde_json::to_value(&stored).unwrap()).unwrap();
+
+    for (id, keys) in used {
+        // a dev build on a Mac moves off the keys the installed Mac app owns
+        if ACTION_SHORTCUTS
+            .iter()
+            .any(|shortcut| shortcut.release == keys)
+            && cfg!(debug_assertions)
+        {
+            continue;
+        }
+        assert_eq!(loaded.bindings[id].current_binding, keys);
+        assert_eq!(loaded.bindings[id].default_binding, keys);
+    }
 }
 
 #[test]

@@ -1,11 +1,12 @@
-import { openUrl } from "@tauri-apps/plugin-opener";
 import type { MouseEvent } from "react";
 import type {
   LanguageSupport,
   PolishCatalogModel,
 } from "@/components/settings/models/use-polish-catalog";
 import { type Fact, FactList } from "@/features/settings/fact-list";
+import { useSystemAbilities } from "@/hooks/use-system-abilities";
 import { tellOnFailure } from "@/lib/async/report-failure";
+import { openPageLink } from "@/lib/open-page-link";
 import { formatModelSize } from "@/lib/utils/format";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
@@ -23,22 +24,22 @@ export const languagesShort = (support: LanguageSupport) => {
   return `${support.count}${support.at_least ? "+" : ""}`;
 };
 
-const voiceCommandsFact = (
+const toolsFact = (
   model: PolishCatalogModel,
   models: readonly PolishCatalogModel[]
 ) => {
-  const voiceModels = models.filter((entry) => entry.supports_voice_commands);
+  const toolModels = models.filter((entry) => entry.supports_voice_commands);
   if (!model.supports_voice_commands) {
-    const [only] = voiceModels;
+    const [only] = toolModels;
     return only ? `Only with ${only.name}` : "Not supported";
   }
-  return voiceModels.length === 1 ? "Only this model" : "Supported";
+  return toolModels.length === 1 ? "Only this model" : "Supported";
 };
 
 const openSource = (event: MouseEvent<HTMLAnchorElement>) => {
   event.preventDefault();
   const { href } = event.currentTarget;
-  tellOnFailure(() => openUrl(href), "open the documentation");
+  tellOnFailure(() => openPageLink(href), "open the documentation");
 };
 
 function LanguagesFact({ support }: { support: LanguageSupport }) {
@@ -66,6 +67,7 @@ interface ModelFactsProps {
 }
 
 export function ModelFacts({ model, models }: ModelFactsProps) {
+  const { canRunVoiceCommands } = useSystemAbilities();
   const facts: Fact[] = [
     {
       name: "In memory",
@@ -74,7 +76,11 @@ export function ModelFacts({ model, models }: ModelFactsProps) {
         : "Not measured",
     },
     { name: "Languages", value: <LanguagesFact support={model.languages} /> },
-    { name: "Voice commands", value: voiceCommandsFact(model, models) },
+    {
+      // The models that run voice commands are the ones that run the Chat tools
+      name: canRunVoiceCommands ? "Voice commands" : "Tools",
+      value: toolsFact(model, models),
+    },
   ];
   return <FactList facts={facts} label={`${model.name} facts`} />;
 }

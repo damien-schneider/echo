@@ -5,9 +5,12 @@ import { SpeakerLine } from "@/features/meetings/transcript/speaker-line";
 import { SettingsSection } from "@/features/settings/settings-section";
 import type { MeetingSegment } from "@/lib/types";
 
+const LINE_CLASS =
+  "flex w-full flex-col gap-[5px] rounded-(--radius-panel) px-3 py-[9px] text-left";
+
 interface TranscriptLineProps {
   active: boolean;
-  onPlay: () => void;
+  onPlay: (() => void) | null;
   speaker: string;
   startMs: number;
   text: string;
@@ -20,23 +23,32 @@ function TranscriptLine({
   startMs,
   text,
 }: TranscriptLineProps) {
+  const words = (
+    <>
+      <SpeakerLine isCurrent={active} speaker={speaker} startMs={startMs} />
+      <span
+        className={cn(
+          "type-body-sm leading-[1.45] transition-colors",
+          onPlay && "group-hover:text-e-fg-1",
+          active ? "text-e-fg-1" : "text-e-fg-2"
+        )}
+      >
+        {text}
+      </span>
+    </>
+  );
+  if (onPlay === null) {
+    return <li className={LINE_CLASS}>{words}</li>;
+  }
   return (
     <li>
       <button
         aria-current={active ? "true" : undefined}
-        className="group hover-fill pressable flex w-full flex-col gap-[5px] rounded-(--radius-panel) px-3 py-[9px] text-left"
+        className={cn("group hover-fill pressable", LINE_CLASS)}
         onClick={onPlay}
         type="button"
       >
-        <SpeakerLine isCurrent={active} speaker={speaker} startMs={startMs} />
-        <span
-          className={cn(
-            "type-body-sm leading-[1.45] transition-colors group-hover:text-e-fg-1",
-            active ? "text-e-fg-1" : "text-e-fg-2"
-          )}
-        >
-          {text}
-        </span>
+        {words}
       </button>
     </li>
   );
@@ -44,7 +56,8 @@ function TranscriptLine({
 
 interface TranscriptSectionProps {
   emptyNote: string;
-  onPlayFrom: (ms: number) => void;
+  /** `null` while there is no recording to play. */
+  onPlayFrom: ((ms: number) => void) | null;
   positionMs: number;
   segments: readonly MeetingSegment[];
 }
@@ -68,6 +81,7 @@ export function TranscriptSection({
       )
       .join("\n\n");
   const hasLines = segments.length > 0;
+  const playNote = onPlayFrom ? "Click a line to play from there." : undefined;
   return (
     <div className="flex flex-col gap-3">
       <SettingsSection
@@ -76,7 +90,7 @@ export function TranscriptSection({
             <CopyAction subject="transcript" text={transcriptText} />
           ) : null
         }
-        description={hasLines ? "Click a line to play from there." : emptyNote}
+        description={hasLines ? playNote : emptyNote}
         headingLevel="h3"
         title="Transcript"
       />
@@ -86,7 +100,7 @@ export function TranscriptSection({
             <TranscriptLine
               active={index === active}
               key={segment.id || `${segment.audio_source}-${segment.start_ms}`}
-              onPlay={() => onPlayFrom(segment.start_ms)}
+              onPlay={onPlayFrom && (() => onPlayFrom(segment.start_ms))}
               speaker={name(segment)}
               startMs={segment.start_ms}
               text={segment.text}

@@ -5,6 +5,8 @@ pub mod failures;
 pub mod fn_key;
 pub mod init;
 pub mod overlay_keys;
+#[cfg(any(target_os = "linux", test))]
+mod portal_trigger;
 pub mod settings;
 
 #[cfg(target_os = "linux")]
@@ -15,42 +17,23 @@ pub use init::init_shortcuts;
 #[cfg(target_os = "linux")]
 pub use wayland::init_wayland_state;
 
+/// `None` where Echo binds its keys itself; on Wayland, empty until the desktop has bound some.
 #[tauri::command]
-pub fn is_wayland_session() -> bool {
+pub fn get_wayland_shortcuts(app: tauri::AppHandle) -> Option<Vec<WaylandShortcut>> {
     #[cfg(target_os = "linux")]
     {
-        wayland::is_wayland_session()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        false
-    }
-}
-
-/// Empty unless on Wayland with an initialized portal session.
-#[tauri::command]
-pub fn get_wayland_shortcuts(app: tauri::AppHandle) -> Vec<WaylandShortcutInfoResponse> {
-    #[cfg(target_os = "linux")]
-    {
-        wayland::get_wayland_shortcuts(&app)
-            .into_iter()
-            .map(|info| WaylandShortcutInfoResponse {
-                id: info.id,
-                trigger: info.trigger,
-                has_printable_key: info.has_printable_key,
-            })
-            .collect()
+        crate::wayland::is_wayland().then(|| wayland::get_wayland_shortcuts(&app))
     }
     #[cfg(not(target_os = "linux"))]
     {
         let _ = app;
-        Vec::new()
+        None
     }
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct WaylandShortcutInfoResponse {
+/// The keys the desktop really bound, which the person may have changed in its own dialog.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct WaylandShortcut {
     pub id: String,
     pub trigger: String,
-    pub has_printable_key: bool,
 }

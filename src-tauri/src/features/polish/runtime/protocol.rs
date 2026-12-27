@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 
 use super::server_args::MAX_RESPONSE_TOKENS;
@@ -14,6 +14,7 @@ struct ChatResponse {
 #[derive(Deserialize)]
 struct ChatChoice {
     message: ChatResponseMessage,
+    finish_reason: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -24,12 +25,17 @@ struct ChatResponseMessage {
 pub(super) fn parse_chat_response(body: &str) -> Result<String> {
     let response: ChatResponse =
         serde_json::from_str(body).context("Polish server returned malformed JSON")?;
-    let content = response
+    let choice = response
         .choices
         .first()
-        .map(|choice| choice.message.content.trim())
-        .filter(|content| !content.is_empty())
         .context("Polish server returned no text")?;
+    // half a text pasted over the whole one would lose the rest
+    ensure!(
+        choice.finish_reason.as_deref() != Some("length"),
+        "This text is too long for the language model"
+    );
+    let content = choice.message.content.trim();
+    ensure!(!content.is_empty(), "Polish server returned no text");
     Ok(content.to_string())
 }
 

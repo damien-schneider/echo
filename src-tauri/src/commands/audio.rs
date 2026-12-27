@@ -206,9 +206,61 @@ pub(crate) fn microphone_permission_status() -> &'static str {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Linux has no switch to read, so a refusal there only shows when the device opens.
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub(crate) fn microphone_permission_status() -> &'static str {
     "authorized"
+}
+
+/// Windows never asks a desktop app: three switches in Settings answer for every one of them.
+#[cfg(target_os = "windows")]
+pub(crate) fn microphone_permission_status() -> &'static str {
+    use windows::core::{w, PCWSTR};
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+
+    const EVERY_APP: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone");
+    const DESKTOP_APPS: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone\\NonPackaged");
+    status_from_consents(&[
+        read_consent(HKEY_LOCAL_MACHINE, EVERY_APP),
+        read_consent(HKEY_CURRENT_USER, EVERY_APP),
+        read_consent(HKEY_CURRENT_USER, DESKTOP_APPS),
+    ])
+}
+
+#[cfg(target_os = "windows")]
+fn read_consent(
+    root: windows::Win32::System::Registry::HKEY,
+    key: windows::core::PCWSTR,
+) -> Option<String> {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, RRF_RT_REG_SZ};
+
+    let mut text = [0u16; 32];
+    let mut size = std::mem::size_of_val(&text) as u32;
+    let read = unsafe {
+        RegGetValueW(
+            root,
+            key,
+            w!("Value"),
+            RRF_RT_REG_SZ,
+            None,
+            Some(text.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
+    };
+    let letters = text.iter().take_while(|&&unit| unit != 0).copied();
+    read.is_ok()
+        .then(|| String::from_utf16_lossy(&letters.collect::<Vec<_>>()))
+}
+
+/// A switch never touched has no value, and Windows lets the app through.
+#[cfg(any(target_os = "windows", test))]
+fn status_from_consents(consents: &[Option<String>]) -> &'static str {
+    if consents.iter().flatten().any(|consent| consent == "Deny") {
+        "denied"
+    } else {
+        "authorized"
+    }
 }
 
 #[tauri::command]
@@ -216,13 +268,61 @@ pub fn get_microphone_permission_status() -> &'static str {
     microphone_permission_status()
 }
 
+fn microphone_settings_url(os: &str) -> Option<&'static str> {
+    match os {
+        "macos" => {
+            Some("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        }
+        "windows" => Some("ms-settings:privacy-microphone"),
+        _ => None,
+    }
+}
+
 #[tauri::command]
 pub fn open_microphone_settings(app: AppHandle) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    app.opener()
-        .open_url(
-            "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
-            None::<String>,
-        )
-        .map_err(|e| format!("Failed to open Microphone settings: {e}"))
+    let url = microphone_settings_url(std::env::consts::OS)
+        .ok_or("This system has no microphone page to open")?;
+    crate::commands::opening::open_link(&app, url)
+        .map_err(|e| format!("Failed to open Microphone settings: {e:#}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{microphone_settings_url, status_from_consents};
+
+    fn consents(values: [Option<&str>; 3]) -> [Option<String>; 3] {
+        values.map(|value| value.map(str::to_string))
+    }
+
+    #[test]
+    fn one_switch_turned_off_blocks_the_microphone() {
+        for blocked in [
+            [Some("Deny"), Some("Allow"), Some("Allow")],
+            [Some("Allow"), Some("Deny"), Some("Allow")],
+            [Some("Allow"), Some("Allow"), Some("Deny")],
+            [None, None, Some("Deny")],
+        ] {
+            assert_eq!(status_from_consents(&consents(blocked)), "denied");
+        }
+    }
+
+    #[test]
+    fn switches_left_on_or_never_touched_let_the_microphone_through() {
+        for open in [[Some("Allow"); 3], [None; 3]] {
+            assert_eq!(status_from_consents(&consents(open)), "authorized");
+        }
+    }
+
+    #[test]
+    fn each_system_opens_its_own_microphone_page() {
+        assert_eq!(
+            microphone_settings_url("macos"),
+            Some("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        );
+        assert_eq!(
+            microphone_settings_url("windows"),
+            Some("ms-settings:privacy-microphone")
+        );
+        assert_eq!(microphone_settings_url("linux"), None);
+    }
 }

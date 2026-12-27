@@ -1,6 +1,8 @@
+pub(super) mod language;
 mod line_structure;
 
 use anyhow::{bail, Result};
+use language::certain_language;
 use line_structure::restore_line_structure;
 use regex::Regex;
 use std::collections::HashMap;
@@ -78,12 +80,8 @@ fn validate_language(input: &str, output: &str) -> Result<()> {
     if dominant_script(input).is_some() && dominant_script(input) != dominant_script(output) {
         bail!("Polish response changed writing system");
     }
-    let alphabetic_count = input
-        .chars()
-        .filter(|character| character.is_alphabetic())
-        .count();
-    if alphabetic_count >= 40
-        && whichlang::detect_language(input) != whichlang::detect_language(output)
+    if certain_language(input)
+        .is_some_and(|language| language != whichlang::detect_language(output))
     {
         bail!("Polish response changed language");
     }

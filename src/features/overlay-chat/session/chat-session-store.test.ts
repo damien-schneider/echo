@@ -33,7 +33,7 @@ const startTurn = (
   question: string | null
 ): StreamingTurn => {
   const controller = new AbortController();
-  const handle = { controller, generation, thinking: false };
+  const handle = { controller, generation, left: null, thinking: false };
   const assistantId = `answer-${sessionOf(generation).messages.length}`;
   changeChatSession(generation, (current) =>
     startedTurn(current, { assistantId, question, request: handle })
@@ -353,5 +353,38 @@ describe("the message box while a message is dictated", () => {
     hearChatDictation("meant for the editor");
 
     expect(boxOf(1)).toBe("Draft");
+  });
+});
+
+describe("asking the last turn again", () => {
+  test("puts the previous answer back when no new one arrives", () => {
+    answer(startTurn(1, "What is this?"), "A cat");
+    const replaced = sessionOf(1).messages;
+    const request = {
+      controller: new AbortController(),
+      generation: 1,
+      left: null,
+      thinking: false,
+    };
+    const again = startedTurn(
+      { ...sessionOf(1), messages: [] },
+      { assistantId: "again", question: "What is this?", request }
+    );
+
+    const failed = failedTurn(
+      { ...again, input: "Draft" },
+      {
+        assistantId: "again",
+        failure: STARTUP_FAILURE,
+        question: "What is this?",
+        replaced,
+      }
+    );
+
+    expect(failed).toEqual({
+      error: STARTUP_FAILURE,
+      input: "Draft",
+      messages: replaced,
+    });
   });
 });

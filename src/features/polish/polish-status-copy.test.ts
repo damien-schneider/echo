@@ -10,33 +10,37 @@ const qwen = {
   supports_voice_commands: true,
 };
 
+const READS_SELECTIONS = { canReadSelections: true };
+
 describe("Polish status description", () => {
   test("a missing model is named by the one Rust offers", () => {
     expect(
-      polishStatusDescription({ model: qwen, state: "not_downloaded" })
+      polishStatusDescription(
+        { model: qwen, state: "not_downloaded" },
+        READS_SELECTIONS
+      )
     ).toBe(
-      `Polish rewrites your selection on ${thisDevice()}. It needs Qwen3 4B first.`
+      `Polish rewrites the text you select on ${thisDevice()}. It needs Qwen3 4B first.`
     );
   });
 
-  test("without an offered model it says only what Polish does", () => {
-    expect(polishStatusDescription({ state: "not_downloaded" })).toBe(
-      `Polish rewrites your selection on ${thisDevice()}.`
-    );
-  });
+  test("where Echo can’t see a selection, the text is copied first", () => {
+    const copies = { canReadSelections: false };
 
-  test("a ready model names the key the user bound", () => {
-    expect(polishStatusDescription({ state: "ready" }, "⌥ 1")).toBe(
-      "Select text, then press ⌥ 1."
+    expect(polishStatusDescription({ state: "not_downloaded" }, copies)).toBe(
+      `Polish rewrites the text you copy on ${thisDevice()}.`
     );
-    expect(polishStatusDescription({ state: "ready" })).toBe(
-      "Select text, then press the Polish key."
+    expect(polishStatusDescription({ state: "ready" }, copies)).toBe(
+      "Copy text, open the island and click Polish."
     );
   });
 
   test("other states keep their own line whatever the model", () => {
-    expect(polishStatusDescription({ model: qwen, state: "repair" })).toBe(
-      "Couldn’t start the language model. Choose Repair."
-    );
+    expect(
+      polishStatusDescription(
+        { model: qwen, state: "repair" },
+        READS_SELECTIONS
+      )
+    ).toBe("Couldn’t start the language model. Choose Repair.");
   });
 });

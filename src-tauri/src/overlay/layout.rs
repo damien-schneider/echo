@@ -1,7 +1,5 @@
 use super::surface::resident_window_dimensions;
 use crate::settings::{AppSettings, OverlayDockEdge, OverlayPosition};
-#[cfg(target_os = "linux")]
-use tauri::WebviewWindow;
 
 /// Notch-bridged widths carry slack past the content so the shoulders and flank controls fit either side.
 const RECORDING_OVERLAY_WIDTH: f64 = 600.0;
@@ -178,6 +176,7 @@ pub(super) fn parse_notification_mode(mode: &str) -> Result<RecordingOverlayMode
     parse_mode_for_kind(mode, OverlaySurfaceKind::Notification)
 }
 
+#[cfg(any(target_os = "macos", test))]
 pub(super) fn overlay_initially_visible(position: OverlayPosition) -> bool {
     position != OverlayPosition::None
 }
@@ -307,28 +306,6 @@ pub(super) fn dock_location_from_frame(
     frame: OverlayFrame,
 ) -> (OverlayDockEdge, f64) {
     dock_location_from_frame_with_hysteresis(monitor, frame, None, 0.0)
-}
-
-#[cfg(target_os = "linux")]
-pub(super) fn update_wayland_anchors(overlay_window: &WebviewWindow, placement: OverlayPlacement) {
-    if !crate::wayland::is_wayland() {
-        return;
-    }
-    use gtk_layer_shell::LayerShell;
-    match overlay_window.gtk_window() {
-        Ok(gtk_window) if gtk_layer_shell::is_supported() => {
-            let (anchor_top, anchor_bottom, anchor_left, anchor_right) =
-                wayland_anchor_edges(placement);
-            gtk_window.set_anchor(gtk_layer_shell::Edge::Top, anchor_top);
-            gtk_window.set_anchor(gtk_layer_shell::Edge::Bottom, anchor_bottom);
-            gtk_window.set_anchor(gtk_layer_shell::Edge::Left, anchor_left);
-            gtk_window.set_anchor(gtk_layer_shell::Edge::Right, anchor_right);
-            log::debug!("[Overlay] Updated layer-shell anchors for placement: {placement:?}");
-        }
-        Ok(_) => {}
-        Err(error) => log::warn!("[Overlay] Could not get GTK window for anchor update: {error:?}"),
-    }
-    crate::wayland::present_gnome_overlay(overlay_window);
 }
 
 #[cfg(test)]

@@ -105,32 +105,6 @@ fn transient_surface_placement_uses_top_center_notch() {
 }
 
 #[test]
-fn frame_operations_move_before_growth_and_resize_before_shrink() {
-    use super::{FrameOperation, OverlayFrame};
-
-    let growing = OverlayFrame {
-        height: 620.0,
-        width: 680.0,
-        x: 10.0,
-        y: 20.0,
-    };
-    assert_eq!(
-        super::frame_operation_order((154.0, 48.0), growing),
-        [FrameOperation::Move, FrameOperation::Resize]
-    );
-
-    let shrinking = OverlayFrame {
-        height: 48.0,
-        width: 154.0,
-        ..growing
-    };
-    assert_eq!(
-        super::frame_operation_order((680.0, 620.0), shrinking),
-        [FrameOperation::Resize, FrameOperation::Move]
-    );
-}
-
-#[test]
 fn repeated_snap_completion_is_idempotent() {
     use crate::{
         overlay::layout::{
@@ -184,7 +158,10 @@ fn linux_packages_install_the_layer_shell_library_the_overlay_links() {
         serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
     let linux = &config["bundle"]["linux"];
 
-    for (package, library) in [("deb", "libgtk-layer-shell0"), ("rpm", "gtk-layer-shell")] {
+    for (package, library) in [
+        ("deb", "libgtk-layer-shell0"),
+        ("rpm", "libgtk-layer-shell.so.0()(64bit)"),
+    ] {
         let depends = linux[package]["depends"]
             .as_array()
             .cloned()

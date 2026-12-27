@@ -282,7 +282,7 @@ fn run_worker(
                 let cleaned =
                     clean_transcript(&text, HallucinationFilter::Strict, &settings_snapshot);
                 if cleaned.is_empty() && !text.is_empty() {
-                    debug!("dropped whisper hallucination or cleanup-empty: {text:?}");
+                    debug!("dropped whisper hallucination or cleanup-empty");
                 }
                 cleaned
             }

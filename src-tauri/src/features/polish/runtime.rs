@@ -199,8 +199,8 @@ impl PolishRuntime {
         Ok(response)
     }
 
-    /// The answer comes back unparsed: only the caller knows the tool calls it asked for.
-    pub(super) async fn complete_with_tools(&self, body: &serde_json::Value) -> Result<String> {
+    /// The answer comes back unparsed: only the caller knows the tools it offered.
+    pub(super) async fn tool_choice(&self, body: &serde_json::Value) -> Result<String> {
         let _request = self.activity.begin_request();
         self.run_with_restart(|| self.send_tool_request(body)).await
     }
@@ -209,12 +209,12 @@ impl PolishRuntime {
         let operation = async {
             self.post_completion(body)
                 .await
-                .context("Voice command request failed")?
+                .context("Tool choice request failed")?
                 .text()
                 .await
-                .context(ConnectionFailure("Voice command response failed"))
+                .context(ConnectionFailure("Tool choice response failed"))
         };
-        await_local_operation(operation, POLISH_REQUEST_TIMEOUT, "Voice command request").await
+        await_local_operation(operation, POLISH_REQUEST_TIMEOUT, "Tool choice request").await
     }
 
     async fn send_polish_request(&self, messages: &[ChatRequestMessage<'_>]) -> Result<String> {

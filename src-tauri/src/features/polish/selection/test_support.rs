@@ -1,86 +1,10 @@
 use super::super::*;
+use super::fake_clipboard::{ClipboardFaults, FakeClipboard};
 use anyhow::Result;
 use async_trait::async_trait;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-
-#[derive(Clone, Default)]
-pub(super) struct ClipboardFaults {
-    /// Leading `read_text` failures, standing in for a pasteboard caught mid-write.
-    pub(super) unreadable_reads: usize,
-    pub(super) restore_fails: bool,
-}
-
-#[derive(Clone)]
-pub(super) struct FakeClipboard {
-    current: Arc<Mutex<ClipboardSnapshot>>,
-    faults: ClipboardFaults,
-    reads: Arc<AtomicUsize>,
-}
-
-impl FakeClipboard {
-    fn with_text(text: &str, faults: ClipboardFaults) -> Self {
-        Self {
-            current: Arc::new(Mutex::new(snapshot(text))),
-            faults,
-            reads: Arc::new(AtomicUsize::new(0)),
-        }
-    }
-
-    pub(super) fn current(&self) -> ClipboardSnapshot {
-        self.current.lock().unwrap().clone()
-    }
-}
-
-impl ClipboardPort for FakeClipboard {
-    fn snapshot(&self) -> Result<ClipboardSnapshot> {
-        Ok(self.current())
-    }
-
-    fn read_text(&self) -> Result<String> {
-        if self.reads.fetch_add(1, Ordering::SeqCst) < self.faults.unreadable_reads {
-            anyhow::bail!("clipboard holds no text");
-        }
-        let current = self.current.lock().unwrap();
-        let text = current.formats.iter().find(|format| format.name == "text");
-        Ok(text
-            .map(|format| String::from_utf8_lossy(&format.data).to_string())
-            .unwrap_or_default())
-    }
-
-    fn read_format(&self, name: &str) -> Option<Vec<u8>> {
-        let current = self.current.lock().unwrap();
-        let format = current.formats.iter().find(|format| format.name == name);
-        format.map(|format| format.data.clone())
-    }
-
-    fn write_text(&self, text: &str) -> Result<()> {
-        *self.current.lock().unwrap() = snapshot(text);
-        Ok(())
-    }
-
-    fn restore(&self, snapshot: &ClipboardSnapshot) -> Result<()> {
-        if self.faults.restore_fails {
-            anyhow::bail!("clipboard restore was rejected");
-        }
-        *self.current.lock().unwrap() = snapshot.clone();
-        Ok(())
-    }
-}
-
-impl FakeClipboard {
-    fn answer_copy(&self, selection: &str, metadata: Option<&str>) -> Result<()> {
-        self.write_text(selection)?;
-        if let Some(metadata) = metadata {
-            self.current.lock().unwrap().formats.push(ClipboardFormat {
-                name: ZED_COPY_METADATA.to_string(),
-                data: metadata.as_bytes().to_vec(),
-            });
-        }
-        Ok(())
-    }
-}
 
 struct FakeKeyboard {
     clipboard: FakeClipboard,
@@ -90,6 +14,7 @@ struct FakeKeyboard {
     copies_selection: bool,
     copy_metadata: Option<String>,
     copy_delay: Duration,
+    paste_delay: Option<Duration>,
 }
 
 impl KeyboardPort for FakeKeyboard {
@@ -115,7 +40,15 @@ impl KeyboardPort for FakeKeyboard {
 
     fn paste(&self) -> Result<()> {
         self.paste_count.fetch_add(1, Ordering::SeqCst);
-        *self.pasted_text.lock().unwrap() = Some(self.clipboard.read_text()?);
+        let Some(delay) = self.paste_delay else {
+            return Ok(());
+        };
+        let clipboard = self.clipboard.clone();
+        let pasted_text = self.pasted_text.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(delay).await;
+            *pasted_text.lock().unwrap() = clipboard.read_by_an_app().ok();
+        });
         Ok(())
     }
 }
@@ -199,6 +132,8 @@ pub(super) struct FixtureOptions<'a> {
     pub(super) clipboard_change: Option<&'a str>,
     pub(super) focus_change: Option<&'a str>,
     pub(super) copy_delay: Duration,
+    /// How long the app takes to read the paste, or `None` for one that ignores the keys.
+    pub(super) paste_delay: Option<Duration>,
     pub(super) faults: ClipboardFaults,
 }
 
@@ -213,6 +148,7 @@ impl Default for FixtureOptions<'_> {
             clipboard_change: None,
             focus_change: None,
             copy_delay: Duration::ZERO,
+            paste_delay: Some(Duration::ZERO),
             faults: ClipboardFaults::default(),
         }
     }
@@ -220,15 +156,7 @@ impl Default for FixtureOptions<'_> {
 
 pub(super) fn fixture_with_options(options: FixtureOptions<'_>) -> Fixture {
     let clipboard = FakeClipboard::with_text("original clipboard", options.faults.clone());
-    clipboard
-        .current
-        .lock()
-        .unwrap()
-        .formats
-        .push(ClipboardFormat {
-            name: "image/png".to_string(),
-            data: vec![1, 2, 3],
-        });
+    clipboard.add_format("image/png", &[1, 2, 3]);
     let focus = Arc::new(Mutex::new(Some("com.example.Editor".to_string())));
     let paste_count = Arc::new(AtomicU64::new(0));
     let pasted_text = Arc::new(Mutex::new(None));
@@ -262,6 +190,7 @@ pub(super) fn fixture_with_options(options: FixtureOptions<'_>) -> Fixture {
             copies_selection: options.copies_selection,
             copy_metadata: options.copy_metadata.map(str::to_string),
             copy_delay: options.copy_delay,
+            paste_delay: options.paste_delay,
         }),
         focus: Arc::new(FakeFocus {
             application: focus.clone(),
@@ -286,15 +215,6 @@ pub(super) fn fixture_with_options(options: FixtureOptions<'_>) -> Fixture {
     }
 }
 
-fn snapshot(text: &str) -> ClipboardSnapshot {
-    ClipboardSnapshot {
-        formats: vec![ClipboardFormat {
-            name: "text".to_string(),
-            data: text.as_bytes().to_vec(),
-        }],
-    }
-}
-
 fn capture_transaction(
     clipboard: &FakeClipboard,
     clipboard_access: Arc<tokio::sync::Mutex<()>>,
@@ -313,6 +233,7 @@ fn capture_transaction(
             copies_selection: true,
             copy_metadata: None,
             copy_delay,
+            paste_delay: None,
         }),
         focus: Arc::new(FakeFocus {
             application: Arc::new(Mutex::new(Some("com.example.Editor".to_string()))),

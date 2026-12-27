@@ -1,5 +1,3 @@
-import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   chmod,
   cp,
@@ -7,12 +5,18 @@ import {
   readdir,
   readFile,
   rm,
-  stat,
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { promisify } from "node:util";
 import { z } from "zod";
+import {
+  downloadArchive,
+  execFileAsync,
+  extractArchive,
+  pathExists,
+  sha256,
+} from "./polish-runtime/pinned-archive";
+import { prepareWindowsLibraries } from "./polish-runtime/windows-libraries";
 
 // llama.cpp v1.0.0 delegates its release binaries to this build (nightly-tag.txt).
 const release = "b12359";
@@ -110,20 +114,9 @@ const outputDirectory = join(root, "src-tauri", "resources", "polish-runtime");
 const serverName =
   requestedPlatform === "win32" ? "llama-server.exe" : "llama-server";
 const outputServer = join(outputDirectory, serverName);
-const execFileAsync = promisify(execFile);
 const runtimeLayoutVersion = "minimal-v1";
 const markerPath = join(cacheDirectory, "prepared-runtime");
 const markerValue = `${artifact.sha256}:${runtimeLayoutVersion}`;
-
-const sha256 = async (path: string) => {
-  const bytes = await readFile(path);
-  return createHash("sha256").update(bytes).digest("hex");
-};
-
-const pathExists = async (path: string) =>
-  stat(path)
-    .then(() => true)
-    .catch(() => false);
 
 const findFile = async (
   directory: string,
@@ -143,33 +136,9 @@ const findFile = async (
   }
 };
 
-const downloadArchive = async () => {
-  await mkdir(cacheDirectory, { recursive: true });
-  if (
-    (await pathExists(archivePath)) &&
-    (await sha256(archivePath)) === artifact.sha256
-  ) {
-    return;
-  }
-  const response = await fetch(`${releaseBase}/${artifact.filename}`);
-  if (!response.ok) {
-    throw new Error(
-      `Failed to download Polish runtime: HTTP ${response.status}`
-    );
-  }
-  await writeFile(archivePath, Buffer.from(await response.arrayBuffer()));
-  const actualHash = await sha256(archivePath);
-  if (actualHash !== artifact.sha256) {
-    await rm(archivePath, { force: true });
-    throw new Error(`Polish runtime checksum mismatch: ${actualHash}`);
-  }
-};
-
 const extractRuntime = async () => {
   const temporaryDirectory = join(cacheDirectory, "extracting");
-  await rm(temporaryDirectory, { force: true, recursive: true });
-  await mkdir(temporaryDirectory, { recursive: true });
-  await execFileAsync("tar", ["-xf", archivePath, "-C", temporaryDirectory]);
+  await extractArchive(archivePath, temporaryDirectory);
   const server = await findFile(temporaryDirectory, serverName);
   if (!server) {
     throw new Error(`${serverName} is missing from ${basename(archivePath)}`);
@@ -214,7 +183,7 @@ const isRuntimeFile = (name: string) =>
   requestedPlatform === "darwin"
     ? macRuntimeFiles.has(name)
     : name === serverName ||
-      name === "LICENSE" ||
+      name.startsWith("LICENSE") ||
       name.endsWith(".dll") ||
       name.includes(".so") ||
       name.endsWith(".metal") ||
@@ -236,11 +205,22 @@ const macRuntimeFiles = new Set([
   "libggml-base.1.dylib",
 ]);
 
-await downloadArchive();
+await downloadArchive({
+  path: archivePath,
+  sha256: artifact.sha256,
+  url: `${releaseBase}/${artifact.filename}`,
+});
 const preparedMarker = await readFile(markerPath, "utf8").catch(() => "");
 if (preparedMarker !== markerValue || !(await pathExists(outputServer))) {
   await extractRuntime();
   await writeFile(markerPath, markerValue);
+}
+if (requestedPlatform === "win32") {
+  await prepareWindowsLibraries({
+    arch: requestedArch,
+    cacheDirectory,
+    serverDirectory: outputDirectory,
+  });
 }
 
 await verifyRuntime();

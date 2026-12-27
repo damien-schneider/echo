@@ -1,4 +1,6 @@
 use super::*;
+use crate::assistant::own_tools::OwnToolPack;
+use crate::assistant::BuiltinPack;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct ShortcutBinding {
@@ -120,8 +122,7 @@ impl Default for PasteMethod {
     fn default() -> Self {
         #[cfg(target_os = "linux")]
         {
-            // Wayland: auto-paste unsupported.
-            if crate::wayland::is_wayland() {
+            if !crate::system_abilities::SystemAbilities::of_this_system().can_paste {
                 return PasteMethod::ClipboardOnly;
             }
             return PasteMethod::Direct;
@@ -220,6 +221,10 @@ pub struct AppSettings {
     pub chat_prompt: Option<PromptRef>,
     #[serde(default = "default_voice_commands")]
     pub voice_commands: bool,
+    #[serde(default)]
+    pub disabled_tool_packs: Vec<BuiltinPack>,
+    #[serde(default)]
+    pub own_tool_packs: Vec<OwnToolPack>,
     #[serde(default)]
     pub mute_while_recording: bool,
     #[serde(default)]

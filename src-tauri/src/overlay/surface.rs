@@ -31,7 +31,7 @@ pub(super) struct SurfaceRequest {
     pub(super) placement: OverlayPlacement,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OverlayBoxPayload {
     pub(crate) height: f64,
@@ -48,7 +48,7 @@ pub(crate) struct OverlayNotchBoxPayload {
     pub(crate) x: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OverlayOriginPayload {
     pub(crate) x: f64,

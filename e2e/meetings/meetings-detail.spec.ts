@@ -30,6 +30,25 @@ test("a past meeting exports its transcript in the format picked", async ({
     .toEqual(['{"format":"markdown","id":4}']);
 });
 
+test("a transcript offers to play its lines only while its recording is there", async ({
+  page,
+}) => {
+  await seedMeetings(page);
+  await page.goto("/");
+  const line = "So the island stays docked at the top edge.";
+  const lost = (await openDesignReview(page)).getByRole("region", {
+    name: "Transcript",
+  });
+  await expect(page.getByText(line)).toBeVisible();
+  await expect(page.getByRole("button", { name: line })).toHaveCount(0);
+  await expect(lost).not.toContainText("Click a line");
+
+  await serveRecordings(page, 6);
+  await page.reload();
+  await openDesignReview(page);
+  await expect(page.getByRole("button", { name: line })).toBeVisible();
+});
+
 test("a meeting summary asks for a language model before writing", async ({
   page,
 }) => {

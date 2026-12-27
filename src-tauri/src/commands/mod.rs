@@ -4,13 +4,13 @@ pub mod history;
 pub mod input_tracking;
 pub mod meeting;
 pub mod models;
+pub(crate) mod opening;
 pub mod transcription;
 
 use crate::settings;
 use crate::utils::cancel_current_operation;
 use log::LevelFilter;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_opener::OpenerExt;
 
 #[tauri::command]
 pub fn cancel_operation(app: AppHandle) {
@@ -44,12 +44,7 @@ pub fn open_log_dir(app: AppHandle) -> Result<(), String> {
         .app_log_dir()
         .map_err(|e| format!("Failed to get log directory: {}", e))?;
 
-    let path = log_dir.to_string_lossy().as_ref().to_string();
-    app.opener()
-        .open_path(path, None::<String>)
-        .map_err(|e| format!("Failed to open log directory: {}", e))?;
-
-    Ok(())
+    opening::open_folder(&app, &log_dir).map_err(|e| format!("Failed to open log directory: {e:#}"))
 }
 
 pub(crate) fn file_log_filter(level: tauri_plugin_log::LogLevel) -> LevelFilter {
@@ -77,14 +72,8 @@ pub fn open_recordings_folder(app: AppHandle) -> Result<(), String> {
         .app_data_dir()
         .map_err(|e| format!("Failed to get app data directory: {}", e))?;
 
-    let recordings_dir = app_data_dir.join("recordings");
-    let path = recordings_dir.to_string_lossy().as_ref().to_string();
-
-    app.opener()
-        .open_path(path, None::<String>)
-        .map_err(|e| format!("Failed to open recordings folder: {}", e))?;
-
-    Ok(())
+    opening::open_folder(&app, &app_data_dir.join("recordings"))
+        .map_err(|e| format!("Failed to open recordings folder: {e:#}"))
 }
 
 #[cfg(test)]

@@ -1,3 +1,5 @@
+#[cfg(any(target_os = "windows", test))]
+mod copy_risk;
 mod double_shift;
 mod listener;
 mod store;
@@ -12,9 +14,11 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::features::polish::manager::{
     PolishManager, SelectionRead, SELECTION_NEEDS_ACCESSIBILITY,
 };
+use crate::features::polish::DirectSelection;
 use crate::managers::app_context::{FocusedAppProvider, PlatformFocusedAppProvider};
 use crate::overlay::{show_notice_overlay, show_tool_overlay, show_warning_overlay, IslandNotice};
 use crate::settings;
+use crate::system_abilities::SystemAbilities;
 
 pub(crate) use store::{Capture, CaptureStore};
 
@@ -34,6 +38,10 @@ impl CaptureShortcut {
 
     /// The global key listener cannot be torn down, so a disabled shortcut keeps it idle instead.
     pub(crate) fn set_enabled(&self, app: &AppHandle, enabled: bool) {
+        // Wayland shows a listener only the keys of X11 apps, so Shift would work here and there
+        if !SystemAbilities::of_this_system().can_save_with_double_shift {
+            return;
+        }
         self.enabled.store(enabled, Ordering::SeqCst);
         if enabled && !self.listening.swap(true, Ordering::SeqCst) {
             listener::listen_for_double_shift(app.clone(), self.enabled.clone());
@@ -64,6 +72,9 @@ fn save_selection(app: &AppHandle) {
 async fn selected_text(app: &AppHandle) -> Option<String> {
     log::info!("[Capture] reading the selection after a double Shift");
     let polish = Arc::clone(app.state::<Arc<PolishManager>>().inner());
+    if !copy_shortcut_is_safe() {
+        return selected_text_without_copying(app, &polish);
+    }
     let generation = polish.begin_selection_read();
     let read = match polish.read_selection(generation).await {
         Ok(read) => read,
@@ -82,6 +93,38 @@ async fn selected_text(app: &AppHandle) -> Option<String> {
         show_notice_overlay(app, IslandNotice::NoTextToSave);
     }
     text
+}
+
+/// X11 already holds every selection, so Linux never needs the copy shortcut.
+fn copy_shortcut_is_safe() -> bool {
+    #[cfg(target_os = "windows")]
+    return PlatformFocusedAppProvider
+        .current()
+        .and_then(|focused| focused.process_name)
+        .is_none_or(|name| !copy_risk::has_a_terminal_inside(&name));
+    #[cfg(not(target_os = "windows"))]
+    return cfg!(not(target_os = "linux"));
+}
+
+fn selected_text_without_copying(app: &AppHandle, polish: &PolishManager) -> Option<String> {
+    match polish.observe_selected_text() {
+        Ok(DirectSelection::Text(text)) => return Some(text),
+        Ok(DirectSelection::NothingSelected) => {
+            show_notice_overlay(app, IslandNotice::NoTextToSave);
+        }
+        // X11 names the app holding the selection, while Windows cannot tell an empty one from a silent one
+        Ok(DirectSelection::Empty) if cfg!(target_os = "linux") => {
+            show_notice_overlay(app, IslandNotice::NoTextToSave);
+        }
+        unread => {
+            warn!("Double-shift capture could not see the selection: {unread:?}");
+            show_warning_overlay(
+                app,
+                "Echo can’t read the selection in this app. Copy it instead.",
+            );
+        }
+    }
+    None
 }
 
 fn store_capture(app: &AppHandle, text: &str) {

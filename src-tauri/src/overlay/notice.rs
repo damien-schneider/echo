@@ -29,6 +29,12 @@ pub(crate) enum IslandNotice {
     },
 }
 
+const SETTINGS_APP: &str = if cfg!(target_os = "windows") {
+    "Windows Settings"
+} else {
+    "System Settings"
+};
+
 impl IslandNotice {
     /// Tool lines confirm and leave; every other notice is a warning.
     pub(crate) fn is_confirmation(&self) -> bool {
@@ -52,7 +58,7 @@ impl IslandNotice {
                 "Microphone enabled. Press the shortcut again.".to_string()
             }
             IslandNotice::MicrophoneOff => {
-                "Microphone is off for Echo. Enable it in System Settings.".to_string()
+                format!("Microphone is off for Echo. Enable it in {SETTINGS_APP}.")
             }
             IslandNotice::MicrophoneUnavailable => {
                 "Microphone unavailable. Check your input device.".to_string()

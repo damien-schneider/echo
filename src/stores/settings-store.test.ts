@@ -29,13 +29,6 @@ await mockExports("@tauri-apps/api/core", {
 
 const listeners = new Map<string, () => unknown>();
 
-await mockExports("@tauri-apps/api/event", {
-  listen: (event: string, handler: () => unknown) => {
-    listeners.set(event, handler);
-    return Promise.resolve(() => listeners.delete(event));
-  },
-});
-
 await mockExports("@tauri-apps/plugin-store", {
   load: () =>
     Promise.resolve({
@@ -43,6 +36,10 @@ await mockExports("@tauri-apps/plugin-store", {
         savedIsReadable
           ? Promise.resolve(saved)
           : Promise.reject(new Error("settings file is unreadable")),
+      onKeyChange: (key: string, handler: () => unknown) => {
+        listeners.set(key, handler);
+        return Promise.resolve(() => listeners.delete(key));
+      },
     }),
 });
 
@@ -203,21 +200,36 @@ describe("settings read from disk", () => {
 });
 
 describe("settings written outside the window", () => {
-  it("shows what Rust saved once it says settings changed", async () => {
+  it("shows what was saved by another window or by Rust", async () => {
     await useSettingsStore.getState().followSettings();
     saved = { ...settingsAtLaunch, history_limit: 9 };
 
-    await listeners.get("settings-changed")?.();
+    await listeners.get("settings")?.();
 
     expect(shown()?.history_limit).toBe(9);
   });
 
+  it("never takes back a change that is still on its way", async () => {
+    await useSettingsStore.getState().followSettings();
+    const landed = Promise.withResolvers<null>();
+    commands.update_history_limit = () => landed.promise;
+
+    const change = useSettingsStore
+      .getState()
+      .updateSetting("history_limit", 20);
+    await listeners.get("settings")?.();
+
+    expect(shown()?.history_limit).toBe(20);
+    landed.resolve(null);
+    await change;
+  });
+
   it("listens once however often it is asked to follow", async () => {
     await useSettingsStore.getState().followSettings();
-    const first = listeners.get("settings-changed");
+    const first = listeners.get("settings");
 
     await useSettingsStore.getState().followSettings();
 
-    expect(listeners.get("settings-changed")).toBe(first);
+    expect(listeners.get("settings")).toBe(first);
   });
 });

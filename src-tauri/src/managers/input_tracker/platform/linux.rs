@@ -2,11 +2,7 @@ use super::ActiveAppInfo;
 use std::process::Command;
 
 pub fn get_active_app_info() -> ActiveAppInfo {
-    let is_wayland = std::env::var("XDG_SESSION_TYPE")
-        .map(|s| s.to_lowercase() == "wayland")
-        .unwrap_or(false);
-
-    if is_wayland {
+    if crate::wayland::is_wayland() {
         return get_active_app_info_wayland();
     }
 

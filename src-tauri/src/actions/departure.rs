@@ -1,16 +1,16 @@
-use crate::dictation::Landing;
+use crate::dictation::{Landing, Outgoing};
 use tauri::AppHandle;
 
 pub(super) trait Departure {
-    fn land(&self, landing: Option<Landing>, text: String);
+    fn land(&self, landing: Option<Landing>, outgoing: Outgoing);
     fn hide_island(&self);
 }
 
 pub(super) struct AppDeparture<'a>(pub(super) &'a AppHandle);
 
 impl Departure for AppDeparture<'_> {
-    fn land(&self, landing: Option<Landing>, text: String) {
-        crate::dictation::deliver(self.0, landing, text);
+    fn land(&self, landing: Option<Landing>, outgoing: Outgoing) {
+        crate::dictation::deliver(self.0, landing, outgoing);
     }
 
     fn hide_island(&self) {
@@ -19,20 +19,20 @@ impl Departure for AppDeparture<'_> {
 }
 
 /// The island is all that says words are coming, so it waits out the paste; anything else lands where it stood.
-pub(super) fn depart(departure: &impl Departure, landing: Option<Landing>, text: String) {
+pub(super) fn depart(departure: &impl Departure, landing: Option<Landing>, outgoing: Outgoing) {
     if landing == Some(Landing::Caret) {
-        departure.land(landing, text);
+        departure.land(landing, outgoing);
         departure.hide_island();
     } else {
         departure.hide_island();
-        departure.land(landing, text);
+        departure.land(landing, outgoing);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{depart, Departure};
-    use crate::dictation::Landing;
+    use crate::dictation::{Landing, Outgoing};
     use std::cell::Cell;
 
     struct Island {
@@ -41,7 +41,7 @@ mod tests {
     }
 
     impl Departure for Island {
-        fn land(&self, _landing: Option<Landing>, _text: String) {
+        fn land(&self, _landing: Option<Landing>, _outgoing: Outgoing) {
             self.was_shown_at_landing.set(Some(self.is_shown.get()));
         }
 
@@ -55,7 +55,11 @@ mod tests {
             is_shown: Cell::new(true),
             was_shown_at_landing: Cell::new(None),
         };
-        depart(&island, landing, "hello there".to_string());
+        let outgoing = Outgoing {
+            text: "hello there".to_string(),
+            copied_before: None,
+        };
+        depart(&island, landing, outgoing);
         island
     }
 

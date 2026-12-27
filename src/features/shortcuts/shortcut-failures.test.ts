@@ -1,26 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import {
-  parseShortcutFailure,
   shortcutFailureMessage,
   shortcutFailureRecovery,
 } from "@/features/shortcuts/shortcut-failures";
 
 const failure = {
+  affectsEveryShortcut: false,
   binding: "option+space",
   bindingId: "transcribe",
   reason: "Fn shortcuts need Accessibility access.",
 };
-
-describe("shortcut failure parsing", () => {
-  it("accepts what the backend publishes", () => {
-    expect(parseShortcutFailure(failure)).toEqual(failure);
-  });
-
-  it("rejects a payload it cannot trust", () => {
-    expect(parseShortcutFailure({ bindingId: "transcribe" })).toBeNull();
-    expect(parseShortcutFailure(null)).toBeNull();
-  });
-});
 
 describe("shortcut failure toast", () => {
   it("names the keys the way the platform writes them", () => {
@@ -39,5 +28,17 @@ describe("shortcut failure toast", () => {
     expect(
       shortcutFailureRecovery({ ...failure, bindingId: "polish", reason: "" })
     ).toBe("Pick other keys in Selection › Keys.");
+  });
+
+  it("never suggests other keys when the desktop refuses them all", () => {
+    const refused = {
+      ...failure,
+      affectsEveryShortcut: true,
+      reason: "This desktop can’t run app shortcuts.",
+    };
+    expect(shortcutFailureMessage(refused, "linux")).toBe(
+      "Couldn’t turn on Echo’s shortcuts."
+    );
+    expect(shortcutFailureRecovery(refused)).toBe(refused.reason);
   });
 });

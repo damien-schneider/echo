@@ -1,4 +1,5 @@
 import { Button } from "@ctrl-ui/react/ui/button";
+import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { DotIcon } from "@echo/ui/dot-icon";
 import type { MotionValue } from "motion/react";
 import type { ReactNode } from "react";
@@ -7,16 +8,16 @@ import {
   BundledModelSetup,
   ChatReference,
 } from "@/features/overlay-chat/chat-context";
+import type { AnswerInsertion } from "@/features/overlay-chat/conversation/answer-insertion";
 import { MessageComposer } from "@/features/overlay-chat/conversation/message-composer";
 import { MessageList } from "@/features/overlay-chat/conversation/message-list";
+import { useAnswerInsertion } from "@/features/overlay-chat/conversation/use-answer-insertion";
+import { PastChatsList } from "@/features/overlay-chat/past/past-chats-list";
 import {
   PROMPT_MENU_ID,
   PromptMenuList,
 } from "@/features/overlay-chat/prompt-picker/prompt-menu-list";
-import {
-  type ChatPromptChoice,
-  useChatPrompt,
-} from "@/features/overlay-chat/prompt-picker/use-chat-prompt";
+import { useChatPrompt } from "@/features/overlay-chat/prompt-picker/use-chat-prompt";
 import {
   type PromptMenu,
   usePromptMenu,
@@ -30,6 +31,10 @@ import type {
   ChatContextEvent,
   ChatTextContext,
 } from "@/features/overlay-controls/runtime/overlay-windows";
+import {
+  choiceFromPromptRef,
+  PROMPT_SURFACES,
+} from "@/features/prompts/prompt-surfaces";
 import "@/features/overlay-chat/chat-panel.css";
 
 interface ChatPanelProps {
@@ -65,17 +70,30 @@ const ChatPromptPill = ({
     <DotIcon name="chevron-down" size={12} />
   </Button>
 );
-const CloseChatButton = ({ onClose }: { onClose: () => void }) => (
+interface HeaderButtonProps {
+  expanded?: boolean;
+  glyph: DotGlyphName;
+  label: string;
+  onClick: () => void;
+}
+const HeaderButton = ({
+  expanded,
+  glyph,
+  label,
+  onClick,
+}: HeaderButtonProps) => (
   <Button
-    aria-label="Close chat"
+    aria-expanded={expanded}
+    aria-label={label}
     className="echo-chat-control echo-chat-close shrink-0"
     iconOnly
-    onClick={onClose}
+    onClick={onClick}
     size="sm"
+    title={label}
     type="button"
     variant="ghost"
   >
-    <DotIcon name="close" />
+    <DotIcon name={glyph} />
   </Button>
 );
 const ChatHeaderEnd = ({
@@ -96,7 +114,7 @@ const ChatHeaderEnd = ({
         <span aria-hidden="true">, private on this device</span>
       </p>
     ) : null}
-    <CloseChatButton onClose={onClose} />
+    <HeaderButton glyph="close" label="Close chat" onClick={onClose} />
   </div>
 );
 interface ChatPanelShellProps {
@@ -124,20 +142,56 @@ const ChatPanelShell = ({
     {children}
   </IslandHud>
 );
+const closePastChats = (chat: ChatSession) => {
+  chat.setPastChatsOpen(false);
+  chat.inputRef.current?.focus();
+};
+const ChatHeaderStart = ({
+  chat,
+  menu,
+}: {
+  chat: ChatSession;
+  menu: PromptMenu;
+}) => (
+  <div className="flex min-w-0 items-center gap-0.5">
+    <ChatPromptPill
+      label={chat.prompt?.name ?? PROMPT_SURFACES.chat.emptyLabel}
+      menu={menu}
+    />
+    <HeaderButton
+      expanded={chat.isPastChatsOpen}
+      glyph="history"
+      label="Past chats"
+      onClick={() =>
+        chat.isPastChatsOpen
+          ? closePastChats(chat)
+          : chat.setPastChatsOpen(true)
+      }
+    />
+    {chat.messages.length > 0 ? (
+      <HeaderButton
+        glyph="plus"
+        label="New chat"
+        onClick={() => {
+          chat.startNew();
+          chat.inputRef.current?.focus();
+        }}
+      />
+    ) : null}
+  </div>
+);
 interface ChatPanelContentProps {
   bundledModel: BundledChatModel;
   chat: ChatSession;
-  chatPrompt: ChatPromptChoice;
-  context: ChatTextContext | null;
-  contextState: ChatContextEvent["state"];
+  insertion: AnswerInsertion | null;
   menu: PromptMenu;
   onRequestAccessibility: () => Promise<void>;
   voice: MotionValue<number>;
 }
-const composerPlaceholder = (
-  prompt: ChatPromptChoice["prompt"],
-  context: ChatTextContext | null
-) => {
+const composerPlaceholder = ({
+  context,
+  prompt,
+}: Pick<ChatSession, "context" | "prompt">) => {
   if (prompt) {
     return `${prompt.name}…`;
   }
@@ -146,34 +200,40 @@ const composerPlaceholder = (
 const ChatPanelContent = ({
   bundledModel,
   chat,
-  chatPrompt,
-  context,
-  contextState,
+  insertion,
   menu,
   onRequestAccessibility,
   voice,
 }: ChatPanelContentProps) => (
   <>
-    <ChatReference
-      context={context}
-      onRequestAccessibility={onRequestAccessibility}
-      state={contextState}
-    />
-    <BundledModelSetup model={bundledModel} />
-    <MessageList
-      error={chat.error}
-      isResponding={chat.isResponding}
-      isThinking={chat.isThinking}
-      messages={chat.messages}
-    />
-    <PromptMenuList activeChoice={chatPrompt.activeChoice} menu={menu} />
+    {chat.isPastChatsOpen ? (
+      <PastChatsList
+        onClose={() => closePastChats(chat)}
+        onOpen={async (past) => {
+          await chat.reopen(past);
+          chat.inputRef.current?.focus();
+        }}
+      />
+    ) : (
+      <>
+        <ChatReference
+          context={chat.context}
+          onRequestAccessibility={onRequestAccessibility}
+          state={chat.contextState}
+        />
+        <BundledModelSetup model={bundledModel} />
+        <MessageList chat={chat} insertion={insertion} />
+      </>
+    )}
+    <PromptMenuList menu={menu} />
     <MessageComposer
       canSend={
-        bundledModel.status.state === "ready" && contextState !== "loading"
+        bundledModel.status.state === "ready" && chat.contextState !== "loading"
       }
       chat={chat}
+      insertion={chat.isPastChatsOpen ? null : insertion}
       menu={menu}
-      placeholder={composerPlaceholder(chatPrompt.prompt, context)}
+      placeholder={composerPlaceholder(chat)}
       voice={voice}
     />
   </>
@@ -193,10 +253,11 @@ const usePromptedChat = (options: PromptedChatOptions) => {
     prompt: chatPrompt.prompt,
   });
   const menu = usePromptMenu({
-    chatPrompt,
+    activeChoice: choiceFromPromptRef(chat.prompt?.id),
+    choices: chatPrompt.choices,
     input: chat.input,
     inputRef: chat.inputRef,
-    onChoose: (choice) => {
+    onChoosePrompt: (choice) => {
       chat.restart();
       chatPrompt
         .choose(choice)
@@ -207,8 +268,9 @@ const usePromptedChat = (options: PromptedChatOptions) => {
         );
     },
     setInput: chat.setInput,
+    tools: chat.tools,
   });
-  return { chat, chatPrompt, menu };
+  return { chat, menu };
 };
 export const ChatPanel = ({
   bundledModel,
@@ -220,16 +282,17 @@ export const ChatPanel = ({
   onRequestAccessibility,
   voice,
 }: ChatPanelProps) => {
-  const { chat, chatPrompt, menu } = usePromptedChat({
+  const { chat, menu } = usePromptedChat({
     context,
     contextState,
     generation,
     modelStatus: bundledModel.status,
   });
+  const insertion = useAnswerInsertion(context, onClose);
   return (
     <ChatPanelShell
       hasFlanks={hasFlanks}
-      leftFlank={<ChatPromptPill label={chatPrompt.label} menu={menu} />}
+      leftFlank={<ChatHeaderStart chat={chat} menu={menu} />}
       // the setup row names a model still on its way; the head tags only the one answering
       modelName={
         bundledModel.status.state === "ready"
@@ -241,9 +304,7 @@ export const ChatPanel = ({
       <ChatPanelContent
         bundledModel={bundledModel}
         chat={chat}
-        chatPrompt={chatPrompt}
-        context={context}
-        contextState={contextState}
+        insertion={insertion}
         menu={menu}
         onRequestAccessibility={onRequestAccessibility}
         voice={voice}

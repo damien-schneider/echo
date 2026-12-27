@@ -11,7 +11,7 @@ import {
 } from "@/features/dictate/setup/setup-steps";
 import type { useSetupState } from "@/features/dictate/setup/use-setup-state";
 import { accessibilityPermission } from "@/features/permissions/accessibility-permission";
-import { useDictateShortcutName } from "@/features/shortcuts/use-dictate-keys";
+import { microphonePermission } from "@/features/permissions/microphone-permission";
 import { getNormalizedOsPlatform, thisDevice } from "@/lib/os";
 import {
   formatDownloadProgress,
@@ -22,10 +22,16 @@ import { profilesOf, useModelStore } from "@/stores/model-store";
 
 type DictateSetup = ReturnType<typeof useSetupState>;
 
+/** Beside the Accessibility step, the shared "Allow access" would not say which. */
+const allowMicrophoneLabel = () =>
+  getNormalizedOsPlatform() === "windows"
+    ? microphonePermission.copy.denied.button
+    : "Allow microphone";
+
 const MicrophoneStep = ({ setup }: { setup: DictateSetup }) => (
   <div className="flex items-center gap-6 rounded-3xl px-6 py-[22px]">
     <p className="type-body-lg flex-1 text-e-fg-1">
-      {`Echo can’t hear you yet. ${getNormalizedOsPlatform() === "mac" ? "macOS" : "Your system"} asks once, then ${useDictateShortcutName()} starts listening.`}
+      Echo can’t hear you yet. {microphonePermission.copy.denied.description}
     </p>
     <Button
       onClick={setup.permissions.allowMicrophone}
@@ -33,7 +39,7 @@ const MicrophoneStep = ({ setup }: { setup: DictateSetup }) => (
       variant="solid"
     >
       <DotIcon name="microphone" />
-      Allow microphone
+      {allowMicrophoneLabel()}
     </Button>
   </div>
 );

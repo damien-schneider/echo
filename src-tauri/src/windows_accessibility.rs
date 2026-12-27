@@ -1,17 +1,18 @@
 use crate::caret::CaretSight;
 use crate::managers::timeout::run_with_timeout;
 use std::time::Duration;
+use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
 };
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, UIA_ButtonControlTypeId, UIA_CheckBoxControlTypeId,
-    UIA_DataGridControlTypeId, UIA_DataItemControlTypeId, UIA_EditControlTypeId,
-    UIA_HyperlinkControlTypeId, UIA_ImageControlTypeId, UIA_ListControlTypeId,
-    UIA_ListItemControlTypeId, UIA_MenuBarControlTypeId, UIA_MenuControlTypeId,
-    UIA_MenuItemControlTypeId, UIA_RadioButtonControlTypeId, UIA_SplitButtonControlTypeId,
-    UIA_TabControlTypeId, UIA_TabItemControlTypeId, UIA_TableControlTypeId,
-    UIA_ToolBarControlTypeId, UIA_TreeControlTypeId, UIA_TreeItemControlTypeId, UIA_CONTROLTYPE_ID,
+    UIA_DataGridControlTypeId, UIA_EditControlTypeId, UIA_HyperlinkControlTypeId,
+    UIA_ImageControlTypeId, UIA_ListControlTypeId, UIA_ListItemControlTypeId,
+    UIA_MenuBarControlTypeId, UIA_MenuControlTypeId, UIA_MenuItemControlTypeId,
+    UIA_RadioButtonControlTypeId, UIA_SplitButtonControlTypeId, UIA_TabControlTypeId,
+    UIA_TabItemControlTypeId, UIA_TableControlTypeId, UIA_ToolBarControlTypeId,
+    UIA_TreeControlTypeId, UIA_TreeItemControlTypeId, UIA_CONTROLTYPE_ID,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, GUITHREADINFO,
@@ -20,12 +21,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
 /// A hung app answers UI Automation late or never, and recording start and stop wait on this.
 const UI_AUTOMATION_BUDGET: Duration = Duration::from_millis(200);
 
-/// Document and Text stay out: Chromium pages, Word and terminals report one of them.
+/// Document, Text and DataItem stay out: Chromium pages, Word, terminals and Excel cells report one of them.
 const PASTE_DEAF_CONTROLS: &[UIA_CONTROLTYPE_ID] = &[
     UIA_ButtonControlTypeId,
     UIA_CheckBoxControlTypeId,
     UIA_DataGridControlTypeId,
-    UIA_DataItemControlTypeId,
     UIA_HyperlinkControlTypeId,
     UIA_ImageControlTypeId,
     UIA_ListControlTypeId,
@@ -43,18 +43,29 @@ const PASTE_DEAF_CONTROLS: &[UIA_CONTROLTYPE_ID] = &[
     UIA_TreeItemControlTypeId,
 ];
 
+/// The window decides, not the focused element: Echo's pages belong to WebView2's own process.
+pub(crate) fn echo_is_in_front() -> bool {
+    let foreground = unsafe { GetForegroundWindow() };
+    !foreground.is_invalid() && belongs_to_echo(foreground)
+}
+
+fn belongs_to_echo(window: HWND) -> bool {
+    let mut process_id = 0;
+    unsafe { GetWindowThreadProcessId(window, Some(&mut process_id)) };
+    process_id == std::process::id()
+}
+
 /// Chromium and WPF edit without a Win32 caret, so fall through to the UI Automation control type.
 pub(crate) fn sight_focused_caret() -> CaretSight {
     let foreground = unsafe { GetForegroundWindow() };
     if foreground.is_invalid() {
         return CaretSight::Blind;
     }
-    let mut process_id = 0;
-    let thread = unsafe { GetWindowThreadProcessId(foreground, Some(&mut process_id)) };
+    let thread = unsafe { GetWindowThreadProcessId(foreground, None) };
     if win32_caret_is_up(thread) {
         return CaretSight::Affirmed;
     }
-    if process_id == std::process::id() {
+    if belongs_to_echo(foreground) {
         return CaretSight::Blind;
     }
     run_with_timeout(focused_control_sight, UI_AUTOMATION_BUDGET).unwrap_or(CaretSight::Blind)

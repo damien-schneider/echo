@@ -14,7 +14,7 @@ use log::warn;
 use objc2_app_kit::NSScreen;
 #[cfg(target_os = "macos")]
 use objc2_foundation::{MainThreadMarker, NSObjectProtocol};
-use tauri::AppHandle;
+use tauri::{AppHandle, PhysicalPosition, PhysicalSize};
 
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +28,7 @@ pub(crate) struct OverlayNotchGeometry {
 pub(super) struct OverlayScreen {
     pub(super) bounds: MonitorBounds,
     pub(super) notch: Option<OverlayNotchGeometry>,
+    pub(super) scale: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -130,16 +131,34 @@ fn validated_quartz_cursor_location(point: (f64, f64)) -> Option<(f64, f64)> {
     (point.0.is_finite() && point.1.is_finite()).then_some(point)
 }
 
-pub(super) fn logical_monitor_bounds(monitor: &tauri::Monitor) -> MonitorBounds {
-    let position_on_screen = monitor.position();
-    let size = monitor.size();
-    let scale = monitor.scale_factor();
+pub(super) fn logical_bounds(
+    position: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+    scale: f64,
+) -> MonitorBounds {
     MonitorBounds {
-        x: f64::from(position_on_screen.x) / scale,
-        y: f64::from(position_on_screen.y) / scale,
+        x: f64::from(position.x) / scale,
+        y: f64::from(position.y) / scale,
         width: f64::from(size.width) / scale,
         height: f64::from(size.height) / scale,
     }
+}
+
+/// The work area leaves the taskbar out: an island over it would take the clicks meant for its buttons.
+#[cfg(target_os = "windows")]
+fn usable_area(monitor: &tauri::Monitor) -> (PhysicalPosition<i32>, PhysicalSize<u32>) {
+    let work_area = monitor.work_area();
+    (work_area.position, work_area.size)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn usable_area(monitor: &tauri::Monitor) -> (PhysicalPosition<i32>, PhysicalSize<u32>) {
+    (*monitor.position(), *monitor.size())
+}
+
+pub(super) fn logical_monitor_bounds(monitor: &tauri::Monitor) -> MonitorBounds {
+    let (position, size) = usable_area(monitor);
+    logical_bounds(position, size, monitor.scale_factor())
 }
 
 #[cfg(target_os = "macos")]
@@ -303,16 +322,28 @@ fn monitor_notch_geometry(
     None
 }
 
+fn screen_notch(
+    app_handle: &AppHandle,
+    monitor: &tauri::Monitor,
+    bounds: MonitorBounds,
+) -> Option<OverlayNotchGeometry> {
+    let key = notch_cache_key(bounds, monitor.name().cloned());
+    if let Some(notch) = cached_notch(&key) {
+        return notch;
+    }
+    let notch = monitor_notch_geometry(app_handle, monitor);
+    store_notch(key, notch);
+    notch
+}
+
 pub(super) fn overlay_screen(app_handle: &AppHandle) -> Option<OverlayScreen> {
     let monitor = get_monitor_with_cursor(app_handle)?;
     let bounds = logical_monitor_bounds(&monitor);
-    let key = notch_cache_key(bounds, monitor.name().cloned());
-    if let Some(notch) = cached_notch(&key) {
-        return Some(OverlayScreen { bounds, notch });
-    }
-    let notch = monitor_notch_geometry(app_handle, &monitor);
-    store_notch(key, notch);
-    Some(OverlayScreen { bounds, notch })
+    Some(OverlayScreen {
+        bounds,
+        notch: screen_notch(app_handle, &monitor, bounds),
+        scale: monitor.scale_factor(),
+    })
 }
 
 #[cfg(test)]

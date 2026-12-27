@@ -116,7 +116,7 @@ impl TtsManager {
                     warn!("Failed to set auto-detected voice: {}, using default", e);
                 }
 
-                debug!("Speaking with auto-detected voice: {}", text);
+                debug!("Speaking with auto-detected voice");
                 tts.speak(text, false).context("Failed to speak text")?;
                 return Ok(());
             }

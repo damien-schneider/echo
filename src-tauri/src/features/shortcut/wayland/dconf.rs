@@ -2,8 +2,9 @@ use log::{error, info};
 use std::process::{Command, Output};
 use tauri::AppHandle;
 
-use super::trigger::to_gtk_accelerator;
 use crate::actions::ACTION_MAP;
+use crate::features::shortcut::combo::Combo;
+use crate::features::shortcut::portal_trigger::to_gtk_accelerator;
 use crate::settings::{self, ShortcutBinding};
 
 pub(super) fn update_shortcuts(app: &AppHandle) -> Result<(), String> {
@@ -37,12 +38,12 @@ fn active_bindings(app: &AppHandle) -> Vec<ShortcutBinding> {
 fn dconf_value(bindings: &[ShortcutBinding]) -> String {
     let entries = bindings
         .iter()
-        .map(|binding| {
-            let trigger = to_gtk_accelerator(&binding.current_binding);
-            format!(
+        .filter_map(|binding| {
+            let trigger = to_gtk_accelerator(&Combo::parse(&binding.current_binding).ok()?);
+            Some(format!(
                 "('{}', {{'shortcuts': <['{}']>, 'description': <'{}'>}})",
                 binding.id, trigger, binding.description
-            )
+            ))
         })
         .collect::<Vec<_>>();
     format!("[{}]", entries.join(", "))

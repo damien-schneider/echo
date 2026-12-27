@@ -7,6 +7,7 @@ import {
   polishStatusCopy,
   polishStatusDescription,
 } from "@/features/polish/polish-status-copy";
+import { useSystemAbilities } from "@/hooks/use-system-abilities";
 import type { PolishStatus } from "@/lib/types";
 import { formatModelSize } from "@/lib/utils/format";
 
@@ -146,11 +147,6 @@ const PolishPanelAction = ({
   return null;
 };
 
-const panelDescription = (status: PolishStatus) =>
-  status.state === "ready"
-    ? "Select text, open the island and click Polish."
-    : polishStatusDescription(status);
-
 // Clamped to fit the island; the full reason stays selectable and in the tooltip.
 const PanelProblem = ({ problem }: { problem: string }) => (
   <p
@@ -172,6 +168,7 @@ export const PolishModelPanel = ({
 }: PolishModelPanelProps) => {
   const problem = error ?? (status.state === "repair" ? status.message : null);
   const isBusy = isBusyState(status.state);
+  const abilities = useSystemAbilities();
   return (
     <dialog
       aria-busy={isBusy}
@@ -189,7 +186,7 @@ export const PolishModelPanel = ({
       />
       {isBusy ? null : (
         <p className="type-label text-e-fg-2 leading-normal">
-          {panelDescription(status)}
+          {polishStatusDescription(status, abilities)}
         </p>
       )}
       <PolishProgress progress={progress} state={status.state} />

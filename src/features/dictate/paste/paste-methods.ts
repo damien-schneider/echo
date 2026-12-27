@@ -46,12 +46,11 @@ const describe = (method: PasteMethod, platform: OsPlatform) => {
   return { ...options[method], value: method };
 };
 
-/** Wayland can only copy. */
 export const pasteMethodOptions = (
   platform: OsPlatform,
-  isWayland: boolean
+  canPaste: boolean
 ): PasteMethodOption[] =>
-  (isWayland
-    ? (["clipboard_only"] as const)
-    : PASTE_METHODS_BY_PLATFORM[platform]
+  (canPaste
+    ? PASTE_METHODS_BY_PLATFORM[platform]
+    : (["clipboard_only"] as const)
   ).map((method) => describe(method, platform));

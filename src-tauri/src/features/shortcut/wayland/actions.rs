@@ -1,9 +1,6 @@
-use log::{debug, info, warn};
-use std::process::Command;
-use tauri::{AppHandle, Manager};
+use log::{info, warn};
+use tauri::AppHandle;
 
-use super::trigger::{printable_key_from_binding, trigger_has_printable_key};
-use super::ManagedWaylandState;
 use crate::actions::ACTION_MAP;
 use crate::features::shortcut::init::toggle_dictation;
 use crate::settings;
@@ -14,7 +11,6 @@ pub(super) fn handle_activated(app: &AppHandle, shortcut_id: &str) {
         return;
     };
 
-    schedule_backspace_if_needed(app, shortcut_id);
     let current_settings = settings::get_settings(app);
 
     if action.is_one_shot() {
@@ -42,43 +38,4 @@ pub(super) fn handle_deactivated(app: &AppHandle, shortcut_id: &str) {
         info!("[Wayland] PTT mode: stopping action for '{shortcut_id}'");
         action.stop(app, shortcut_id, shortcut_id);
     }
-}
-
-fn schedule_backspace_if_needed(app: &AppHandle, shortcut_id: &str) {
-    if !needs_backspace_workaround(app, shortcut_id) {
-        return;
-    }
-    debug!("[Wayland] Applying backspace workaround for shortcut '{shortcut_id}'");
-    std::thread::spawn(send_backspace_workaround);
-}
-
-fn send_backspace_workaround() {
-    std::thread::sleep(std::time::Duration::from_millis(30));
-    match Command::new("wtype").args(["-k", "BackSpace"]).output() {
-        Ok(output) if output.status.success() => {
-            debug!("[Wayland] Backspace workaround sent successfully");
-        }
-        Ok(output) => warn!(
-            "[Wayland] wtype backspace failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        ),
-        Err(error) => debug!("[Wayland] Could not execute wtype: {error}"),
-    }
-}
-
-pub(super) fn needs_backspace_workaround(app: &AppHandle, shortcut_id: &str) -> bool {
-    if let Some(trigger) = portal_trigger(app, shortcut_id) {
-        debug!("[Wayland] Checking actual portal trigger: {trigger}");
-        return trigger_has_printable_key(&trigger);
-    }
-    settings::get_bindings(app)
-        .get(shortcut_id)
-        .and_then(|binding| printable_key_from_binding(&binding.current_binding))
-        .is_some()
-}
-
-fn portal_trigger(app: &AppHandle, shortcut_id: &str) -> Option<String> {
-    let state = app.try_state::<ManagedWaylandState>()?;
-    let state = state.lock().ok()?;
-    state.triggers.get(shortcut_id).cloned()
 }

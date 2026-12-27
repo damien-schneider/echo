@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import type { load as LoadFn } from "@tauri-apps/plugin-store";
 import { useEffect } from "react";
 import { z } from "zod";
@@ -111,20 +110,32 @@ const readSettings = async (): Promise<Settings | null> => {
 
 const latestChange = new Map<keyof Settings, symbol>();
 
-/** Rust sends it after writing settings itself: an island drag, a voice command. */
-const SETTINGS_CHANGED_EVENT = "settings-changed";
-
 let followsChanges = false;
 
-const followChanges = (refresh: () => Promise<void>) => {
+/** The store tells every window about every write, whichever window or Rust made it. */
+const followChanges = async (refresh: () => Promise<void>) => {
   if (followsChanges) {
     return;
   }
   followsChanges = true;
-  listen(SETTINGS_CHANGED_EVENT, () => refresh()).catch((error: unknown) => {
+  try {
+    const store = await getSettingsStore();
+    await store.onKeyChange("settings", () => refresh());
+  } catch (error) {
     followsChanges = false;
     console.error("Failed to follow settings changes:", error);
-  });
+  }
+};
+
+/** What was read may predate a change still on its way, so that change stays on screen. */
+const withOngoingChanges = (
+  read: Settings,
+  { isUpdating, settings }: Pick<SettingsStore, "isUpdating" | "settings">
+): Settings => {
+  const changing = Object.entries(settings ?? {}).filter(
+    ([key]) => isUpdating[key]
+  );
+  return { ...read, ...Object.fromEntries(changing) };
 };
 
 interface SettingsStore {
@@ -241,8 +252,11 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 
   refreshSettings: async () => {
     try {
-      const settings = await readSettings();
-      set(settings ? { isLoading: false, settings } : { isLoading: false });
+      const read = await readSettings();
+      set((state) => ({
+        isLoading: false,
+        settings: read ? withOngoingChanges(read, state) : state.settings,
+      }));
     } catch (error) {
       console.error("Failed to load settings:", error);
       set({ isLoading: false });
@@ -334,7 +348,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         }));
       }
     } finally {
-      set((state) => ({ isUpdating: omitKey(state.isUpdating, updateKey) }));
+      if (latestChange.get(key) === change) {
+        set((state) => ({ isUpdating: omitKey(state.isUpdating, updateKey) }));
+      }
     }
   },
 }));

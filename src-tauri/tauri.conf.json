@@ -83,10 +83,28 @@
     },
     "linux": {
       "deb": {
-        "depends": ["libgtk-layer-shell0"]
+        "depends": [
+          "libgtk-layer-shell0",
+          "libopenblas0",
+          "libvulkan1",
+          "libspeechd2",
+          "libpulse0",
+          "libasound2t64 | libasound2",
+          "libxtst6",
+          "libgomp1"
+        ]
       },
       "rpm": {
-        "depends": ["gtk-layer-shell"],
+        "depends": [
+          "libgtk-layer-shell.so.0()(64bit)",
+          "libopenblas.so.0()(64bit)",
+          "libvulkan.so.1()(64bit)",
+          "libspeechd.so.2()(64bit)",
+          "libpulse.so.0()(64bit)",
+          "libasound.so.2()(64bit)",
+          "libXtst.so.6()(64bit)",
+          "libgomp.so.1()(64bit)"
+        ],
         "compression": {
           "type": "none"
         }

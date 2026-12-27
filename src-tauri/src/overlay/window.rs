@@ -1,4 +1,6 @@
+use super::desktop_frame::{apply_desktop_frame, window_frame, DesktopFrame};
 use super::glide;
+use super::input_region;
 #[cfg(not(target_os = "macos"))]
 use super::layout::overlay_mode_accepts_keyboard;
 use super::layout::{
@@ -133,10 +135,11 @@ pub(super) fn render_overlay_surface(render: OverlayRender<'_>) -> Result<(), St
     show_overlay_window(render.app_handle, &window, label)?;
     let request = surface_request(screen, placement, mode);
     #[cfg(target_os = "linux")]
-    super::layout::update_wayland_anchors(&window, request.placement);
+    present_on_wayland(&window, request);
     let surface = overlay_surface(request);
     let frame = transition_frame(screen, placement, render.covered, surface);
     let payload = overlay_surface_payload(request, frame);
+    input_region::follow_frame(&window, Some(frame))?;
     let publish = || {
         replace_surface_payload(render.kind, payload);
         let _ = render
@@ -148,12 +151,11 @@ pub(super) fn render_overlay_surface(render: OverlayRender<'_>) -> Result<(), St
     if !grows {
         publish();
     }
-    match (render.kind, payload) {
-        (OverlaySurfaceKind::Hud, Some(payload)) => {
-            glide::place_hud(&window, frame, payload.grip_center())?
-        }
-        _ => apply_absolute_overlay_frame(&window, frame)?,
-    }
+    place_window(
+        &window,
+        DesktopFrame::on_screen(frame, screen.scale),
+        payload.filter(|_| render.kind == OverlaySurfaceKind::Hud),
+    )?;
     if grows {
         publish();
     }
@@ -164,6 +166,29 @@ pub(super) fn render_overlay_surface(render: OverlayRender<'_>) -> Result<(), St
         mode,
         surface_hover_box(request, frame),
     )
+}
+
+/// Only the HUD glides: a notification opens where it belongs.
+fn place_window(
+    window: &WebviewWindow,
+    placed: DesktopFrame,
+    hud: Option<OverlaySurfacePayload>,
+) -> Result<(), String> {
+    match hud {
+        Some(payload) => glide::place_hud(window, placed, payload.grip_center()),
+        None => apply_desktop_frame(window, placed),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn present_on_wayland(window: &WebviewWindow, request: SurfaceRequest) {
+    crate::wayland::present_overlay_window(
+        window,
+        crate::wayland::IslandSurface {
+            accepts_keyboard: overlay_mode_accepts_keyboard(request.mode),
+            anchors: super::layout::wayland_anchor_edges(request.placement),
+        },
+    );
 }
 
 fn withdraw_overlay_surface(
@@ -178,12 +203,13 @@ fn withdraw_overlay_surface(
         surface_event_name(kind),
         Option::<OverlaySurfacePayload>::None,
     );
+    input_region::follow_frame(window, None)?;
     hide_overlay_window(app_handle, window, label)
 }
 
 fn frame_grows(window: &WebviewWindow, frame: OverlayFrame) -> bool {
-    current_window_frame(window)
-        .is_none_or(|current| frame.width > current.width || frame.height > current.height)
+    !window_frame(window)
+        .is_ok_and(|(current, _)| frame.width <= current.width && frame.height <= current.height)
 }
 
 pub(super) fn release_recording_overlay_focus(app_handle: &AppHandle) -> Result<(), String> {
@@ -197,65 +223,6 @@ pub(super) fn release_recording_overlay_focus(app_handle: &AppHandle) -> Result<
         let _ = app_handle;
         Ok(())
     }
-}
-
-fn current_window_frame(window: &WebviewWindow) -> Option<OverlayFrame> {
-    let scale = window.scale_factor().ok()?;
-    let position = window.outer_position().ok()?;
-    let size = window.inner_size().ok()?;
-    Some(OverlayFrame {
-        height: f64::from(size.height) / scale,
-        width: f64::from(size.width) / scale,
-        x: f64::from(position.x) / scale,
-        y: f64::from(position.y) / scale,
-    })
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum FrameOperation {
-    Move,
-    Resize,
-}
-
-fn frame_operation_order(current_size: (f64, f64), target: OverlayFrame) -> [FrameOperation; 2] {
-    if target.width > current_size.0 || target.height > current_size.1 {
-        [FrameOperation::Move, FrameOperation::Resize]
-    } else {
-        [FrameOperation::Resize, FrameOperation::Move]
-    }
-}
-
-pub(super) fn apply_absolute_overlay_frame(
-    overlay_window: &WebviewWindow,
-    frame: OverlayFrame,
-) -> Result<(), String> {
-    let physical_size = overlay_window
-        .inner_size()
-        .map_err(|error| format!("Failed to read overlay size: {error}"))?;
-    let scale = overlay_window
-        .scale_factor()
-        .map_err(|error| format!("Failed to read overlay scale factor: {error}"))?;
-    let current_size = (
-        f64::from(physical_size.width) / scale,
-        f64::from(physical_size.height) / scale,
-    );
-    for operation in frame_operation_order(current_size, frame) {
-        match operation {
-            FrameOperation::Move => overlay_window
-                .set_position(tauri::Position::Logical(tauri::LogicalPosition {
-                    x: frame.x,
-                    y: frame.y,
-                }))
-                .map_err(|error| format!("Failed to position overlay: {error}"))?,
-            FrameOperation::Resize => overlay_window
-                .set_size(tauri::Size::Logical(tauri::LogicalSize {
-                    width: frame.width,
-                    height: frame.height,
-                }))
-                .map_err(|error| format!("Failed to resize overlay: {error}"))?,
-        }
-    }
-    Ok(())
 }
 
 /// Re-ordering a visible window blinks it, so a reposition never pays for a show it does not need.

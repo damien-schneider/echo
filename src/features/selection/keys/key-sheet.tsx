@@ -10,7 +10,7 @@ import { useSelectionKeyFacts } from "@/features/selection/keys/facts/use-select
 import { useSelectionKeyStore } from "@/features/selection/keys/selection-key-store";
 import {
   SELECTION_KEY_IDS,
-  SELECTION_KEYS,
+  SELECTION_KEY_LABELS,
   type SelectionKeyId,
 } from "@/features/selection/keys/selection-keys";
 import { SettingRow } from "@/features/settings/setting-row";
@@ -32,9 +32,12 @@ function KeyCaps({ isSelected, keys }: KeyCapsProps) {
   );
 }
 
-function KeyCell({ id, ...caps }: KeyCapsProps & { id: SelectionKeyId }) {
+function KeyCell({
+  does,
+  id,
+  ...caps
+}: KeyCapsProps & { does: string; id: SelectionKeyId }) {
   const textId = useId();
-  const { does, label } = SELECTION_KEYS[id];
   return (
     <Radio.Root
       aria-describedby={`${textId}-does`}
@@ -45,7 +48,7 @@ function KeyCell({ id, ...caps }: KeyCapsProps & { id: SelectionKeyId }) {
       <KeyCaps {...caps} />
       <span className="flex flex-col items-center gap-[3px] text-center">
         <span className="type-row-label text-e-fg-1" id={`${textId}-label`}>
-          {label}
+          {SELECTION_KEY_LABELS[id]}
         </span>
         <span className="type-row-desc text-e-fg-2" id={`${textId}-does`}>
           {does}
@@ -68,6 +71,7 @@ function KeySelector() {
     >
       {SELECTION_KEY_IDS.map((id) => (
         <KeyCell
+          does={facts[id].does}
           id={id}
           isSelected={id === selected}
           key={id}
@@ -82,7 +86,7 @@ const BoundKeyRows = ({ id }: { id: "chat" | "polish" }) => (
   <>
     <EchoShortcut
       bindingId={id}
-      subject={`${SELECTION_KEYS[id].label} shortcut`}
+      subject={`${SELECTION_KEY_LABELS[id]} shortcut`}
       title="Shortcut"
     />
     <SettingRow title="Prompt">
@@ -101,7 +105,7 @@ export function KeySheet() {
       <SettingsSection
         className={cn("min-h-[169px]", fades && "e-fade-in")}
         key={selected}
-        title={SELECTION_KEYS[selected].label}
+        title={SELECTION_KEY_LABELS[selected]}
       >
         {selected === "save" ? (
           <DoubleShiftCaptureSetting />

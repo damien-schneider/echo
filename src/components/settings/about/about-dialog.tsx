@@ -3,13 +3,13 @@ import { Dialog, DialogTitle, DialogTrigger } from "@ctrl-ui/react/ui/dialog";
 import { DotIcon } from "@echo/ui/dot-icon";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ReactElement, useEffect, useState } from "react";
 import EchoLogo from "@/components/icons/echo-logo";
 import { UpdateStatusLine } from "@/components/settings/about/update-status-line";
 import { InfoRow } from "@/features/settings/setting-row";
 import { DialogSurface } from "@/features/shell/dialog-surface";
 import { tellOnFailure } from "@/lib/async/report-failure";
+import { openPageLink } from "@/lib/open-page-link";
 import { thisDevice } from "@/lib/os";
 import { listenCancellable } from "@/lib/tauri-listener";
 
@@ -17,7 +17,7 @@ const SOURCE_URL = "https://github.com/damien-schneider/echo";
 const SPONSOR_URL = "https://github.com/sponsors/damien-schneider";
 
 const openLink = (url: string) => () =>
-  tellOnFailure(() => openUrl(url), "open the link");
+  tellOnFailure(() => openPageLink(url), "open the link");
 
 const useAppVersion = (isOpen: boolean) => {
   const [version, setVersion] = useState<string | null>(null);

@@ -141,14 +141,12 @@ test("an interrupted download resumes and shows its progress", async ({
 
 test("voice commands point to a model that can run them", async ({ page }) => {
   await page.goto(`/?active=${GEMMA_ID}`);
-  await openSettingsPage(page, "Selection", "Prompts");
+  await openSettingsPage(page, "Selection", "Tools");
   await expect(
     page.getByRole("switch", { name: "Voice commands" })
-  ).toHaveCount(0);
+  ).toBeDisabled();
   await expect(
-    page.getByText(
-      "Voice commands need Qwen3 4B. Choose it in Selection › Model."
-    )
+    page.getByText("Tools and voice commands need Qwen3 4B.")
   ).toBeVisible();
   expect(
     await invokedCommandPayloads(page, "change_voice_commands_setting")
@@ -168,8 +166,10 @@ test("the language count links the developer's documentation", async ({
   await openSettingsPage(page, "Selection", "Model");
   await page.getByRole("link", { name: "119", exact: true }).click();
   await expect
-    .poll(() => invokedCommandPayloads(page, "plugin:opener|open_url"))
-    .toEqual([JSON.stringify({ url: "https://qwenlm.github.io/blog/qwen3/" })]);
+    .poll(() => invokedCommandPayloads(page, "open_page_link"))
+    .toEqual([
+      JSON.stringify({ link: "https://qwenlm.github.io/blog/qwen3/" }),
+    ]);
 });
 
 test("a downloaded model is put to use, and a failed switch can be retried", async ({

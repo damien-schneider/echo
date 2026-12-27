@@ -43,7 +43,7 @@ mod paste_deafness {
 mod placement_confidence {
     use super::super::placement_confidence;
     use crate::caret::CaretSight;
-    use crate::clipboard::PasteConfidence;
+    use crate::clipboard::settlement::PasteConfidence;
 
     #[test]
     fn an_affirmed_caret_vouches_by_itself() {

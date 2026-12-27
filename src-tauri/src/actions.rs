@@ -1,5 +1,7 @@
+use crate::assistant::ToolRun;
 use crate::audio_feedback::{play_feedback_sound, SoundType};
 use crate::audio_toolkit::constants::SAMPLE_RATE;
+use crate::dictation::Outgoing;
 use crate::features::polish::manager::PolishManager;
 use crate::managers::audio::AudioRecordingManager;
 use crate::managers::cleanup_apply::clean_transcript;
@@ -8,7 +10,7 @@ use crate::managers::history::HistoryManager;
 use crate::managers::transcription::{
     transcription_timeout, TranscribeError, TranscriptionManager,
 };
-use crate::model_pass::{routed_model_pass, ModelPass, ModelPassOutcome, Spoken, ToolResult};
+use crate::model_pass::{routed_model_pass, ModelPass, ModelPassOutcome, Spoken};
 use crate::overlay::{
     show_notice_overlay, show_tool_overlay, show_transcribing_overlay, show_warning_overlay,
     IslandNotice,
@@ -183,19 +185,20 @@ fn end_empty(ah: &AppHandle, gen: u64, notice: IslandNotice) {
 
 /// The one exit every dictation takes. Awaited, so the next press waits until the text has landed.
 async fn deliver_transcript(ah: &AppHandle, text: String, gen: u64) {
-    let delivered = on_main_thread(ah, move |ah| deliver_unless_stale(ah, text, gen)).await;
+    let outgoing = Outgoing::towards(crate::dictation::destination(), text, ah).await;
+    let delivered = on_main_thread(ah, move |ah| deliver_unless_stale(ah, outgoing, gen)).await;
     if delivered.is_none() && OPERATION_GENERATION.load(Ordering::SeqCst) == gen {
         utils::hide_recording_overlay(ah);
         change_tray_icon(ah, TrayIconState::Idle);
     }
 }
 
-fn deliver_unless_stale(ah: &AppHandle, text: String, gen: u64) {
+fn deliver_unless_stale(ah: &AppHandle, outgoing: Outgoing, gen: u64) {
     if OPERATION_GENERATION.load(Ordering::SeqCst) != gen {
         return;
     }
-    let landing = crate::dictation::landing(ah, &text);
-    departure::depart(&departure::AppDeparture(ah), landing, text);
+    let landing = crate::dictation::landing(ah, &outgoing.text);
+    departure::depart(&departure::AppDeparture(ah), landing, outgoing);
     change_tray_icon(ah, TrayIconState::Idle);
 }
 
@@ -239,15 +242,15 @@ fn save_to_history(history: Arc<HistoryManager>, record: DictationRecord) {
 }
 
 /// A command that failed says so as a warning: the success card would read as done.
-fn report_command(ah: &AppHandle, reply: &ToolResult, gen: u64) {
+fn report_command(ah: &AppHandle, reply: &ToolRun, gen: u64) {
     if OPERATION_GENERATION.load(Ordering::SeqCst) != gen {
         return;
     }
-    crate::model_pass::speak_reply(ah, &reply.display_message);
-    if reply.success {
-        show_tool_overlay(ah, &reply.display_message);
+    crate::model_pass::speak_reply(ah, &reply.message);
+    if reply.succeeded {
+        show_tool_overlay(ah, &reply.message);
     } else {
-        show_warning_overlay(ah, &reply.display_message);
+        show_warning_overlay(ah, &reply.message);
     }
     change_tray_icon(ah, TrayIconState::Idle);
 }

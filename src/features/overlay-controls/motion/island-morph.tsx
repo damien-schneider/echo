@@ -1,6 +1,7 @@
 import {
   AnimatePresence,
   m,
+  type ResolvedValues,
   useIsPresent,
   useReducedMotion,
 } from "motion/react";
@@ -20,6 +21,8 @@ import {
   morphFrame,
 } from "@/features/overlay-controls/outline/island-morph-target";
 import type { OverlayMode } from "@/features/overlay-controls/recording-overlay-state";
+import type { RestingIsland } from "@/features/overlay-controls/resting/resting-box";
+import { useRestingBox } from "@/features/overlay-controls/resting/use-resting-box";
 import {
   useExitHold,
   useShellReveal,
@@ -169,6 +172,7 @@ interface IslandMorphProps {
   isDragging?: boolean;
   mode: OverlayMode;
   onMorphComplete: () => void;
+  onRestingBoxChange?: (island: RestingIsland) => void;
   surface: OverlaySurface;
   zoneRef?: Ref<HTMLDivElement>;
 }
@@ -222,7 +226,7 @@ const revealKeyOf = ({ contentKey, frame, mode }: RevealKeyOptions) =>
 
 type IslandMorphFrameOptions = Pick<
   IslandMorphProps,
-  "contentKey" | "entry" | "mode" | "surface"
+  "contentKey" | "entry" | "mode" | "onRestingBoxChange" | "surface"
 > & {
   isDragging: boolean;
   freezesLayout: boolean;
@@ -234,6 +238,7 @@ const useIslandMorphFrame = ({
   contentKey,
   entry,
   mode,
+  onRestingBoxChange,
   reduceMotion,
   surface,
   ...placement
@@ -259,6 +264,12 @@ const useIslandMorphFrame = ({
     source: measurement?.source ?? null,
     target: shaped.isMeasured ? shaped.frame : null,
   });
+  const followShell = useRestingBox({
+    frame: shaped.isMeasured ? shaped.frame : null,
+    onChange: onRestingBoxChange,
+    surface,
+    toCanvas: landing.toCanvas,
+  });
   return {
     ...landing,
     ...shaped,
@@ -266,6 +277,10 @@ const useIslandMorphFrame = ({
     hold,
     layerKey,
     measurementRef,
+    onShellUpdate: (latest: ResolvedValues) => {
+      reveal.onShellUpdate(latest);
+      followShell(latest);
+    },
     reveal,
   };
 };
@@ -280,6 +295,7 @@ export const IslandMorph = ({
   isDragging,
   mode,
   onMorphComplete,
+  onRestingBoxChange,
   surface,
   zoneRef,
 }: IslandMorphProps) => {
@@ -291,6 +307,7 @@ export const IslandMorph = ({
     freezesLayout: freezesLayout === true,
     isDragging: isDragging === true,
     mode,
+    onRestingBoxChange,
     reduceMotion,
     surface,
   });
@@ -329,7 +346,7 @@ export const IslandMorph = ({
           island.reveal.onShellSettled();
           onMorphComplete();
         }}
-        onUpdate={island.reveal.onShellUpdate}
+        onUpdate={island.onShellUpdate}
         ref={zoneRef}
         style={notchStripStyle({
           bridgesNotch: island.bridgesNotch,

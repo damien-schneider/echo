@@ -128,10 +128,10 @@ async fn rebind_through_portal(app: &AppHandle, rebind: Rebind) -> Result<(), St
     persist_binding(app, updated);
     match super::wayland::request_configure(app).await {
         Ok(()) => Ok(()),
-        Err(error) => {
-            error!("[Shortcuts] Failed to open Wayland configure dialog: {error}");
+        Err(failure) => {
+            error!("[Shortcuts] The desktop took no new keys: {failure:?}");
             persist_binding(app, previous);
-            Err("Couldn’t open the system shortcut settings. They need GNOME 45 or KDE Plasma 6 or later.".to_string())
+            Err(failure.reason().to_string())
         }
     }
 }
@@ -146,7 +146,7 @@ pub async fn change_binding(app: AppHandle, id: String, binding: String) -> Resu
     let stored = rebind.updated.current_binding.clone();
 
     #[cfg(target_os = "linux")]
-    if super::wayland::is_wayland_session() {
+    if crate::wayland::is_wayland() {
         return rebind_through_portal(&app, rebind).await.map(|()| stored);
     }
 
@@ -164,7 +164,7 @@ pub async fn reset_binding(app: AppHandle, id: String) -> Result<String, String>
 #[tauri::command]
 pub fn suspend_shortcuts(app: AppHandle) {
     #[cfg(target_os = "linux")]
-    if super::wayland::is_wayland_session() {
+    if crate::wayland::is_wayland() {
         debug!("[Shortcuts] suspend_shortcuts: Wayland session, no-op");
         return;
     }
@@ -182,7 +182,7 @@ pub fn suspend_shortcuts(app: AppHandle) {
 #[tauri::command]
 pub fn resume_shortcuts(app: AppHandle) {
     #[cfg(target_os = "linux")]
-    if super::wayland::is_wayland_session() {
+    if crate::wayland::is_wayland() {
         debug!("[Shortcuts] resume_shortcuts: Wayland session, no-op");
         return;
     }

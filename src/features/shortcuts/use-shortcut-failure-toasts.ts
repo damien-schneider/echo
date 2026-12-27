@@ -1,41 +1,29 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import {
-  readShortcutFailures,
-  type ShortcutFailure,
   shortcutFailureMessage,
   shortcutFailureRecovery,
-  subscribeShortcutFailures,
 } from "@/features/shortcuts/shortcut-failures";
+import { useShortcutStatus } from "@/features/shortcuts/status/use-shortcut-status";
 import { getNormalizedOsPlatform } from "@/lib/os";
-import { listenCancellable } from "@/lib/tauri-listener";
 
 /// A failed registration is invisible otherwise: the key just does nothing.
 export const useShortcutFailureToasts = () => {
   const announced = useRef(new Set<string>());
+  const { failures } = useShortcutStatus();
 
   useEffect(() => {
-    const announce = (failure: ShortcutFailure) => {
-      const key = `${failure.bindingId}:${failure.binding}`;
-      if (announced.current.has(key)) {
-        return;
+    for (const failure of failures) {
+      const key = failure.affectsEveryShortcut
+        ? failure.reason
+        : `${failure.bindingId}:${failure.binding}`;
+      if (!announced.current.has(key)) {
+        announced.current.add(key);
+        toast.error(
+          shortcutFailureMessage(failure, getNormalizedOsPlatform()),
+          { description: shortcutFailureRecovery(failure) }
+        );
       }
-      announced.current.add(key);
-      toast.error(shortcutFailureMessage(failure, getNormalizedOsPlatform()), {
-        description: shortcutFailureRecovery(failure),
-      });
-    };
-
-    return listenCancellable(async () => {
-      const unlisten = await subscribeShortcutFailures(announce);
-      try {
-        for (const failure of await readShortcutFailures()) {
-          announce(failure);
-        }
-      } catch (error) {
-        console.warn("Shortcut failures are unavailable:", error);
-      }
-      return unlisten;
-    });
-  }, []);
+    }
+  }, [failures]);
 };

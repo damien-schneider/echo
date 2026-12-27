@@ -1,32 +1,38 @@
 import { Button } from "@ctrl-ui/react/ui/button";
 import { Input } from "@ctrl-ui/react/ui/input";
-import { Textarea } from "@ctrl-ui/react/ui/textarea";
 import { DotIcon } from "@echo/ui/dot-icon";
-import { useId, useState } from "react";
+import { useId, useRef } from "react";
 import { SurfaceToggles } from "@/components/settings/prompts/surface-chips";
-import { usePromptActions } from "@/components/settings/prompts/use-prompt-actions";
 import { ConfirmButton } from "@/features/controls/confirm-button";
+import { usePresence } from "@/features/controls/presence";
+import { PresenceItem } from "@/features/controls/presence-item";
 import { InlineError } from "@/features/load-states/inline-error";
-import type { PromptEntry } from "@/features/prompts/prompt-library-store";
+import type { PromptContent } from "@/features/prompt-editor/drafts/prompt-drafts";
+import {
+  type PromptForm,
+  type PromptFormOptions,
+  SAVE_FAILED,
+  usePromptForm,
+} from "@/features/prompt-editor/drafts/use-prompt-form";
+import { FieldKey } from "@/features/prompt-editor/field-key";
+import type { CodeFieldHandle } from "@/features/prompt-editor/instruction/code-field";
+import { InstructionField } from "@/features/prompt-editor/instruction/instruction-field";
+import { InstructionLine } from "@/features/prompt-editor/instruction/instruction-line";
+import type { PromptTemplate } from "@/features/prompt-editor/templates/prompt-templates";
+import { TryButton } from "@/features/prompt-editor/try-it/try-button";
+import { TryPanel } from "@/features/prompt-editor/try-it/try-panel";
+import {
+  type PromptTry,
+  usePromptTry,
+} from "@/features/prompt-editor/try-it/use-prompt-try";
+import { useEditorKeys } from "@/features/prompt-editor/use-editor-keys";
 import {
   canLeaveSurface,
   type PromptSurface,
 } from "@/features/prompts/prompt-surfaces";
-import { errorDetail } from "@/lib/async/error-detail";
-import { tellOnFailure } from "@/lib/async/report-failure";
-import { couldnt } from "@/lib/copy";
-
-const SAVE_FAILED = couldnt("save the prompt");
-
-interface PromptEditorProps {
-  current: readonly PromptSurface[];
-  /** Absent for a new prompt. */
-  entry?: PromptEntry;
-  onClose: () => void;
-}
 
 const surfaceNote = (
-  picked: readonly PromptSurface[],
+  { picked }: PromptContent,
   current: readonly PromptSurface[]
 ) => {
   if (current.some((surface) => !canLeaveSurface(surface))) {
@@ -38,106 +44,86 @@ const surfaceNote = (
   return null;
 };
 
-const FieldKey = ({ children, id }: { children: string; id: string }) => (
-  <label className="type-row-desc text-e-fg-3" htmlFor={id}>
-    {children}
-  </label>
-);
-
-const usePromptDraft = ({ current, entry, onClose }: PromptEditorProps) => {
-  const actions = usePromptActions();
-  const locked = entry?.locked ?? false;
-  const [name, setName] = useState(entry?.name ?? "");
-  const [instruction, setInstruction] = useState(entry?.instruction ?? "");
-  const [picked, setPicked] = useState<PromptSurface[]>([...current]);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<{ detail?: string } | null>(null);
-  const draft = { instruction: instruction.trim(), name: name.trim() };
-  const isChanged =
-    draft.name !== (entry?.name ?? "") ||
-    draft.instruction !== (entry?.instruction ?? "") ||
-    picked.length !== current.length ||
-    picked.some((surface) => !current.includes(surface));
-  return {
-    canSave:
-      draft.name !== "" && draft.instruction !== "" && isChanged && !isSaving,
-    error,
-    instruction,
-    locked,
-    name,
-    picked,
-    remove: async (id: string) => {
-      if (await tellOnFailure(() => actions.remove(id), "delete the prompt")) {
-        onClose();
-      }
-    },
-    save: async () => {
-      setIsSaving(true);
-      setError(null);
-      try {
-        await actions.save({ draft, id: entry?.id, locked, picked });
-        onClose();
-      } catch (saveError) {
-        setError({ detail: errorDetail(saveError, SAVE_FAILED) });
-      } finally {
-        setIsSaving(false);
-      }
-    },
-    setInstruction,
-    setName,
-    setPicked,
-  };
+const NameField = ({ form }: { form: PromptForm }) => {
+  const nameId = useId();
+  return (
+    <div className="flex w-[180px] flex-col gap-2">
+      <FieldKey htmlFor={nameId}>Name</FieldKey>
+      <Input
+        autoFocus
+        id={nameId}
+        onChange={(event) => form.edit({ name: event.target.value })}
+        placeholder="Translate"
+        readOnly={form.locked}
+        value={form.draft.name}
+      />
+    </div>
+  );
 };
 
-type PromptDraftState = ReturnType<typeof usePromptDraft>;
+/** A try opens under the words it runs, so changing them and seeing the change is one place. */
+const TryDrawer = ({ attempt }: { attempt: PromptTry }) =>
+  usePresence(attempt.isOpen ? ["try"] : [], (id) => id).map(
+    ({ key, phase }) => (
+      <PresenceItem key={key} phase={phase}>
+        <TryPanel attempt={attempt} />
+      </PresenceItem>
+    )
+  );
 
-const PromptFields = ({ draft }: { draft: PromptDraftState }) => {
-  const nameId = useId();
-  const instructionId = useId();
+interface InstructionProps {
+  attempt: PromptTry;
+  form: PromptForm;
+  isNew: boolean;
+}
+
+const Instruction = ({ attempt, form, isNew }: InstructionProps) => {
+  const noteId = useId();
+  const field = useRef<CodeFieldHandle>(null);
+  const startFrom = ({ instruction, name }: PromptTemplate) => {
+    form.edit({ instruction, name: form.draft.name.trim() || name });
+    field.current?.focus();
+  };
   return (
-    <div className="flex flex-wrap gap-3">
-      <div className="flex w-[180px] flex-col gap-2">
-        <FieldKey id={nameId}>Name</FieldKey>
-        <Input
-          autoFocus={!draft.locked}
-          id={nameId}
-          onChange={(event) => draft.setName(event.target.value)}
-          placeholder="Translate"
-          readOnly={draft.locked}
-          value={draft.name}
+    <div className="flex min-w-60 flex-1 flex-col gap-2">
+      <InstructionField
+        noteId={noteId}
+        onChange={(instruction) => form.edit({ instruction })}
+        readOnly={form.locked}
+        ref={field}
+        value={form.draft.instruction}
+      />
+      <div className="flex items-center gap-3">
+        <InstructionLine
+          instruction={form.draft.instruction}
+          locked={form.locked}
+          noteId={noteId}
+          onAddVariable={() => field.current?.addVariable()}
+          onPickTemplate={isNew ? startFrom : undefined}
         />
+        <TryButton attempt={attempt} />
       </div>
-      <div className="flex min-w-60 flex-1 flex-col gap-2">
-        <FieldKey id={instructionId}>Instruction</FieldKey>
-        <Textarea
-          className="min-h-[84px]"
-          id={instructionId}
-          onChange={(event) => draft.setInstruction(event.target.value)}
-          placeholder="Translate into French. Keep names, numbers and code as they are."
-          readOnly={draft.locked}
-          value={draft.instruction}
-        />
-      </div>
+      <TryDrawer attempt={attempt} />
     </div>
   );
 };
 
 const SurfacePicks = ({
   current,
-  draft,
+  form,
 }: {
   current: readonly PromptSurface[];
-  draft: PromptDraftState;
+  form: PromptForm;
 }) => {
-  const note = surfaceNote(draft.picked, current);
+  const note = surfaceNote(form.draft, current);
   return (
     <div className="flex flex-col gap-2">
       <span className="type-row-desc text-e-fg-3">Use it in</span>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-1">
         <SurfaceToggles
           current={current}
-          onChange={draft.setPicked}
-          picked={draft.picked}
+          onChange={(picked) => form.edit({ picked })}
+          picked={form.draft.picked}
         />
         {note ? <p className="type-row-desc text-e-fg-3">{note}</p> : null}
       </div>
@@ -145,46 +131,68 @@ const SurfacePicks = ({
   );
 };
 
-export const PromptEditor = (props: PromptEditorProps) => {
-  const { current, entry, onClose } = props;
-  const draft = usePromptDraft(props);
+const Actions = ({ form, isNew }: { form: PromptForm; isNew: boolean }) => (
+  <div className="flex items-center gap-2">
+    {isNew || form.locked ? null : (
+      <ConfirmButton label="Delete prompt" onConfirm={form.remove} />
+    )}
+    {isNew ? null : (
+      <Button
+        disabled={!form.canDuplicate}
+        onClick={form.duplicate}
+        size="md"
+        variant="ghost"
+      >
+        <DotIcon name="copy" />
+        Duplicate
+      </Button>
+    )}
+    <span className="flex-1" />
+    <Button onClick={form.close} size="md" variant="ghost">
+      Close
+    </Button>
+    <Button
+      aria-keyshortcuts="Meta+S Control+S"
+      disabled={!form.canSave}
+      onClick={form.save}
+      size="md"
+      variant="solid"
+    >
+      <DotIcon name="check" />
+      {isNew ? "Create prompt" : "Save"}
+    </Button>
+  </div>
+);
+
+export const PromptEditor = (props: PromptFormOptions) => {
+  const { current, entry } = props;
+  const form = usePromptForm(props);
+  const attempt = usePromptTry({
+    draft: form.draft,
+    locked: form.locked,
+    promptId: form.id,
+  });
+  const isNew = entry === undefined;
+  const editor = useEditorKeys({
+    close: form.close,
+    run: attempt.run,
+    save: form.save,
+  });
   return (
     <fieldset
-      aria-label={entry ? `Edit ${entry.name}` : "New prompt"}
+      aria-label={isNew ? "New prompt" : `Edit ${entry.name}`}
       className="flex min-w-0 flex-col gap-4 px-3 pt-3.5 pb-[18px]"
+      ref={editor}
     >
-      <PromptFields draft={draft} />
-      {draft.locked ? (
-        <p className="type-row-desc text-e-fg-3">
-          Built-in prompts keep their wording. You can still choose where they
-          run.
-        </p>
-      ) : null}
-      <SurfacePicks current={current} draft={draft} />
-      {draft.error ? (
-        <InlineError detail={draft.error.detail}>{SAVE_FAILED}</InlineError>
-      ) : null}
-      <div className="flex items-center gap-2">
-        {entry && !draft.locked ? (
-          <ConfirmButton
-            label="Delete prompt"
-            onConfirm={() => draft.remove(entry.id)}
-          />
-        ) : null}
-        <span className="flex-1" />
-        <Button onClick={onClose} size="md" variant="ghost">
-          Cancel
-        </Button>
-        <Button
-          disabled={!draft.canSave}
-          onClick={draft.save}
-          size="md"
-          variant="solid"
-        >
-          <DotIcon name="check" />
-          {entry ? "Save" : "Create prompt"}
-        </Button>
+      <div className="flex flex-wrap gap-3">
+        <NameField form={form} />
+        <Instruction attempt={attempt} form={form} isNew={isNew} />
       </div>
+      <SurfacePicks current={current} form={form} />
+      {form.error ? (
+        <InlineError detail={form.error.detail}>{SAVE_FAILED}</InlineError>
+      ) : null}
+      <Actions form={form} isNew={isNew} />
     </fieldset>
   );
 };

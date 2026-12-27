@@ -1,3 +1,4 @@
+use super::desktop_frame::{apply_desktop_frame, DesktopFrame};
 use super::drag_preview::{
     grab_along, held_placement, painted_preview, preview_paint, DragSession, PaintedPreview,
     PreviewPaint, SnapTarget,
@@ -10,9 +11,7 @@ use super::layout::{
 use super::macos_panel;
 use super::monitor::{cursor_position, logical_monitor_bounds, overlay_screen};
 use super::surface::{overlay_surface, SurfaceRequest};
-use super::window::{
-    apply_absolute_overlay_frame, overlay_surface_payload_for, RECORDING_OVERLAY_LABEL,
-};
+use super::window::{overlay_surface_payload_for, RECORDING_OVERLAY_LABEL};
 use super::window_modes::update_overlay_position;
 use crate::settings::{self, OverlayDockEdge, OverlayPosition};
 use log::debug;
@@ -42,6 +41,7 @@ fn store_session(next: Option<DragSession>) {
     }
 }
 
+#[cfg(target_os = "macos")]
 pub(super) fn drag_is_active() -> bool {
     current_session().is_some()
 }
@@ -83,7 +83,14 @@ pub(super) fn build_snap_preview(app_handle: &AppHandle) -> Result<WebviewWindow
     Ok(preview)
 }
 
-fn pointer_frame(window: &WebviewWindow) -> Result<(MonitorBounds, OverlayFrame), String> {
+/// A frame in the logical units of the screen it is on.
+struct FrameOnScreen {
+    frame: OverlayFrame,
+    monitor: MonitorBounds,
+    scale: f64,
+}
+
+fn pointer_frame(window: &WebviewWindow) -> Result<FrameOnScreen, String> {
     if let Some((cursor_x, cursor_y)) = cursor_position() {
         let monitor = window
             .monitor_from_point(cursor_x, cursor_y)
@@ -96,20 +103,21 @@ fn pointer_frame(window: &WebviewWindow) -> Result<(MonitorBounds, OverlayFrame)
         };
         #[cfg(not(target_os = "windows"))]
         let logical_cursor = (cursor_x, cursor_y);
-        return Ok((
-            logical_monitor_bounds(&monitor),
-            OverlayFrame {
+        return Ok(FrameOnScreen {
+            frame: OverlayFrame {
                 height: 0.0,
                 width: 0.0,
                 x: logical_cursor.0,
                 y: logical_cursor.1,
             },
-        ));
+            monitor: logical_monitor_bounds(&monitor),
+            scale: monitor.scale_factor(),
+        });
     }
     window_center_frame(window)
 }
 
-fn window_center_frame(window: &WebviewWindow) -> Result<(MonitorBounds, OverlayFrame), String> {
+fn window_center_frame(window: &WebviewWindow) -> Result<FrameOnScreen, String> {
     let physical_position = window
         .outer_position()
         .map_err(|error| format!("Failed to read overlay position: {error}"))?;
@@ -135,25 +143,27 @@ fn window_center_frame(window: &WebviewWindow) -> Result<(MonitorBounds, Overlay
         .map_err(|error| format!("Failed to resolve overlay monitor: {error}"))?
         .ok_or_else(|| "No monitor contains the overlay center".to_string())?;
     let monitor_scale = monitor.scale_factor();
-    Ok((
-        logical_monitor_bounds(&monitor),
-        OverlayFrame {
+    Ok(FrameOnScreen {
+        frame: OverlayFrame {
             height: f64::from(physical_size.height) / monitor_scale,
             width: f64::from(physical_size.width) / monitor_scale,
             x: f64::from(physical_position.x) / monitor_scale,
             y: f64::from(physical_position.y) / monitor_scale,
         },
-    ))
+        monitor: logical_monitor_bounds(&monitor),
+        scale: monitor_scale,
+    })
 }
 
 fn resolve_snap_target(app_handle: &AppHandle, session: DragSession) -> Result<SnapTarget, String> {
     let window = app_handle
         .get_webview_window(RECORDING_OVERLAY_LABEL)
         .ok_or_else(|| "Recording overlay window is unavailable".to_string())?;
-    let (monitor, pointer) = pointer_frame(&window)?;
+    let pointer = pointer_frame(&window)?;
+    let monitor = pointer.monitor;
     let placement = held_placement(
         monitor,
-        pointer,
+        pointer.frame,
         session.grab_along,
         session.placement.dock_edge,
     );
@@ -168,6 +178,7 @@ fn resolve_snap_target(app_handle: &AppHandle, session: DragSession) -> Result<S
         island: surface.island,
         monitor,
         placement,
+        scale: pointer.scale,
     })
 }
 
@@ -183,14 +194,15 @@ fn paint_snap_preview(
         .get_webview_window(SNAP_PREVIEW_LABEL)
         .ok_or_else(|| "Recording overlay snap preview is unavailable".to_string())?;
     if paint == PreviewPaint::Mount {
-        apply_absolute_overlay_frame(
+        let whole_screen = OverlayFrame {
+            height: painted.monitor.height,
+            width: painted.monitor.width,
+            x: painted.monitor.x,
+            y: painted.monitor.y,
+        };
+        apply_desktop_frame(
             &preview,
-            OverlayFrame {
-                height: painted.monitor.height,
-                width: painted.monitor.width,
-                x: painted.monitor.x,
-                y: painted.monitor.y,
-            },
+            DesktopFrame::on_screen(whole_screen, painted.scale),
         )?;
     }
     preview
@@ -232,9 +244,9 @@ fn grab_on_island(app_handle: &AppHandle, edge: OverlayDockEdge) -> f64 {
     app_handle
         .get_webview_window(RECORDING_OVERLAY_LABEL)
         .and_then(|window| {
-            let (_, island) = window_center_frame(&window).ok()?;
-            let (_, pointer) = pointer_frame(&window).ok()?;
-            Some(grab_along(edge, island, pointer))
+            let island = window_center_frame(&window).ok()?;
+            let pointer = pointer_frame(&window).ok()?;
+            Some(grab_along(edge, island.frame, pointer.frame))
         })
         .unwrap_or_default()
 }
@@ -293,11 +305,13 @@ fn settle_landed_drop(app_handle: &AppHandle) {
 /// Where the OS left the grip when the pointer let go of it.
 fn held_grip(app_handle: &AppHandle) -> Option<GlidePoint> {
     let window = app_handle.get_webview_window(RECORDING_OVERLAY_LABEL)?;
-    let (_, dropped) = window_center_frame(&window).ok()?;
-    let (x, y) = overlay_surface_payload_for(OverlaySurfaceKind::Hud)?.grip_center();
+    let dropped = window_center_frame(&window).ok()?;
+    let grip = overlay_surface_payload_for(OverlaySurfaceKind::Hud)?.grip_center();
+    let placed = DesktopFrame::on_screen(dropped.frame, dropped.scale);
+    let (x, y) = placed.offset_to(grip);
     Some(GlidePoint {
-        x: dropped.x + x,
-        y: dropped.y + y,
+        x: placed.frame.x + x,
+        y: placed.frame.y + y,
     })
 }
 
@@ -325,14 +339,8 @@ pub(super) fn finish_drag(app_handle: &AppHandle) -> Result<(), String> {
         settings.overlay_dock_edge = session.placement.dock_edge;
         settings.overlay_dock_offset = session.placement.dock_offset;
     });
-    announce_new_place(app_handle);
     land_drop(app_handle);
     Ok(())
-}
-
-/// The main window re-reads settings, so General › Island shows where the island went.
-fn announce_new_place(app_handle: &AppHandle) {
-    settings::announce_settings_change(app_handle, "overlay_dock_edge");
 }
 
 pub(super) fn set_dock_edge(app_handle: &AppHandle, edge: &str) -> Result<(), String> {
@@ -341,7 +349,6 @@ pub(super) fn set_dock_edge(app_handle: &AppHandle, edge: &str) -> Result<(), St
         settings.overlay_position = OverlayPosition::Edge;
         settings.overlay_dock_edge = dock_edge;
     });
-    announce_new_place(app_handle);
     update_overlay_position(app_handle);
     Ok(())
 }

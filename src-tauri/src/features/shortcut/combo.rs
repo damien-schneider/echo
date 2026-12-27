@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Modifier {
+pub(super) enum Modifier {
     Fn,
     Ctrl,
     Alt,
@@ -95,6 +95,11 @@ impl Combo {
 
     pub(super) fn key(&self) -> Option<&str> {
         self.key.as_deref()
+    }
+
+    #[cfg(any(target_os = "linux", test))]
+    pub(super) fn modifiers(&self) -> impl Iterator<Item = Modifier> + '_ {
+        self.modifiers.iter().copied()
     }
 
     pub(super) fn modifier_names(&self) -> impl Iterator<Item = &'static str> + '_ {

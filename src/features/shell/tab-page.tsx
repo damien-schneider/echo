@@ -7,6 +7,7 @@ import { useNavigationStore } from "@/features/navigation/navigation-store";
 import { StatusPanel } from "@/features/settings/status-panel";
 import { PageErrorBoundary } from "@/features/shell/page-error-boundary";
 import { useDictateShortcutName } from "@/features/shortcuts/use-dictate-keys";
+import { useSystemAbilities } from "@/hooks/use-system-abilities";
 import { TRY_AGAIN } from "@/lib/copy";
 import { thisDevice } from "@/lib/os";
 
@@ -48,9 +49,11 @@ export function TabPage({
 }: TabPageProps) {
   const { label } = TABS[tab];
   const page = useNavigationStore((state) => state.pages[tab]);
+  const { canReadSelections } = useSystemAbilities();
   const subtitle = TABS[tab].subtitle
     .replace("{shortcut}", useDictateShortcutName())
-    .replace("{device}", thisDevice());
+    .replace("{device}", thisDevice())
+    .replace("{select}", canReadSelections ? "Select" : "Copy");
   return (
     <div className="flex flex-col gap-9">
       <header className="flex items-end justify-between gap-4 px-6">

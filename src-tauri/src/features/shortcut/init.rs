@@ -82,14 +82,7 @@ fn is_key_edge(held: &HeldShortcuts, binding_id: &str, event: ShortcutEvent) -> 
 pub fn init_shortcuts(app: &AppHandle) {
     #[cfg(target_os = "linux")]
     {
-        let session_type = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
-        let wayland_display = std::env::var("WAYLAND_DISPLAY").unwrap_or_default();
-        info!(
-            "[Shortcuts] Session detection: XDG_SESSION_TYPE='{}', WAYLAND_DISPLAY='{}'",
-            session_type, wayland_display
-        );
-
-        if super::wayland::is_wayland_session() {
+        if crate::wayland::is_wayland() {
             info!("[Shortcuts] Wayland session detected, using XDG Portal for global shortcuts");
             init_wayland_shortcuts(app);
             return;
@@ -132,14 +125,8 @@ fn init_wayland_shortcuts(app: &AppHandle) {
     let app_clone = app.clone();
 
     tauri::async_runtime::spawn(async move {
-        match super::wayland::init_wayland_shortcuts(&app_clone).await {
-            Ok(()) => {
-                info!("[Shortcuts] Wayland shortcuts initialized successfully");
-            }
-            Err(e) => {
-                error!("[Shortcuts] Failed to initialize Wayland shortcuts: {}", e);
-                error!("[Shortcuts] Global shortcuts will not be available in this session");
-            }
+        if let Err(failure) = super::wayland::init_wayland_shortcuts(&app_clone).await {
+            error!("[Shortcuts] No global shortcut works in this session: {failure:?}");
         }
     });
 }
@@ -170,6 +157,7 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
                 binding_id,
                 binding: binding_text,
                 reason: reason.clone(),
+                affects_every_shortcut: false,
             },
         );
         return Err(reason);

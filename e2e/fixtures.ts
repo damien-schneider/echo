@@ -171,3 +171,15 @@ export const waitForTauriListener = async (
     { eventName: event, minimum: count }
   );
 };
+
+/** What the settings file tells every window after each write; they then read it again. */
+export const emitSettingsWritten = async (page: Page) => {
+  await waitForTauriListener(page, "store://change");
+  await emitTauriEvent(page, "store://change", {
+    exists: true,
+    key: "settings",
+    path: "settings_store.json",
+    resourceId: 1,
+    value: null,
+  });
+};

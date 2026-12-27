@@ -4,6 +4,7 @@ import {
   test,
   waitForTauriListener,
 } from "@e2e/fixtures";
+import { serveRecordings } from "@e2e/harness/recording";
 import { seedMeetings } from "@e2e/meetings/past-meetings";
 import { openSettingsPage } from "@e2e/settings/settings-navigation";
 import { expect, type Page } from "@playwright/test";
@@ -54,6 +55,7 @@ test("a past meeting opens with its summary and a transcript to play from", asyn
   page,
 }) => {
   await seedMeetings(page);
+  await serveRecordings(page, 30);
   await page.goto("/");
   await openPast(page);
 

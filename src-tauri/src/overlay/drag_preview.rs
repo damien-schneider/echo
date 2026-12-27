@@ -22,12 +22,14 @@ pub(super) struct SnapTarget {
     pub(super) island: OverlayFrame,
     pub(super) monitor: MonitorBounds,
     pub(super) placement: OverlayPlacement,
+    pub(super) scale: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct PaintedPreview {
     pub(super) monitor: MonitorBounds,
     pub(super) payload: SnapPreviewPayload,
+    pub(super) scale: f64,
 }
 
 /// The placement a release would keep, plus the silhouette already on screen.
@@ -99,6 +101,7 @@ pub(super) fn painted_preview(target: SnapTarget) -> PaintedPreview {
             x: (target.island.x - target.monitor.x).round(),
             y: (target.island.y - target.monitor.y).round(),
         },
+        scale: target.scale,
     }
 }
 

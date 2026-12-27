@@ -7,7 +7,7 @@ import {
 } from "@ctrl-ui/react/ui/tooltip";
 import type { DotGlyphName } from "@echo/ui/dot-glyphs";
 import { DotIcon } from "@echo/ui/dot-icon";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import { useHasChanged } from "@/hooks/use-has-changed";
 
 interface IconActionProps {
@@ -19,6 +19,7 @@ interface IconActionProps {
   onClick: () => void;
   /** Keeps the tooltip shown, e.g. while a second click is awaited. */
   pinTooltip?: boolean;
+  ref?: Ref<HTMLButtonElement>;
   /** sm only in the title bar. */
   size?: Extract<ButtonProps["size"], "md" | "sm">;
   tone?: ButtonProps["tone"];
@@ -33,6 +34,7 @@ export function IconAction({
   label,
   onClick,
   pinTooltip = false,
+  ref,
   size = "md",
   tone = "neutral",
   tooltip = label,
@@ -49,6 +51,7 @@ export function IconAction({
             disabled={disabled || busy}
             iconOnly
             onClick={onClick}
+            ref={ref}
             size={size}
             tone={tone}
             variant={variant}

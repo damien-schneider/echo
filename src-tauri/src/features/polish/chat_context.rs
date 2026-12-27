@@ -3,6 +3,7 @@ use serde::Serialize;
 
 use super::platform::DirectSelection;
 use super::runtime::PolishRuntime;
+use super::transform::variables::{PromptValues, CLIPBOARD_SYSTEM};
 use super::BundledChatMessage;
 
 const CHAT_TOO_LONG: &str =
@@ -11,6 +12,18 @@ const CHAT_TOO_LONG: &str =
 /// Half the input budget: the rest carries the instructions and the conversation.
 fn max_chat_context_characters() -> usize {
     PolishRuntime::input_char_budget() / 2
+}
+
+/// The chat instructions, their guidance on the selection and the findings, and an active prompt.
+const INSTRUCTION_CHARACTERS: usize = 2_000;
+
+/// What tools may hand the model without pushing the question itself out of the request.
+pub(crate) fn room_for_findings(question: &str, selection: Option<&str>) -> usize {
+    let read_of_selection = selection
+        .map_or(0, |text| text.chars().count())
+        .min(max_chat_context_characters());
+    let taken = question.chars().count() + read_of_selection + INSTRUCTION_CHARACTERS;
+    PolishRuntime::input_char_budget().saturating_sub(taken)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -23,8 +36,10 @@ pub(crate) enum ChatContextSource {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub(crate) struct ChatTextContext {
     pub(crate) source: ChatContextSource,
-    pub(crate) truncated: bool,
+    /// What the model reads.
     pub(crate) text: String,
+    /// What comes after it and doesn't fit; tools still get the whole text.
+    pub(crate) rest: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,19 +49,23 @@ pub(crate) enum ChatContextCapture {
 }
 
 pub(super) fn chat_text_context(text: String, source: ChatContextSource) -> ChatTextContext {
-    let (text, truncated) = clipped_chat_text(text);
-    ChatTextContext {
-        source,
-        text,
-        truncated,
-    }
+    let (text, rest) = split_chat_text(text);
+    ChatTextContext { source, text, rest }
 }
 
-fn clipped_chat_text(text: String) -> (String, bool) {
-    let Some((byte_index, _)) = text.char_indices().nth(max_chat_context_characters()) else {
-        return (text, false);
+fn split_chat_text(mut text: String) -> (String, Option<String>) {
+    let Some((end, _)) = text.char_indices().nth(max_chat_context_characters()) else {
+        return (text, None);
     };
-    (text[..byte_index].to_owned(), true)
+    let rest = text.split_off(end);
+    (text, Some(rest))
+}
+
+/// An answer, and how many of the oldest messages had to be left out to make room for it.
+#[derive(Debug, Serialize)]
+pub(crate) struct ChatReply {
+    pub(super) answer: String,
+    pub(super) left_out: usize,
 }
 
 pub(super) fn chat_request_turns<'a>(
@@ -57,6 +76,28 @@ pub(super) fn chat_request_turns<'a>(
         bail!("Chat request is empty");
     }
     chat_turns_within_budget(system, messages, PolishRuntime::input_char_budget())
+}
+
+/// The active prompt sits in the instructions; what it says of the clipboard goes with the question.
+pub(super) fn with_variables_filled(
+    system: &str,
+    messages: &[BundledChatMessage],
+    values: &PromptValues,
+) -> (String, Vec<BundledChatMessage>) {
+    let system = values.fill(system);
+    let mut messages = messages.to_vec();
+    let Some(latest) = messages.last_mut() else {
+        return (system, messages);
+    };
+    let system_reading_it = format!("{system} {CLIPBOARD_SYSTEM}");
+    let room = PolishRuntime::input_char_budget()
+        .saturating_sub(system_reading_it.chars().count() + latest.content.chars().count())
+        .min(max_chat_context_characters());
+    let Some(copied) = values.clipboard_block(room) else {
+        return (system, messages);
+    };
+    latest.content.insert_str(0, &copied);
+    (system_reading_it, messages)
 }
 
 /// Keeps the newest turns that fit; llama.cpp would drop the system prompt unannounced.
@@ -156,14 +197,51 @@ mod tests {
 
     #[test]
     fn clips_chat_context_on_character_boundaries() {
-        let (short, short_was_clipped) = clipped_chat_text("short".to_string());
-        assert_eq!(short, "short");
-        assert!(!short_was_clipped);
+        let limit = max_chat_context_characters();
 
-        let (long, long_was_clipped) =
-            clipped_chat_text("é".repeat(max_chat_context_characters() + 1));
-        assert_eq!(long.chars().count(), max_chat_context_characters());
-        assert!(long_was_clipped);
+        assert_eq!(
+            split_chat_text("short".to_string()),
+            ("short".to_string(), None)
+        );
+        assert_eq!(
+            split_chat_text("é".repeat(limit + 1)),
+            ("é".repeat(limit), Some("é".to_string()))
+        );
+    }
+
+    #[test]
+    fn a_prompt_run_in_chat_reads_the_clipboard_it_names_as_data() {
+        let asked = [
+            turn(BundledChatRole::User, "Hi"),
+            turn(BundledChatRole::User, "Go"),
+        ];
+
+        let (system, messages) = with_variables_filled(
+            "Reply to {{clipboard}} from {{app}}.",
+            &asked,
+            &PromptValues::for_test(Some("Lunch?")),
+        );
+
+        assert!(system.starts_with("Reply to the text between <clipboard> tags from Slack."));
+        assert!(system.ends_with(CLIPBOARD_SYSTEM));
+        assert_eq!(messages[0], asked[0]);
+        assert_eq!(messages[1].content, "<clipboard>Lunch?</clipboard>\nGo");
+    }
+
+    #[test]
+    fn a_long_clipboard_never_makes_the_question_too_long_to_send() {
+        let budget = PolishRuntime::input_char_budget();
+        let long = "é".repeat(budget * 2);
+        let question = turn(BundledChatRole::User, &"q".repeat(budget - 400));
+
+        let (system, messages) = with_variables_filled(
+            "Reply to {{clipboard}}.",
+            &[question],
+            &PromptValues::for_test(Some(&long)),
+        );
+
+        assert!(messages[0].content.starts_with("<clipboard>é"));
+        assert!(chat_request_turns(&system, &messages).is_ok());
     }
 
     #[test]
@@ -172,7 +250,10 @@ mod tests {
         let reference = chat_text_context("é".repeat(budget), ChatContextSource::Selection);
         let question = [turn(BundledChatRole::User, "What does this mean?")];
 
-        assert!(reference.truncated);
+        assert_eq!(
+            reference.rest.map(|rest| rest.chars().count()),
+            Some(budget - reference.text.chars().count())
+        );
         assert_eq!(
             chat_turns_within_budget(&reference.text, &question, budget).unwrap(),
             &question[..]
@@ -265,5 +346,20 @@ mod tests {
         assert!(!shown.absorb(DirectSelection::Empty));
         assert_eq!(shown.capture, selected("cargo test output"));
         assert!(shown.absorb(DirectSelection::Text("Slack reply".to_owned())));
+    }
+
+    #[test]
+    fn findings_and_the_longest_selection_still_fit_one_request() {
+        let budget = PolishRuntime::input_char_budget();
+        let selection = "s".repeat(max_chat_context_characters());
+        let question = "What do my notes say about this?";
+
+        let room = room_for_findings(question, Some(&selection));
+
+        assert!(room > 500, "{room}");
+        let system = "i".repeat(INSTRUCTION_CHARACTERS);
+        let asked = format!("{selection}{}{question}", "f".repeat(room));
+        let messages = [turn(BundledChatRole::User, &asked)];
+        assert!(chat_turns_within_budget(&system, &messages, budget).is_ok());
     }
 }

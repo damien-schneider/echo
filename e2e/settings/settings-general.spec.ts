@@ -167,8 +167,8 @@ test("About shows the version, checks for updates and links out", async ({
 
   await about.getByRole("button", { name: "GitHub" }).click();
   await expect
-    .poll(() => invokedCommandPayloads(page, "plugin:opener|open_url"))
-    .toEqual(['{"url":"https://github.com/damien-schneider/echo"}']);
+    .poll(() => invokedCommandPayloads(page, "open_page_link"))
+    .toEqual(['{"link":"https://github.com/damien-schneider/echo"}']);
 });
 
 test("Startup saves both launch choices", async ({ page }) => {

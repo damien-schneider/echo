@@ -1,6 +1,6 @@
-use super::layout::{
-    overlay_initially_visible, OverlayFrame, OverlayPlacement, RecordingOverlayMode,
-};
+#[cfg(target_os = "macos")]
+use super::layout::overlay_initially_visible;
+use super::layout::{OverlayFrame, OverlayPlacement, RecordingOverlayMode};
 #[cfg(target_os = "macos")]
 use super::macos_panel;
 use super::monitor::overlay_screen;
@@ -8,7 +8,7 @@ use super::snap::{build_snap_preview, refresh_snap_preview};
 use super::surface::overlay_surface;
 use super::window::{surface_request, OVERLAY_NOTIFICATION_LABEL, RECORDING_OVERLAY_LABEL};
 use super::window_modes::update_overlay_position;
-use crate::settings::{self, OverlayPosition};
+use crate::settings;
 use log::{debug, info, warn};
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::utils::config::BackgroundThrottlingPolicy;
@@ -35,15 +35,6 @@ pub(super) fn retry_overlay_awaiting_screen(app_handle: &AppHandle) {
 }
 
 pub(crate) fn create_recording_overlay(app_handle: &AppHandle) {
-    #[cfg(target_os = "linux")]
-    let is_wayland_session = crate::wayland::is_wayland();
-    #[cfg(not(target_os = "linux"))]
-    let is_wayland_session = false;
-
-    if is_wayland_session {
-        info!("[Overlay] Creating overlay for Wayland session");
-    }
-
     let settings = settings::get_settings(app_handle);
     let placement = OverlayPlacement::from_settings(&settings);
     let Some(screen) = overlay_screen(app_handle) else {
@@ -63,10 +54,10 @@ pub(crate) fn create_recording_overlay(app_handle: &AppHandle) {
         frame.x, frame.y, frame.width, frame.height
     );
 
-    match build_recording_overlay(app_handle, frame, settings.overlay_position) {
+    match build_recording_overlay(app_handle, frame) {
         Ok(window) => {
             observe_recording_overlay_moves(&window);
-            configure_created_window(window, placement, is_wayland_session);
+            configure_created_window(window, placement);
             if let Err(error) = build_snap_preview(app_handle) {
                 warn!("[Overlay] Failed to create snap preview window: {error}");
             }
@@ -137,6 +128,8 @@ fn configure_notification_window(window: &WebviewWindow) -> Result<(), String> {
     window
         .set_ignore_cursor_events(false)
         .map_err(|error| format!("Failed to enable notification cursor events: {error}"))?;
+    #[cfg(target_os = "linux")]
+    prepare_for_wayland(window);
     #[cfg(target_os = "macos")]
     macos_panel::configure_notification(window)?;
     Ok(())
@@ -145,9 +138,8 @@ fn configure_notification_window(window: &WebviewWindow) -> Result<(), String> {
 fn build_recording_overlay(
     app_handle: &AppHandle,
     frame: OverlayFrame,
-    _position: OverlayPosition,
 ) -> tauri::Result<WebviewWindow> {
-    let builder = WebviewWindowBuilder::new(
+    WebviewWindowBuilder::new(
         app_handle,
         RECORDING_OVERLAY_LABEL,
         tauri::WebviewUrl::App("src/overlay/index.html".into()),
@@ -169,10 +161,8 @@ fn build_recording_overlay(
     .focusable(initial_overlay_focusable())
     .focused(false)
     .visible(false)
-    .background_throttling(HIDDEN_OVERLAY_THROTTLING);
-    #[cfg(not(target_os = "macos"))]
-    let builder = builder.visible(overlay_initially_visible(_position));
-    builder.build()
+    .background_throttling(HIDDEN_OVERLAY_THROTTLING)
+    .build()
 }
 
 fn observe_recording_overlay_moves(window: &WebviewWindow) {
@@ -196,26 +186,16 @@ fn initial_overlay_focusable() -> bool {
     false
 }
 
-fn configure_created_window(
-    window: WebviewWindow,
-    placement: OverlayPlacement,
-    is_wayland_session: bool,
-) {
-    #[cfg(target_os = "linux")]
-    if is_wayland_session {
-        let anchors = super::layout::wayland_anchor_edges(placement);
-        match crate::wayland::init_layer_shell(&window, anchors) {
-            Ok(()) => info!("[Overlay] Successfully initialized gtk-layer-shell for Wayland"),
-            Err(error) => {
-                warn!("[Overlay] gtk-layer-shell initialization failed: {error}");
-                info!("[Overlay] Applying GNOME/Mutter fallback configuration");
-                crate::wayland::configure_gnome_overlay(&window);
-            }
-        }
+#[cfg(target_os = "linux")]
+fn prepare_for_wayland(window: &WebviewWindow) {
+    if crate::wayland::is_wayland() {
+        crate::wayland::prepare_overlay_window(window);
     }
+}
 
-    #[cfg(not(target_os = "linux"))]
-    let _ = (placement, is_wayland_session);
+fn configure_created_window(window: WebviewWindow, placement: OverlayPlacement) {
+    #[cfg(target_os = "linux")]
+    prepare_for_wayland(&window);
 
     let native_setup = configure_or_destroy_overlay(
         || configure_overlay_window(&window, placement),

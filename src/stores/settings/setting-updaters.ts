@@ -30,6 +30,8 @@ const settingUpdaters: {
     invoke("change_debug_mode_setting", { enabled: value }),
   dictation_prompt: (value) =>
     invoke("set_dictation_prompt", { prompt: value }),
+  disabled_tool_packs: (value) =>
+    invoke("change_disabled_tool_packs", { packs: value }),
   double_shift_capture_enabled: (value) =>
     invoke("change_double_shift_capture_setting", { enabled: value }),
   history_limit: (value) => invoke("update_history_limit", { limit: value }),
@@ -52,6 +54,7 @@ const settingUpdaters: {
     invoke("change_mute_while_recording_setting", { enabled: value }),
   overlay_position: (value) =>
     invoke("change_overlay_position_setting", { position: value }),
+  own_tool_packs: (value) => invoke("change_own_tool_packs", { packs: value }),
   paste_method: (value) =>
     invoke("change_paste_method_setting", { method: value }),
   polish_prompt: (value) => invoke("set_polish_prompt", { prompt: value }),

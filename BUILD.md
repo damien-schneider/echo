@@ -19,6 +19,7 @@ This guide covers how to set up the development environment and build Echo from 
 - Microsoft C++ Build Tools
 - Visual Studio 2019/2022 with C++ development tools
 - Or Visual Studio Build Tools 2019/2022
+- The component `Microsoft.VisualStudio.Component.VC.Redist.14.Latest`, which the C++ workload includes. `bun run prepare:polish-runtime` copies the Visual C++ runtime from it, because a clean PC has none. Run that command once before calling `cargo` directly: the Windows bundle config lists the folder it writes.
 
 #### Linux
 - Build essentials
@@ -27,7 +28,7 @@ This guide covers how to set up the development environment and build Echo from 
   ```bash
   # Ubuntu/Debian
   sudo apt update
-  sudo apt install build-essential libasound2-dev pkg-config libssl-dev libvulkan-dev vulkan-tools glslc libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libspeechd-dev libshaderc-dev
+  sudo apt install build-essential libasound2-dev pkg-config libssl-dev libvulkan-dev vulkan-tools glslc libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libspeechd-dev libshaderc-dev libgtk-layer-shell-dev libopenblas-dev libxtst-dev libxrandr-dev
 
   # Fedora/RHEL
   sudo dnf groupinstall "Development Tools"

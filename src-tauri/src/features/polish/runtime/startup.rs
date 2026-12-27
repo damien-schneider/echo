@@ -6,13 +6,14 @@ use std::time::Duration;
 use tokio::process::Command;
 use tokio::time::{timeout_at, Instant};
 
-use super::orphan::record_server;
+use super::orphan::tie_server_to_echo;
 use super::process_lifecycle::{
     await_local_operation, transition, RuntimeProcess, ServerEvent, ServerState,
 };
 use super::server_args::{server_arguments, ServerBinding};
 use super::server_log::{log_server_output, server_output_sink};
 use super::PolishRuntime;
+use crate::process_window::without_console_window;
 
 const HEALTH_POLL_INTERVAL: Duration = Duration::from_millis(100);
 const HEALTH_REQUEST_TIMEOUT: Duration = Duration::from_secs(1);
@@ -38,13 +39,14 @@ impl PolishRuntime {
             .stdout(Stdio::null())
             .stderr(server_output_sink(&self.config.server_log))
             .kill_on_drop(true);
+        without_console_window(command.as_std_mut());
         let child = command.spawn().with_context(|| {
             format!(
                 "Failed to start local Polish runtime at {}",
                 self.config.server_path.display()
             )
         })?;
-        record_server(&self.config.server_record, child.id());
+        tie_server_to_echo(&child, &self.config.server_record);
         process.child = Some(child);
         process.port = port;
         process.api_key = api_key;

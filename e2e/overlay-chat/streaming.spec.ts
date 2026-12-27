@@ -220,11 +220,14 @@ test("the answer renders as markdown instead of raw syntax", async ({
   await expect(answer).not.toContainText("**bold**");
 
   await answer.getByRole("link", { name: "link" }).click();
-  await expect
-    .poll(() => invokedCommands(page))
-    .toContain("plugin:opener|open_url");
+  await expect.poll(() => invokedCommands(page)).toContain("open_page_link");
   expect(page.url()).toContain("notification.html");
 });
+
+const answerText = (page: Page) =>
+  page.locator(
+    '[data-chat-role="assistant"] [data-component="chat-message-text"]'
+  );
 
 const streamIdOfPendingChat = async (page: Page) => {
   await expect.poll(async () => (await chatPayloads(page)).length).toBe(1);
@@ -263,7 +266,7 @@ test("the local answer shows up while Qwen3 4B is still writing it", async ({
     stream_id: "another-stream",
   });
   await releaseChatReply(page);
-  await expect(answer).toHaveText("Final answer.");
+  await expect(answerText(page)).toHaveText("Final answer.");
 });
 
 test("stopping mid-answer keeps the streamed text and tells Qwen3 4B to stop", async ({
@@ -288,5 +291,5 @@ test("stopping mid-answer keeps the streamed text and tells Qwen3 4B to stop", a
   await expect
     .poll(() => invokedCommandPayloads(page, "stop_polish_chat"))
     .toEqual([JSON.stringify({ streamId })]);
-  await expect(answer).toHaveText("Half an ans");
+  await expect(answerText(page)).toHaveText("Half an ans");
 });

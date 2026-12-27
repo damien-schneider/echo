@@ -1,4 +1,5 @@
 use super::status::{download_percent, UpdateSnapshot};
+use crate::process_exit::clean_up_for_installer;
 use log::{info, warn};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -121,9 +122,11 @@ fn describe_error(error: tauri_plugin_updater::Error) -> String {
 }
 
 async fn fetch_update(app: &AppHandle) -> Result<Option<Update>, String> {
+    let exiting_app = app.clone();
     let updater = app
         .updater_builder()
         .timeout(CHECK_TIMEOUT)
+        .on_before_exit(move || clean_up_for_installer(&exiting_app))
         .build()
         .map_err(describe_error)?;
     updater.check().await.map_err(describe_error)

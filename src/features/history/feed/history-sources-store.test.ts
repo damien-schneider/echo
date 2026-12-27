@@ -77,8 +77,8 @@ describe("history sources", () => {
     const reading = useHistorySourcesStore
       .getState()
       .retry(["captures", "typed"]);
-    expect(useHistorySourcesStore.getState().captures).toBe(LOADING);
-    expect(useHistorySourcesStore.getState().typed).toBe(LOADING);
+    expect(useHistorySourcesStore.getState().captures).toEqual(LOADING);
+    expect(useHistorySourcesStore.getState().typed).toEqual(LOADING);
     await reading;
     const { captures, dictations, typed } = useHistorySourcesStore.getState();
     expect(captures).toEqual({ data: [], status: "ready" });

@@ -22,6 +22,19 @@ describe("island notices", () => {
     );
   });
 
+  test("where Echo can’t read a selection, Polish asks for copied text", () => {
+    expect(
+      noticeMessage(
+        { code: "no_text_selected" },
+        { ...noticeKeys, canReadSelections: false }
+      )
+    ).toEqual({
+      glyph: null,
+      hint: "Copy text, then press ⌥ 1 again.",
+      title: "No text on the clipboard",
+    });
+  });
+
   test("a missing speech model names it and says why", () => {
     expect(
       noticeMessage(

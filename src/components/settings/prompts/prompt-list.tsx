@@ -8,17 +8,23 @@ import {
   SurfaceDotsSkeleton,
 } from "@/components/settings/prompts/surface-chips";
 import { useSurfacePromptRefs } from "@/components/settings/prompts/use-prompt-actions";
+import { ConfirmButton } from "@/features/controls/confirm-button";
 import { IconAction } from "@/features/controls/icon-action";
 import { usePresence } from "@/features/controls/presence";
 import { PresenceItem } from "@/features/controls/presence-item";
 import { SkeletonLine } from "@/features/load-states/skeleton";
 import { useNavigationStore } from "@/features/navigation/navigation-store";
+import { usePromptDraft } from "@/features/prompt-editor/drafts/use-prompt-form";
 import {
   NEW_PROMPT_ID,
+  useFocusReturn,
   usePromptEditorStore,
 } from "@/features/prompts/prompt-editor-store";
 import type { PromptEntry } from "@/features/prompts/prompt-library-store";
-import { surfacesUsing } from "@/features/prompts/prompt-surfaces";
+import {
+  type PromptSurface,
+  surfacesUsing,
+} from "@/features/prompts/prompt-surfaces";
 import {
   INFO_LIST_CLASS,
   INFO_ROW_CLASS,
@@ -42,37 +48,65 @@ export const EditPromptButton = ({
 
 interface PromptRowProps {
   entry: PromptEntry;
-  onEdit: (id: string) => void;
-  surfaces: ReturnType<typeof surfacesUsing>;
+  /** Started and not created yet: the entry holds what is typed so far. */
+  isNew?: boolean;
+  surfaces: readonly PromptSurface[];
 }
 
-const PromptRow = ({ entry, onEdit, surfaces }: PromptRowProps) => (
-  <div
-    className={cn(
-      "hover-fill relative flex gap-3.5 rounded-(--radius-panel)",
-      INFO_ROW_CLASS
-    )}
-  >
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <h3 className="type-row-label text-e-fg-1">
-        <button
-          className="row-target"
-          onClick={() => onEdit(entry.id)}
-          type="button"
-        >
-          {entry.name}
-        </button>
-      </h3>
-      <p className="type-section-desc line-clamp-2 text-e-fg-3 leading-normal">
-        {entry.instruction}
-      </p>
-      <SurfaceDots surfaces={surfaces} />
+const PromptRow = ({ entry, isNew = false, surfaces }: PromptRowProps) => {
+  const open = usePromptEditorStore((s) => s.open);
+  const giveFocus = usePromptEditorStore((s) => s.giveFocus);
+  const { drop, isChanged } = usePromptDraft({
+    current: surfaces,
+    entry: isNew ? undefined : entry,
+  });
+  const nameButton = useFocusReturn(entry.id);
+  return (
+    <div
+      className={cn(
+        "hover-fill relative flex gap-3.5 rounded-(--radius-panel)",
+        INFO_ROW_CLASS
+      )}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <h3 className="type-row-label text-e-fg-1">
+          <button
+            className="row-target"
+            onClick={() => open(entry.id)}
+            ref={nameButton}
+            type="button"
+          >
+            {entry.name}
+          </button>
+        </h3>
+        <p className="type-section-desc line-clamp-2 text-e-fg-3 leading-normal">
+          {entry.instruction}
+        </p>
+        <SurfaceDots surfaces={surfaces} />
+      </div>
+      <div className="relative z-1 flex items-start gap-1">
+        {isChanged ? (
+          <>
+            <span className="type-row-desc self-start py-1.5 text-e-fg-2">
+              {isNew ? "Not created yet" : "Unsaved changes"}
+            </span>
+            <ConfirmButton
+              label="Discard"
+              onConfirm={() => {
+                drop();
+                giveFocus(entry.id);
+                return Promise.resolve();
+              }}
+              size="sm"
+              subject={entry.name}
+            />
+          </>
+        ) : null}
+        <EditPromptButton entry={entry} onOpen={open} />
+      </div>
     </div>
-    <div className="relative z-1">
-      <EditPromptButton entry={entry} onOpen={onEdit} />
-    </div>
-  </div>
-);
+  );
+};
 
 // The default library: Correct, Natural, Clear and Translate, each described in two lines.
 const LOADING_PROMPTS = ["correct", "natural", "clear", "translate"] as const;
@@ -138,18 +172,16 @@ const SwapPane = ({
   </div>
 );
 
-interface PromptSlotProps extends PromptRowProps {
-  isEditing: boolean;
-  onClose: () => void;
-}
-
 /** The editor opens in the row's place and stays mounted while it closes. */
-const PromptSlot = ({ isEditing, onClose, ...row }: PromptSlotProps) => {
-  const editor = usePresence(isEditing ? [row.entry.id] : [], (id) => id);
+const PromptSlot = ({
+  isEditing,
+  ...prompt
+}: PromptRowProps & { isEditing: boolean }) => {
+  const editor = usePresence(isEditing ? ["editor"] : [], (id) => id);
   return (
-    <li>
+    <>
       <SwapPane open={!isEditing}>
-        <PromptRow {...row} />
+        <PromptRow {...prompt} />
       </SwapPane>
       {editor.map(({ key, phase }) => (
         <SwapPane
@@ -158,41 +190,49 @@ const PromptSlot = ({ isEditing, onClose, ...row }: PromptSlotProps) => {
           open={phase !== "exiting"}
         >
           <PromptEditor
-            current={row.surfaces}
-            entry={row.entry}
-            onClose={onClose}
+            current={prompt.surfaces}
+            entry={prompt.isNew ? undefined : prompt.entry}
           />
         </SwapPane>
       ))}
-    </li>
+    </>
   );
+};
+
+/** There while it is being written, and after that as long as it holds text nobody created or discarded. */
+const NewPromptSlot = () => {
+  const isEditing = usePromptEditorStore((s) => s.editingId === NEW_PROMPT_ID);
+  const { draft, isChanged } = usePromptDraft({ current: [] });
+  const started: PromptEntry = {
+    id: NEW_PROMPT_ID,
+    instruction: draft.instruction,
+    locked: false,
+    name: draft.name.trim() || "New prompt",
+  };
+  return usePresence(
+    isEditing || isChanged ? [started] : [],
+    (entry) => entry.id
+  ).map(({ item, key, phase }) => (
+    <PresenceItem as="li" key={key} phase={phase}>
+      <PromptSlot entry={item} isEditing={isEditing} isNew surfaces={[]} />
+    </PresenceItem>
+  ));
 };
 
 export const PromptList = ({ entries }: { entries: PromptEntry[] }) => {
   const editingId = usePromptEditorStore((s) => s.editingId);
-  const open = usePromptEditorStore((s) => s.open);
-  const close = usePromptEditorStore((s) => s.close);
   const refs = useSurfacePromptRefs();
-  const newEditor = usePresence(
-    editingId === NEW_PROMPT_ID ? [NEW_PROMPT_ID] : [],
-    (id) => id
-  );
   return (
     <InfoList label="Prompts">
-      {newEditor.map(({ key, phase }) => (
-        <PresenceItem as="li" key={key} phase={phase}>
-          <PromptEditor current={[]} onClose={close} />
-        </PresenceItem>
-      ))}
+      <NewPromptSlot />
       {entries.map((entry) => (
-        <PromptSlot
-          entry={entry}
-          isEditing={editingId === entry.id}
-          key={entry.id}
-          onClose={close}
-          onEdit={open}
-          surfaces={surfacesUsing(entry.id, refs)}
-        />
+        <li key={entry.id}>
+          <PromptSlot
+            entry={entry}
+            isEditing={editingId === entry.id}
+            surfaces={surfacesUsing(entry.id, refs)}
+          />
+        </li>
       ))}
     </InfoList>
   );
@@ -209,9 +249,12 @@ export const useOpenPromptEditor = () => {
 
 export const NewPromptButton = () => {
   const openEditor = useOpenPromptEditor();
+  const { isChanged } = usePromptDraft({ current: [] });
+  const button = useFocusReturn(isChanged ? null : NEW_PROMPT_ID);
   return (
     <Button
       onClick={() => openEditor(NEW_PROMPT_ID)}
+      ref={button}
       size="md"
       variant="surface"
     >

@@ -1,8 +1,8 @@
 import { cjk } from "@streamdown/cjk";
 import { code } from "@streamdown/code";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { type ComponentProps, type RefObject, useEffect, useRef } from "react";
 import { type ExtraProps, Streamdown, type ThemeInput } from "streamdown";
+import { openPageLink } from "@/lib/open-page-link";
 import "streamdown/styles.css";
 
 const clickedLink = (event: MouseEvent): HTMLAnchorElement | null => {
@@ -25,7 +25,7 @@ const useBrowserHandoff = (): RefObject<HTMLDivElement | null> => {
       const link = clickedLink(event);
       if (link) {
         event.preventDefault();
-        await openUrl(link.href);
+        await openPageLink(link.href);
       }
     };
     root.addEventListener("click", handoff);

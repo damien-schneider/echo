@@ -13,6 +13,9 @@ import { QWEN_ID } from "@e2e/harness/polish-models";
 import { builtInMacBookProNotch } from "@e2e/overlay-chat/notch";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+const MESSAGE_BOX = /Ask/;
+const INSERTED_REPLY = JSON.stringify({ text: "Qwen3 4B reply" });
+
 test("chat message selection stays on message text", async ({ page }) => {
   await page.setViewportSize({ height: 620, width: 800 });
   await page.goto(`${NOTIFICATION_URL}?polish=ready`);
@@ -41,19 +44,9 @@ test("chat message selection stays on message text", async ({ page }) => {
     { steps: 8 }
   );
   await page.mouse.up();
-  const selection = await page.evaluate(() => {
-    const current = window.getSelection();
-    if (!(current && current.rangeCount > 0)) {
-      return null;
-    }
-    const rects = Array.from(current.getRangeAt(0).getClientRects());
-    return {
-      bottom: Math.max(...rects.map((rect) => rect.bottom)),
-      text: current.toString(),
-    };
-  });
-  expect(selection?.text).toContain("Qwen3 4B reply");
-  expect(selection?.bottom).toBeLessThanOrEqual(textBox.y + textBox.height + 1);
+  // Buttons under the answer sit in the range, yet can't be selected or copied.
+  const selected = await page.evaluate(() => window.getSelection()?.toString());
+  expect(selected?.trim()).toBe("Qwen3 4B reply");
 });
 
 const openCompactChat = async (page: Page) => {
@@ -77,7 +70,7 @@ const openCompactChat = async (page: Page) => {
 const attachAndRefreshSelectedText = async (page: Page) => {
   const selectedText = `A selected passage with a long identifier ${"unbroken".repeat(80)}`;
   await emitTauriEvent(page, "overlay-chat-context", {
-    context: { source: "selection", text: selectedText, truncated: true },
+    context: { source: "selection", text: selectedText, rest: " and the end" },
     generation: 2,
     state: "ready",
   });
@@ -92,7 +85,7 @@ const attachAndRefreshSelectedText = async (page: Page) => {
   await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
   const updatedText = "Selection changed after Chat opened";
   await emitTauriEvent(page, "overlay-chat-context", {
-    context: { source: "selection", text: updatedText, truncated: false },
+    context: { source: "selection", text: updatedText, rest: null },
     generation: 2,
     state: "ready",
   });
@@ -203,7 +196,7 @@ test("a late chat surface event keeps selected terminal text attached", async ({
     context: {
       source: "selection",
       text: "$ bun test\n31 pass\n0 fail",
-      truncated: false,
+      rest: null,
     },
     generation: 1,
     state: "ready",
@@ -254,4 +247,74 @@ test("closing chat reveals a background download instead of dismissing it", asyn
   await expect(
     page.getByText("Downloading the language model… 10%")
   ).toBeVisible();
+});
+
+const answerWithSelection = async (page: Page, selected: string | null) => {
+  await page.goto(`${NOTIFICATION_URL}?polish=ready`);
+  await waitForTauriListener(page, "overlay-notification-request");
+  await waitForTauriListener(page, "overlay-chat-context");
+  await requestNotificationSurface(page, "chat");
+  await emitTauriEvent(page, "overlay-chat-context", {
+    context: selected && {
+      source: "selection",
+      text: selected,
+      rest: null,
+    },
+    generation: 2,
+    state: "ready",
+  });
+  await page.getByPlaceholder(MESSAGE_BOX).fill("Make it polite");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(
+    page.getByRole("button", { name: "Answer again" })
+  ).toBeVisible();
+};
+
+test("an answer goes into the text being written, and the chat leaves", async ({
+  page,
+}) => {
+  await answerWithSelection(page, null);
+  await page.getByRole("button", { name: "Insert" }).click();
+
+  await expect(page.getByPlaceholder(MESSAGE_BOX)).toHaveCount(0);
+  expect(await invokedCommandPayloads(page, "insert_chat_answer")).toEqual([
+    INSERTED_REPLY,
+  ]);
+});
+
+test("over a selection the keyboard puts the answer in its place", async ({
+  page,
+}) => {
+  await answerWithSelection(page, "Send it now.");
+  await expect(
+    page.getByRole("button", { name: "Replace selection" })
+  ).toBeVisible();
+  await page.getByPlaceholder(MESSAGE_BOX).press("ControlOrMeta+Enter");
+
+  await expect(page.getByPlaceholder(MESSAGE_BOX)).toHaveCount(0);
+  expect(await invokedCommandPayloads(page, "insert_chat_answer")).toEqual([
+    INSERTED_REPLY,
+  ]);
+});
+
+test("where Echo only reads the clipboard, the chat says so and offers no insert", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__ECHO_TEST_STATE__.exactResponses.set(
+      "get_system_abilities",
+      () => ({
+        canPaste: false,
+        canReadSelections: false,
+        canRecordTypedText: false,
+        canRunVoiceCommands: false,
+        canSaveWithDoubleShift: false,
+      })
+    );
+  });
+  await answerWithSelection(page, null);
+
+  await expect(page.getByText("No text on the clipboard")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy answer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Insert" })).toHaveCount(0);
 });

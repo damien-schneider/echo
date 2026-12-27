@@ -83,7 +83,7 @@ test.describe("chat keeps the text selected in the user's app", () => {
         context: {
           source: "selection",
           text: "Churn fell to 2% in Q3.",
-          truncated: false,
+          rest: null,
         },
         generation: 1,
         state: "ready",

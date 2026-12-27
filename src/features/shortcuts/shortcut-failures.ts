@@ -1,24 +1,18 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { z } from "zod";
 import { shortcutName } from "@/features/shortcuts/shortcut-keys";
 import type { OsPlatform } from "@/lib/os";
 
 /// Mirrors the Rust `ShortcutFailure` — the shortcut does nothing until its reason is dealt with.
 const ShortcutFailureSchema = z.object({
+  affectsEveryShortcut: z.boolean(),
   binding: z.string(),
   bindingId: z.string(),
   reason: z.string(),
 });
 
-export type ShortcutFailure = z.infer<typeof ShortcutFailureSchema>;
+export const ShortcutFailuresSchema = z.array(ShortcutFailureSchema);
 
-export const parseShortcutFailure = (
-  payload: unknown
-): ShortcutFailure | null => {
-  const parsed = ShortcutFailureSchema.safeParse(payload);
-  return parsed.success ? parsed.data : null;
-};
+export type ShortcutFailure = z.infer<typeof ShortcutFailureSchema>;
 
 const KEYS_PAGE: Record<string, string> = {
   chat: "Selection › Keys",
@@ -27,34 +21,24 @@ const KEYS_PAGE: Record<string, string> = {
 };
 
 export const shortcutFailureMessage = (
-  { binding }: ShortcutFailure,
+  { affectsEveryShortcut, binding }: ShortcutFailure,
   platform: OsPlatform
 ): string =>
-  `Couldn’t turn on ${shortcutName(binding, platform, "a shortcut")}.`;
+  affectsEveryShortcut
+    ? "Couldn’t turn on Echo’s shortcuts."
+    : `Couldn’t turn on ${shortcutName(binding, platform, "a shortcut")}.`;
 
-/** The backend's reason, then where to pick other keys. */
+/** The backend's reason, then where to pick other keys when others could work. */
 export const shortcutFailureRecovery = ({
+  affectsEveryShortcut,
   bindingId,
   reason,
 }: ShortcutFailure): string => {
+  if (affectsEveryShortcut) {
+    return reason;
+  }
   const page = KEYS_PAGE[bindingId] ?? "Dictate › Record";
   return [reason.trim(), `Pick other keys in ${page}.`]
     .filter((sentence) => sentence !== "")
     .join(" ");
 };
-
-/// Registration runs before any window exists, so a new window reads what it missed.
-export const readShortcutFailures = async (): Promise<ShortcutFailure[]> => {
-  const failures = await invoke<unknown>("get_shortcut_failures");
-  return z.array(ShortcutFailureSchema).parse(failures);
-};
-
-export const subscribeShortcutFailures = (
-  onFailure: (failure: ShortcutFailure) => void
-): Promise<UnlistenFn> =>
-  listen<unknown>("shortcut-registration-failed", (event) => {
-    const failure = parseShortcutFailure(event.payload);
-    if (failure) {
-      onFailure(failure);
-    }
-  });

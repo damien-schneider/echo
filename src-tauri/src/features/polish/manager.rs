@@ -20,8 +20,8 @@ use crate::overlay::{
 use crate::settings;
 
 use super::chat_context::{
-    chat_request_turns, chat_text_context, ChatContextCapture, ChatContextSource, ChatTextContext,
-    ShownChatContext,
+    chat_request_turns, chat_text_context, with_variables_filled, ChatContextCapture,
+    ChatContextSource, ChatReply, ChatTextContext, ShownChatContext,
 };
 use super::platform::{
     read_selected_text, settled_selection, DirectSelection, PlatformClipboard, PlatformFocus,
@@ -32,6 +32,7 @@ use super::selection::{
     CancellationClock, CapturedPolishInput, PolishOutcome, PolishTransaction,
     PolishTransactionPorts, SelectionMode,
 };
+use super::transform::variables::PromptValues;
 use super::{
     polish_failure_status, polish_use_preparation, polish_warning_message, BundledChatMessage,
     PolishFailureStage, PolishState, PolishStatus, PolishUsePreparation,
@@ -227,8 +228,11 @@ impl PolishManager {
         messages: &[BundledChatMessage],
         expected_model_id: Option<&str>,
         thinking: bool,
-    ) -> Result<String> {
-        let messages = chat_request_turns(system, messages)?;
+    ) -> Result<ChatReply> {
+        let (system, messages) =
+            with_variables_filled(system, messages, &PromptValues::read_for(system));
+        let sent = chat_request_turns(&system, &messages)?;
+        let left_out = messages.len() - sent.len();
         let runtime = self
             .prepared_runtime()
             .await
@@ -254,7 +258,9 @@ impl PolishManager {
         tokio::select! {
             biased;
             () = self.await_chat_stop(stream_id) => anyhow::bail!("Echo chat was stopped"),
-            answer = runtime.chat_with_thinking(system, messages, thinking, &publish) => answer,
+            answer = runtime.chat_with_thinking(&system, sent, thinking, &publish) => {
+                Ok(ChatReply { answer: answer?, left_out })
+            }
         }
     }
 
@@ -262,7 +268,7 @@ impl PolishManager {
         self.chat_stop.send_replace(stream_id.to_owned());
     }
 
-    async fn await_chat_stop(&self, stream_id: &str) {
+    pub(crate) async fn await_chat_stop(&self, stream_id: &str) {
         let mut stops = self.chat_stop.subscribe();
         while *stops.borrow_and_update() != stream_id {
             stops
@@ -515,7 +521,7 @@ pub(crate) async fn chat_with_polish_model(
     messages: Vec<BundledChatMessage>,
     model_id: Option<String>,
     thinking: Option<bool>,
-) -> Result<String, String> {
+) -> Result<ChatReply, String> {
     manager
         .chat(
             &stream_id,

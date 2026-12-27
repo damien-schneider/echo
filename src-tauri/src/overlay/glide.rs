@@ -1,5 +1,4 @@
-use super::layout::OverlayFrame;
-use super::window::apply_absolute_overlay_frame;
+use super::desktop_frame::{apply_desktop_frame, move_window, resize_window, DesktopFrame};
 use log::debug;
 use std::sync::Mutex;
 use std::thread;
@@ -39,7 +38,7 @@ enum GlideSlot {
     Running {
         generation: u64,
         on_land: OnLand,
-        target: GlidePoint,
+        target: DesktopFrame,
     },
 }
 
@@ -72,10 +71,10 @@ fn with_glide<T>(update: impl FnOnce(&mut GlideState) -> T) -> T {
     }
 }
 
-fn origin(frame: OverlayFrame) -> GlidePoint {
+fn origin(placed: DesktopFrame) -> GlidePoint {
     GlidePoint {
-        x: frame.x,
-        y: frame.y,
+        x: placed.frame.x,
+        y: placed.frame.y,
     }
 }
 
@@ -149,7 +148,7 @@ pub(super) fn stop() {
     });
 }
 
-fn route(frame: OverlayFrame, landing_grip: (f64, f64)) -> FrameRoute {
+fn route(target: DesktopFrame, landing_grip: (f64, f64)) -> FrameRoute {
     with_glide(
         |state| match std::mem::replace(&mut state.slot, GlideSlot::Idle) {
             GlideSlot::Idle => FrameRoute::Apply,
@@ -158,11 +157,11 @@ fn route(frame: OverlayFrame, landing_grip: (f64, f64)) -> FrameRoute {
                 state.slot = GlideSlot::Running {
                     generation: state.generation,
                     on_land,
-                    target: origin(frame),
+                    target,
                 };
                 FrameRoute::Launch {
                     generation: state.generation,
-                    start: glide_start(held_grip, landing_grip),
+                    start: glide_start(held_grip, target.offset_to(landing_grip)),
                 }
             }
             GlideSlot::Running {
@@ -173,7 +172,7 @@ fn route(frame: OverlayFrame, landing_grip: (f64, f64)) -> FrameRoute {
                 state.slot = GlideSlot::Running {
                     generation,
                     on_land,
-                    target: origin(frame),
+                    target,
                 };
                 FrameRoute::Retarget
             }
@@ -184,34 +183,30 @@ fn route(frame: OverlayFrame, landing_grip: (f64, f64)) -> FrameRoute {
 /// Mid-glide frames only move the destination — the window keeps flying toward it.
 pub(super) fn place_hud(
     window: &WebviewWindow,
-    frame: OverlayFrame,
+    target: DesktopFrame,
     landing_grip: (f64, f64),
 ) -> Result<(), String> {
-    match route(frame, landing_grip) {
-        FrameRoute::Apply => apply_absolute_overlay_frame(window, frame),
+    match route(target, landing_grip) {
+        FrameRoute::Apply => apply_desktop_frame(window, target),
         FrameRoute::Launch { generation, start } => {
-            apply_absolute_overlay_frame(
-                window,
-                OverlayFrame {
-                    x: start.x,
-                    y: start.y,
-                    ..frame
-                },
-            )?;
+            apply_desktop_frame(window, target.at(start.x, start.y))?;
             let window = window.clone();
             thread::spawn(move || glide(&window, generation, start));
             Ok(())
         }
-        FrameRoute::Retarget => window
-            .set_size(tauri::Size::Logical(tauri::LogicalSize {
-                width: frame.width,
-                height: frame.height,
-            }))
-            .map_err(|error| format!("Failed to resize overlay: {error}")),
+        FrameRoute::Retarget => resize_window(window, target),
     }
 }
 
-fn running_target(generation: u64) -> Option<GlidePoint> {
+/// Windows resizes a window that crosses onto a screen of another scale, so its size is set again on arrival.
+fn land(window: &WebviewWindow, target: DesktopFrame) -> Result<(), String> {
+    if cfg!(target_os = "windows") {
+        return apply_desktop_frame(window, target);
+    }
+    move_window(window, target)
+}
+
+fn running_target(generation: u64) -> Option<DesktopFrame> {
     with_glide(|state| match state.slot {
         GlideSlot::Running {
             generation: running,
@@ -231,7 +226,7 @@ fn arrive(generation: u64, landed: GlidePoint) -> Arrival {
                 on_land,
                 target,
             } if running == generation => {
-                if target == landed {
+                if origin(target) == landed {
                     return Arrival::Landed(on_land);
                 }
                 state.slot = GlideSlot::Running {
@@ -262,20 +257,22 @@ fn glide(window: &WebviewWindow, generation: u64, start: GlidePoint) {
             return;
         };
         let now = Instant::now();
-        motion = advance(motion, target, now.duration_since(last).as_secs_f64());
+        let dock = origin(target);
+        motion = advance(motion, dock, now.duration_since(last).as_secs_f64());
         last = now;
-        let lands = is_at_rest(motion, target) || now.duration_since(began) >= GLIDE_TIMEOUT;
-        let position = if lands { target } else { motion.position };
-        if let Err(error) = window.set_position(tauri::Position::Logical(tauri::LogicalPosition {
-            x: position.x,
-            y: position.y,
-        })) {
+        let lands = is_at_rest(motion, dock) || now.duration_since(began) >= GLIDE_TIMEOUT;
+        let moved = if lands {
+            land(window, target)
+        } else {
+            move_window(window, target.at(motion.position.x, motion.position.y))
+        };
+        if let Err(error) = moved {
             debug!("[Overlay] Failed to glide the HUD: {error}");
         }
         if !lands {
             continue;
         }
-        match arrive(generation, target) {
+        match arrive(generation, dock) {
             Arrival::Landed(on_land) => return on_land(),
             Arrival::Retargeted => {}
             Arrival::Stopped => return,

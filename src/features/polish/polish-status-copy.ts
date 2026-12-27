@@ -1,3 +1,4 @@
+import type { SystemAbilities } from "@/hooks/use-system-abilities";
 import { thisDevice } from "@/lib/os";
 import type { PolishStatus } from "@/lib/types";
 
@@ -23,14 +24,14 @@ const FIXED_DESCRIPTIONS = {
 
 export const polishStatusDescription = (
   { model, state }: Pick<PolishStatus, "model" | "state">,
-  shortcut = "the Polish key"
+  { canReadSelections }: Pick<SystemAbilities, "canReadSelections">
 ) => {
   if (state === "ready") {
-    return `Select text, then press ${shortcut}.`;
+    return `${canReadSelections ? "Select" : "Copy"} text, open the island and click Polish.`;
   }
   if (state !== "not_downloaded") {
     return FIXED_DESCRIPTIONS[state];
   }
-  const intro = `Polish rewrites your selection on ${thisDevice()}.`;
+  const intro = `Polish rewrites the text you ${canReadSelections ? "select" : "copy"} on ${thisDevice()}.`;
   return model ? `${intro} It needs ${model.name} first.` : intro;
 };

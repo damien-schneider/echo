@@ -1,297 +1,167 @@
-use crate::settings::{get_settings, ClipboardHandling, PasteMethod};
+use anyhow::Context;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 use tauri::AppHandle;
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
-// Wayland auto-paste unsupported: wtype/wl-copy hit focus issues, enigo is X11-only. Forced ClipboardOnly.
+use crate::keystroke::{self, Shortcut};
+use crate::settings::{get_settings, PasteMethod};
+use crate::system_abilities::SystemAbilities;
 
-fn send_paste_ctrl_v() -> Result<(), String> {
-    crate::keystroke::send(crate::keystroke::Shortcut::Paste)
-}
+pub(crate) mod offer;
+pub(crate) mod settlement;
+pub(crate) mod snapshot;
+pub(crate) mod system;
+#[cfg(target_os = "windows")]
+pub(crate) mod win32;
+#[cfg(any(target_os = "linux", test))]
+pub(crate) mod x11_transfer;
 
-/// More universal for terminals + legacy software.
-#[cfg(not(target_os = "macos"))]
-fn send_paste_shift_insert() -> Result<(), String> {
-    use enigo::{Enigo, Key, Keyboard, Settings};
-
-    #[cfg(target_os = "windows")]
-    let insert_key_code = Key::Other(0x2D);
-    #[cfg(target_os = "linux")]
-    let insert_key_code = Key::Other(0x76);
-
-    let mut enigo = Enigo::new(&Settings::default())
-        .map_err(|e| format!("Failed to initialize Enigo: {}", e))?;
-
-    enigo
-        .key(Key::Shift, enigo::Direction::Press)
-        .map_err(|e| format!("Failed to press Shift key: {}", e))?;
-    enigo
-        .key(insert_key_code, enigo::Direction::Click)
-        .map_err(|e| format!("Failed to click Insert key: {}", e))?;
-
-    std::thread::sleep(std::time::Duration::from_millis(100));
-
-    enigo
-        .key(Key::Shift, enigo::Direction::Release)
-        .map_err(|e| format!("Failed to release Shift key: {}", e))?;
-
-    Ok(())
-}
-
-/// Linux/X11 only — macOS causes cascading suffix dup in terminals (CGEvent bug); Wayland unsupported.
-#[cfg(target_os = "linux")]
-fn paste_via_direct_input(text: &str) -> Result<(), String> {
-    use enigo::{Enigo, Keyboard, Settings};
-
-    log::debug!(
-        "paste_via_direct_input: Starting direct input, text length: {}, text: '{}'",
-        text.len(),
-        if text.len() > 100 {
-            format!("{}...", &text[..100])
-        } else {
-            text.to_string()
-        }
-    );
-
-    let mut enigo = Enigo::new(&Settings::default())
-        .map_err(|e| format!("Failed to initialize Enigo: {}", e))?;
-
-    enigo
-        .text(text)
-        .map_err(|e| format!("Failed to send text directly: {}", e))?;
-
-    log::debug!("paste_via_direct_input: Text sent successfully");
-
-    Ok(())
-}
-
-/// Receipt-less fallback for every platform and session that cannot promise.
-fn paste_via_clipboard_ctrl_v(text: &str, app_handle: &AppHandle) -> Result<(), String> {
-    let clipboard = app_handle.clipboard();
-
-    log::debug!(
-        "paste_via_clipboard_ctrl_v: Starting paste, text length: {}, text: '{}'",
-        text.len(),
-        if text.len() > 100 {
-            format!("{}...", &text[..100])
-        } else {
-            text.to_string()
-        }
-    );
-
-    let clipboard_content = clipboard.read_text().unwrap_or_default();
-    log::debug!(
-        "paste_via_clipboard_ctrl_v: Saved original clipboard, length: {}",
-        clipboard_content.len()
-    );
-
-    clipboard
-        .write_text(text)
-        .map_err(|e| format!("Failed to write to clipboard: {}", e))?;
-    log::debug!("paste_via_clipboard_ctrl_v: Wrote text to clipboard");
-
-    std::thread::sleep(std::time::Duration::from_millis(50));
-    log::debug!("paste_via_clipboard_ctrl_v: Sending Ctrl+V/Cmd+V");
-
-    send_paste_ctrl_v()?;
-    log::debug!("paste_via_clipboard_ctrl_v: Paste command sent");
-
-    std::thread::sleep(std::time::Duration::from_millis(50));
-
-    clipboard
-        .write_text(&clipboard_content)
-        .map_err(|e| format!("Failed to restore clipboard: {}", e))?;
-    log::debug!("paste_via_clipboard_ctrl_v: Clipboard restored");
-
-    Ok(())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn paste_via_clipboard_shift_insert(text: &str, app_handle: &AppHandle) -> Result<(), String> {
-    let clipboard = app_handle.clipboard();
-
-    let clipboard_content = clipboard.read_text().unwrap_or_default();
-
-    clipboard
-        .write_text(text)
-        .map_err(|e| format!("Failed to write to clipboard: {}", e))?;
-
-    std::thread::sleep(std::time::Duration::from_millis(50));
-
-    send_paste_shift_insert()?;
-
-    std::thread::sleep(std::time::Duration::from_millis(50));
-
-    clipboard
-        .write_text(&clipboard_content)
-        .map_err(|e| format!("Failed to restore clipboard: {}", e))?;
-
-    Ok(())
-}
+use offer::Offer;
+use settlement::{settle, PasteConfidence, Settlement};
+use snapshot::ClipboardSnapshot;
 
 /// The paste is settled once — a newer dictation takes the clipboard story over from a stale task.
-static PASTE_ATTEMPT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-const CONSUMPTION_WINDOW: std::time::Duration = std::time::Duration::from_millis(800);
-/// Apps may read the pasteboard more than once while pasting; the transcript stays put meanwhile.
-const REREAD_GRACE: std::time::Duration = std::time::Duration::from_millis(200);
+static PASTE_ATTEMPT: AtomicU64 = AtomicU64::new(0);
+/// Lets the system announce the new clipboard before the app is asked to read it.
+const CLIPBOARD_SETTLE: Duration = Duration::from_millis(50);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum PasteOutcome {
-    /// The data was requested after the synthetic Cmd+V — the only receipt a paste gets.
-    Consumed,
-    /// A clipboard watcher took the single read before the keystroke, hiding the real paste.
-    EatenByWatcher,
-    /// Nobody asked within the window.
-    Unconsumed,
-    /// Something else took the pasteboard over before anyone pasted.
-    ClipboardReplaced,
+/// Never silent: the person would paste the dictation where they expect what they had copied.
+const COPY_IS_LOST: &str = "Echo couldn’t put back what you had copied. Copy it again.";
+
+/// A text on its way to the focused app.
+pub(crate) struct Paste<Unplaced: FnOnce(String) + Send + 'static> {
+    pub(crate) text: String,
+    /// `None` when it could not be read, or when nothing was expected to be pasted.
+    pub(crate) copied_before: Option<ClipboardSnapshot>,
+    pub(crate) confidence: PasteConfidence,
+    /// Runs when no app took the text, and never where the system serves no receipt.
+    pub(crate) on_unplaced: Unplaced,
 }
 
-/// How far a fetch of the promised transcript counts as a receipt, ordered from none to full.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum PasteConfidence {
-    /// Nothing vouches for the paste — a fetch may be a read-and-drop (Finder, focusless Electron).
-    Unvouched,
-    /// Known paste-fluent app (terminal class), or the fetch named a text-only format.
-    FluentApp,
-    /// A text element demonstrably holds the focus.
-    AffirmedCaret,
-}
+impl<Unplaced: FnOnce(String) + Send + 'static> Paste<Unplaced> {
+    pub(crate) fn send(self, app_handle: &AppHandle) -> Result<(), String> {
+        let method = resolved_paste_method(app_handle);
+        log_paste(method, &self.text);
 
-/// How the promise ended, whatever the platform that served it.
-#[derive(Clone, Copy, Debug)]
-enum PromiseEnd {
-    Fetched(crate::paste_promise::Receipt),
-    /// The clipboard was taken over before anyone pasted.
-    Dropped,
-    /// Nobody asked within the window.
-    Silent,
-}
+        #[cfg(target_os = "macos")]
+        let _overlay_key_guard = crate::overlay::OverlaySyntheticKeyGuard::acquire(app_handle);
 
-/// A fetch by a non-focused client is a clipboard manager, whatever the keystroke timing says.
-fn weigh(
-    end: PromiseEnd,
-    keystroke: std::time::Instant,
-    confidence: PasteConfidence,
-) -> (PasteOutcome, PasteConfidence) {
-    use crate::paste_promise::Fetcher;
-    match end {
-        PromiseEnd::Fetched(receipt)
-            if receipt.by == Fetcher::Foreign || receipt.at < keystroke =>
-        {
-            (PasteOutcome::EatenByWatcher, confidence)
+        match method {
+            PasteMethod::ClipboardOnly => copy_to_clipboard(&self.text, app_handle),
+            #[cfg(target_os = "linux")]
+            PasteMethod::Direct => type_directly(&self.text, app_handle),
+            PasteMethod::CtrlV => self.through_clipboard(app_handle, Shortcut::Paste),
+            #[cfg(not(target_os = "macos"))]
+            PasteMethod::ShiftInsert => self.through_clipboard(app_handle, Shortcut::ShiftInsert),
         }
-        PromiseEnd::Fetched(receipt) if receipt.by == Fetcher::Focused => (
-            PasteOutcome::Consumed,
-            confidence.max(PasteConfidence::FluentApp),
-        ),
-        PromiseEnd::Fetched(_) => (PasteOutcome::Consumed, confidence),
-        PromiseEnd::Dropped => (PasteOutcome::ClipboardReplaced, confidence),
-        PromiseEnd::Silent => (PasteOutcome::Unconsumed, confidence),
+    }
+
+    /// The target app's own data request is the paste receipt; silence keeps the transcript on offer.
+    fn through_clipboard(self, app_handle: &AppHandle, keys: Shortcut) -> Result<(), String> {
+        let mut offer = offer_text(&self.text, app_handle)?;
+        std::thread::sleep(CLIPBOARD_SETTLE);
+        let keystroke = Instant::now();
+        if let Err(error) = keystroke::send(keys) {
+            give_back(self.copied_before.as_ref(), &self.text, app_handle);
+            return Err(error);
+        }
+
+        let attempt = PASTE_ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
+        let app_handle = app_handle.clone();
+        tauri::async_runtime::spawn(async move {
+            let (outcome, confidence) = offer.verdict(keystroke, self.confidence).await;
+            if PASTE_ATTEMPT.load(Ordering::SeqCst) != attempt {
+                return;
+            }
+            let still_ours = offer.is_still_on_the_clipboard();
+            log::info!(
+                "paste settled: {outcome:?} (confidence: {confidence:?}, clipboard still ours: {still_ours})"
+            );
+            let handling = get_settings(&app_handle).clipboard_handling;
+            match settle(outcome, confidence, handling, still_ours) {
+                Settlement::RestoreOriginal => {
+                    if !give_back(self.copied_before.as_ref(), &self.text, &app_handle) {
+                        crate::overlay::show_warning_overlay(&app_handle, COPY_IS_LOST);
+                    }
+                }
+                Settlement::KeepTranscript => write_or_log(&app_handle, &self.text),
+                Settlement::KeepTranscriptAndOffer => {
+                    write_or_log(&app_handle, &self.text);
+                    (self.on_unplaced)(self.text);
+                }
+                Settlement::OfferOnly => (self.on_unplaced)(self.text),
+                Settlement::LeaveUntouched => {}
+            }
+        });
+        Ok(())
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Settlement {
-    RestoreOriginal,
-    KeepTranscript,
-    KeepTranscriptAndOffer,
-    OfferOnly,
-    LeaveUntouched,
+/// What a paste will have to give back. A clipboard that cannot be read must not stop the dictation from landing.
+pub(crate) async fn copied_before(app_handle: &AppHandle) -> Option<ClipboardSnapshot> {
+    if !borrows_the_clipboard(resolved_paste_method(app_handle)) {
+        return None;
+    }
+    tauri::async_runtime::spawn_blocking(ClipboardSnapshot::take)
+        .await
+        .ok()?
+        .ok()
 }
 
-/// An affirmed caret reads a mute receipt as a slow paste; an unvouched read never counts as one.
-fn settle(
-    outcome: PasteOutcome,
-    confidence: PasteConfidence,
-    handling: ClipboardHandling,
-    clipboard_is_still_ours: bool,
-) -> Settlement {
-    match outcome {
-        PasteOutcome::Consumed if confidence == PasteConfidence::Unvouched => {
-            if clipboard_is_still_ours {
-                Settlement::KeepTranscriptAndOffer
-            } else {
-                Settlement::OfferOnly
-            }
-        }
-        PasteOutcome::Consumed if !clipboard_is_still_ours => Settlement::LeaveUntouched,
-        PasteOutcome::Consumed if handling == ClipboardHandling::CopyToClipboard => {
-            Settlement::KeepTranscript
-        }
-        PasteOutcome::Consumed => Settlement::RestoreOriginal,
-        PasteOutcome::EatenByWatcher | PasteOutcome::Unconsumed
-            if confidence == PasteConfidence::AffirmedCaret =>
-        {
-            if clipboard_is_still_ours {
-                Settlement::KeepTranscript
-            } else {
-                Settlement::LeaveUntouched
-            }
-        }
-        PasteOutcome::EatenByWatcher | PasteOutcome::Unconsumed if clipboard_is_still_ours => {
-            Settlement::KeepTranscriptAndOffer
-        }
-        PasteOutcome::EatenByWatcher | PasteOutcome::Unconsumed => Settlement::OfferOnly,
-        PasteOutcome::ClipboardReplaced if confidence == PasteConfidence::AffirmedCaret => {
-            Settlement::LeaveUntouched
-        }
-        PasteOutcome::ClipboardReplaced => Settlement::OfferOnly,
+fn borrows_the_clipboard(method: PasteMethod) -> bool {
+    match method {
+        PasteMethod::ClipboardOnly => false,
+        #[cfg(target_os = "linux")]
+        PasteMethod::Direct => false,
+        PasteMethod::CtrlV => true,
+        #[cfg(not(target_os = "macos"))]
+        PasteMethod::ShiftInsert => true,
     }
 }
 
-/// The target app's own data request is the paste receipt; silence keeps the transcript on offer.
-fn paste_via_promised_clipboard(
-    text: &str,
+/// Whether the copy is back. Without a snapshot the transcript stays: an emptied clipboard would lose both.
+fn give_back(
+    copied_before: Option<&ClipboardSnapshot>,
+    transcript: &str,
     app_handle: &AppHandle,
-    confidence: PasteConfidence,
-    on_unplaced: impl FnOnce(String) + Send + 'static,
-) -> Result<(), String> {
-    use std::sync::atomic::Ordering;
+) -> bool {
+    let put_back = copied_before
+        .context("it could not be kept")
+        .and_then(ClipboardSnapshot::put_back);
+    if let Err(error) = put_back {
+        log::error!("What was copied before the paste is lost: {error:#}");
+        write_or_log(app_handle, transcript);
+        return false;
+    }
+    true
+}
 
-    let original = app_handle.clipboard().read_text().unwrap_or_default();
-    let promise = match crate::paste_promise::write_promised_transcript(text) {
-        Ok(promise) => promise,
-        Err(error) => {
-            log::warn!("No promised clipboard ({error}); pasting without a receipt");
-            return paste_via_clipboard_ctrl_v(text, app_handle);
-        }
-    };
-    std::thread::sleep(std::time::Duration::from_millis(50));
-    let keystroke = std::time::Instant::now();
-    send_paste_ctrl_v()?;
+fn offer_text(text: &str, app_handle: &AppHandle) -> Result<Offer, String> {
+    if let Some(offer) = Offer::promised(text) {
+        return Ok(offer);
+    }
+    app_handle
+        .clipboard()
+        .write_text(text)
+        .map_err(|error| format!("Failed to write to clipboard: {error}"))?;
+    let (offered, app_handle) = (text.to_string(), app_handle.clone());
+    Ok(Offer::copied(move || {
+        app_handle
+            .clipboard()
+            .read_text()
+            .is_ok_and(|current| current == offered)
+    }))
+}
 
-    let attempt = PASTE_ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
-    let app_handle = app_handle.clone();
-    let text = text.to_string();
-    tauri::async_runtime::spawn(async move {
-        let end = match tokio::time::timeout(CONSUMPTION_WINDOW, promise.consumed).await {
-            Ok(Ok(receipt)) => PromiseEnd::Fetched(receipt),
-            Ok(Err(_)) => PromiseEnd::Dropped,
-            Err(_) => PromiseEnd::Silent,
-        };
-        let (outcome, confidence) = weigh(end, keystroke, confidence);
-        if outcome == PasteOutcome::Consumed {
-            tokio::time::sleep(REREAD_GRACE).await;
-        }
-        if PASTE_ATTEMPT.load(Ordering::SeqCst) != attempt {
-            return;
-        }
-        let clipboard_is_still_ours = crate::paste_promise::generation() == promise.generation;
-        let handling = get_settings(&app_handle).clipboard_handling;
-        log::info!(
-            "paste settled: {outcome:?} (confidence: {confidence:?}, clipboard still ours: {clipboard_is_still_ours})"
-        );
-        match settle(outcome, confidence, handling, clipboard_is_still_ours) {
-            Settlement::RestoreOriginal => write_or_log(&app_handle, &original),
-            Settlement::KeepTranscript => write_or_log(&app_handle, &text),
-            Settlement::KeepTranscriptAndOffer => {
-                write_or_log(&app_handle, &text);
-                on_unplaced(text);
-            }
-            Settlement::OfferOnly => on_unplaced(text),
-            Settlement::LeaveUntouched => {}
-        }
-    });
+#[cfg(target_os = "linux")]
+fn type_directly(text: &str, app_handle: &AppHandle) -> Result<(), String> {
+    keystroke::type_text(text)?;
+    if get_settings(app_handle).clipboard_handling
+        == crate::settings::ClipboardHandling::CopyToClipboard
+    {
+        return copy_to_clipboard(text, app_handle);
+    }
     Ok(())
 }
 
@@ -302,425 +172,25 @@ fn write_or_log(app_handle: &AppHandle, text: &str) {
 }
 
 pub fn copy_to_clipboard(text: &str, app_handle: &AppHandle) -> Result<(), String> {
-    let clipboard = app_handle.clipboard();
-    clipboard
+    app_handle
+        .clipboard()
         .write_text(text)
-        .map_err(|e| format!("Failed to write to clipboard: {}", e))?;
+        .map_err(|error| format!("Failed to write to clipboard: {error}"))?;
     log::info!("Text copied to clipboard");
     Ok(())
 }
 
-/// Wayland auto-paste is unsupported (see top-of-file), whatever the setting says.
+/// Wayland gives no app the right to type into another: wtype loses the focus and enigo only reaches X11.
 fn resolved_paste_method(app_handle: &AppHandle) -> PasteMethod {
     let method = get_settings(app_handle).paste_method;
-    #[cfg(target_os = "linux")]
-    if crate::wayland::is_wayland() && method != PasteMethod::ClipboardOnly {
-        log::info!("Wayland session detected: overriding paste method {method:?} → ClipboardOnly");
+    if !SystemAbilities::of_this_system().can_paste && method != PasteMethod::ClipboardOnly {
+        log::info!("This system only lets Echo copy: paste method {method:?} → ClipboardOnly");
         return PasteMethod::ClipboardOnly;
     }
     method
 }
 
+/// Never the words: what people dictate has no place in a log file.
 fn log_paste(method: PasteMethod, text: &str) {
-    let shown = if text.len() > 200 {
-        format!("{}...", text.chars().take(200).collect::<String>())
-    } else {
-        text.to_string()
-    };
-    log::info!(
-        "paste(): method={method:?}, text_len={}, text='{shown}'",
-        text.len()
-    );
-}
-
-/// `on_unplaced` stays silent where no promise can be served, since a synthetic paste gives no receipt.
-pub fn paste(
-    text: &str,
-    app_handle: &AppHandle,
-    confidence: PasteConfidence,
-    on_unplaced: impl FnOnce(String) + Send + 'static,
-) -> Result<(), String> {
-    let paste_method = resolved_paste_method(app_handle);
-    log_paste(paste_method, text);
-
-    #[cfg(target_os = "macos")]
-    let _overlay_key_guard = crate::overlay::OverlaySyntheticKeyGuard::acquire(app_handle);
-
-    if paste_method == PasteMethod::CtrlV && crate::paste_promise::is_available() {
-        return paste_via_promised_clipboard(text, app_handle, confidence, on_unplaced);
-    }
-
-    let _ = (confidence, on_unplaced);
-
-    match paste_method {
-        PasteMethod::CtrlV => paste_via_clipboard_ctrl_v(text, app_handle)?,
-        #[cfg(target_os = "linux")]
-        PasteMethod::Direct => paste_via_direct_input(text)?,
-        #[cfg(not(target_os = "macos"))]
-        PasteMethod::ShiftInsert => paste_via_clipboard_shift_insert(text, app_handle)?,
-        PasteMethod::ClipboardOnly => {
-            return copy_to_clipboard(text, app_handle);
-        }
-    }
-    if get_settings(app_handle).clipboard_handling == ClipboardHandling::CopyToClipboard {
-        let clipboard = app_handle.clipboard();
-        clipboard
-            .write_text(text)
-            .map_err(|e| format!("Failed to copy to clipboard: {}", e))?;
-    }
-    Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::settings::PasteMethod;
-
-    /// Pins each way a receipt can come back, since that is where a paste is told from a manager.
-    mod receipts {
-        use super::super::{weigh, PasteConfidence, PasteOutcome, PromiseEnd};
-        use crate::paste_promise::{Fetcher, Receipt};
-        use std::time::{Duration, Instant};
-
-        fn fetched(by: Fetcher, after_keystroke: bool) -> (PromiseEnd, Instant) {
-            let keystroke = Instant::now();
-            let at = if after_keystroke {
-                keystroke + Duration::from_millis(20)
-            } else {
-                keystroke - Duration::from_millis(20)
-            };
-            (PromiseEnd::Fetched(Receipt { at, by }), keystroke)
-        }
-
-        /// X11 names the requester: anyone but the focused app is a clipboard manager.
-        #[test]
-        fn a_fetch_by_another_client_is_never_the_paste() {
-            let (end, keystroke) = fetched(Fetcher::Foreign, true);
-            assert_eq!(
-                weigh(end, keystroke, PasteConfidence::FluentApp).0,
-                PasteOutcome::EatenByWatcher
-            );
-        }
-
-        /// The focused app's fetch outweighs anything guessed about the app beforehand.
-        #[test]
-        fn a_fetch_by_the_focused_client_vouches_for_itself() {
-            let (end, keystroke) = fetched(Fetcher::Focused, true);
-            assert_eq!(
-                weigh(end, keystroke, PasteConfidence::Unvouched),
-                (PasteOutcome::Consumed, PasteConfidence::FluentApp)
-            );
-        }
-
-        #[test]
-        fn an_anonymous_fetch_counts_only_after_the_keystroke() {
-            let (early, keystroke) = fetched(Fetcher::Unknown, false);
-            assert_eq!(
-                weigh(early, keystroke, PasteConfidence::FluentApp).0,
-                PasteOutcome::EatenByWatcher
-            );
-            let (late, keystroke) = fetched(Fetcher::Unknown, true);
-            assert_eq!(
-                weigh(late, keystroke, PasteConfidence::FluentApp),
-                (PasteOutcome::Consumed, PasteConfidence::FluentApp)
-            );
-        }
-
-        #[test]
-        fn silence_and_a_lost_clipboard_speak_for_themselves() {
-            let keystroke = Instant::now();
-            assert_eq!(
-                weigh(PromiseEnd::Silent, keystroke, PasteConfidence::Unvouched).0,
-                PasteOutcome::Unconsumed
-            );
-            assert_eq!(
-                weigh(PromiseEnd::Dropped, keystroke, PasteConfidence::Unvouched).0,
-                PasteOutcome::ClipboardReplaced
-            );
-        }
-    }
-
-    mod settlement {
-        use super::super::{settle, PasteConfidence, PasteOutcome, Settlement};
-        use crate::settings::ClipboardHandling;
-
-        const AFFIRMED: PasteConfidence = PasteConfidence::AffirmedCaret;
-        const FLUENT: PasteConfidence = PasteConfidence::FluentApp;
-        const UNVOUCHED: PasteConfidence = PasteConfidence::Unvouched;
-
-        #[test]
-        fn a_consumed_paste_in_a_fluent_app_gives_the_clipboard_back() {
-            assert_eq!(
-                settle(
-                    PasteOutcome::Consumed,
-                    FLUENT,
-                    ClipboardHandling::DontModify,
-                    true
-                ),
-                Settlement::RestoreOriginal
-            );
-        }
-
-        #[test]
-        fn a_consumed_paste_keeps_the_transcript_when_the_user_asked_for_it() {
-            assert_eq!(
-                settle(
-                    PasteOutcome::Consumed,
-                    FLUENT,
-                    ClipboardHandling::CopyToClipboard,
-                    true
-                ),
-                Settlement::KeepTranscript
-            );
-        }
-
-        /// Finder and focusless Electron windows read on Cmd+V while inserting nothing.
-        #[test]
-        fn an_unvouched_read_never_counts_as_a_paste() {
-            assert_eq!(
-                settle(
-                    PasteOutcome::Consumed,
-                    UNVOUCHED,
-                    ClipboardHandling::DontModify,
-                    true
-                ),
-                Settlement::KeepTranscriptAndOffer
-            );
-        }
-
-        #[test]
-        fn a_paste_nobody_took_leaves_the_transcript_in_reach_and_offers_it() {
-            for confidence in [FLUENT, UNVOUCHED] {
-                assert_eq!(
-                    settle(
-                        PasteOutcome::Unconsumed,
-                        confidence,
-                        ClipboardHandling::DontModify,
-                        true
-                    ),
-                    Settlement::KeepTranscriptAndOffer
-                );
-            }
-        }
-
-        /// A pre-keystroke watcher read proves nothing about the paste.
-        #[test]
-        fn a_receipt_eaten_by_a_watcher_never_counts_as_a_paste() {
-            for confidence in [FLUENT, UNVOUCHED] {
-                assert_eq!(
-                    settle(
-                        PasteOutcome::EatenByWatcher,
-                        confidence,
-                        ClipboardHandling::DontModify,
-                        true
-                    ),
-                    Settlement::KeepTranscriptAndOffer
-                );
-            }
-        }
-
-        /// The transcript stays on the clipboard so even a late paste still lands it.
-        #[test]
-        fn an_affirmed_caret_holds_the_card_back_and_keeps_the_transcript_in_reach() {
-            for outcome in [PasteOutcome::Unconsumed, PasteOutcome::EatenByWatcher] {
-                assert_eq!(
-                    settle(outcome, AFFIRMED, ClipboardHandling::DontModify, true),
-                    Settlement::KeepTranscript
-                );
-            }
-            assert_eq!(
-                settle(
-                    PasteOutcome::ClipboardReplaced,
-                    AFFIRMED,
-                    ClipboardHandling::DontModify,
-                    true
-                ),
-                Settlement::LeaveUntouched
-            );
-        }
-
-        /// The user copied something themselves — their clipboard is not Echo's to touch any more.
-        #[test]
-        fn a_clipboard_the_user_took_back_is_never_overwritten() {
-            assert_eq!(
-                settle(
-                    PasteOutcome::Consumed,
-                    FLUENT,
-                    ClipboardHandling::DontModify,
-                    false
-                ),
-                Settlement::LeaveUntouched
-            );
-            assert_eq!(
-                settle(
-                    PasteOutcome::Consumed,
-                    UNVOUCHED,
-                    ClipboardHandling::DontModify,
-                    false
-                ),
-                Settlement::OfferOnly
-            );
-            assert_eq!(
-                settle(
-                    PasteOutcome::Unconsumed,
-                    UNVOUCHED,
-                    ClipboardHandling::DontModify,
-                    false
-                ),
-                Settlement::OfferOnly
-            );
-            assert_eq!(
-                settle(
-                    PasteOutcome::ClipboardReplaced,
-                    UNVOUCHED,
-                    ClipboardHandling::DontModify,
-                    true
-                ),
-                Settlement::OfferOnly
-            );
-        }
-    }
-
-    fn has_duplicate_consecutive_words(text: &str) -> bool {
-        let words: Vec<&str> = text.split_whitespace().collect();
-        for window in words.windows(2) {
-            if window[0] == window[1] {
-                return true;
-            }
-        }
-        false
-    }
-
-    /// Detects "hello world hello world" or "test test test" style repeats.
-    fn has_repeated_segments(text: &str) -> bool {
-        let trimmed = text.trim();
-        let words: Vec<&str> = trimmed.split_whitespace().collect();
-
-        if words.len() < 2 {
-            return false;
-        }
-
-        if words.len().is_multiple_of(2) {
-            let half = words.len() / 2;
-            let first_half: String = words[..half].join(" ");
-            let second_half: String = words[half..].join(" ");
-            if first_half == second_half {
-                return true;
-            }
-        }
-
-        has_duplicate_consecutive_words(trimmed)
-    }
-
-    #[test]
-    fn test_detect_duplication_pattern() {
-        assert!(has_repeated_segments("hello hello"));
-        assert!(has_repeated_segments("hello world hello world"));
-        assert!(has_repeated_segments("test test test"));
-
-        assert!(!has_repeated_segments("hello world"));
-        assert!(!has_repeated_segments("the quick brown fox"));
-        assert!(!has_repeated_segments("a"));
-    }
-
-    /// Documents Direct paste dup bug — verifies input text is clean.
-    #[test]
-    fn bug_direct_paste_input_text_has_no_duplication() {
-        let text_sent_to_paste = "Okay, let's do a test and see if there is duplicate text.";
-
-        assert!(
-            !has_repeated_segments(text_sent_to_paste),
-            "Input text to paste should not have duplication patterns"
-        );
-    }
-
-    /// Asserts dup IS detected (bug); flip when fixed.
-    #[test]
-    fn bug_terminal_output_should_not_have_duplication() {
-        let buggy_terminal_output = "hello world hello world";
-
-        let has_duplication = has_repeated_segments(buggy_terminal_output);
-
-        assert!(
-            has_duplication,
-            "BUG: Terminal output has duplication when using Direct paste method. \
-             This test documents the bug. When fixed, change to assert !has_duplication"
-        );
-    }
-
-    /// macOS enigo.text() emits cascading suffix dups (CGEvent re-processing).
-    #[test]
-    fn bug_direct_paste_causes_cascading_suffix_duplication() {
-        let buggy_output =
-            "Je fais un test la transcription.copier la transcription.sens la transcription.";
-
-        let has_cascading_suffixes = detect_cascading_suffix_pattern(buggy_output);
-
-        assert!(
-            has_cascading_suffixes,
-            "BUG EXISTS: Direct paste causes cascading suffix duplication on macOS. \
-             When this bug is fixed, update this test to assert the pattern is NOT detected."
-        );
-    }
-
-    /// Pattern: full text + suffix1 + suffix2 + ... all ending at same point.
-    fn detect_cascading_suffix_pattern(text: &str) -> bool {
-        let len = text.len();
-        if len < 20 {
-            return false;
-        }
-
-        for suffix_len in 8..=20.min(len / 2) {
-            let ending = &text[len - suffix_len..];
-            let mut count = 0;
-            let mut search_text = text;
-            while let Some(pos) = search_text.find(ending) {
-                count += 1;
-                if pos + ending.len() < search_text.len() {
-                    search_text = &search_text[pos + ending.len()..];
-                } else {
-                    break;
-                }
-            }
-            if count > 1 {
-                return true;
-            }
-        }
-
-        false
-    }
-
-    #[test]
-    fn test_detect_cascading_suffix_pattern() {
-        assert!(detect_cascading_suffix_pattern(
-            "la transcription.copier la transcription.sens la transcription."
-        ));
-        assert!(detect_cascading_suffix_pattern(
-            "bug or the transcription.copy bug or the transcription."
-        ));
-
-        assert!(!detect_cascading_suffix_pattern("hello world"));
-        assert!(!detect_cascading_suffix_pattern(
-            "this is normal text without repetition"
-        ));
-        assert!(!detect_cascading_suffix_pattern("short"));
-    }
-
-    /// Fix: Direct paste disabled on macOS via cfg(linux).
-    #[test]
-    fn fix_direct_paste_not_available_on_macos() {
-        #[cfg(target_os = "macos")]
-        {
-            let default_method = PasteMethod::default();
-            assert_eq!(
-                default_method,
-                PasteMethod::CtrlV,
-                "Default paste method on macOS should be CtrlV"
-            );
-        }
-
-        #[cfg(not(target_os = "macos"))]
-        {
-            assert!(true);
-        }
-    }
+    log::info!("paste(): method={method:?}, text_len={}", text.len());
 }

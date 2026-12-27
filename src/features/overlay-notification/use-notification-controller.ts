@@ -1,7 +1,8 @@
+import { isComposingKey } from "@ctrl-ui/react/hooks/use-trigger-menu";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useMotionValue } from "motion/react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { requestAccessibilityPermission } from "tauri-plugin-macos-permissions-api";
 import { z } from "zod";
 import { useChatEdge } from "@/features/overlay-chat/use-chat-session";
@@ -213,17 +214,27 @@ const useUpdateNotice = () => {
   };
 };
 
-const dismissFromKeyboard = (
-  event: KeyboardEvent<HTMLDivElement>,
+/// On the window, so whatever is open inside the island takes its own Escape first.
+const useDismissKey = (
   intent: OverlayEscapeIntent,
   dismissSurface: () => void
 ) => {
-  if (event.key !== "Escape" || intent !== "dismiss_surface") {
-    return;
-  }
-  event.preventDefault();
-  event.stopPropagation();
-  dismissSurface();
+  const dismissOnEscape = useEffectEvent((event: KeyboardEvent) => {
+    // Escape also cancels letters still being composed, in Japanese or Chinese
+    const isDismissal =
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !isComposingKey(event);
+    if (isDismissal && intent === "dismiss_surface") {
+      event.preventDefault();
+      dismissSurface();
+    }
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => dismissOnEscape(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
 };
 
 const finishRecording = async () => {
@@ -303,6 +314,7 @@ export const useNotificationController = () => {
     }
     events.dismissPassiveActivity();
   };
+  useDismissKey(presentation.escapeIntent, dismissSurface);
 
   return {
     chatContext,
@@ -337,8 +349,6 @@ export const useNotificationController = () => {
     events,
     finishMorph: () => transition.settle(transition.staged.generation),
     heldTranscript,
-    handleKeyDown: (event: KeyboardEvent<HTMLDivElement>) =>
-      dismissFromKeyboard(event, presentation.escapeIntent, dismissSurface),
     voice,
     /// The prompt returns at once; the context watch notices the grant and reads the selection then.
     requestAccessibilityAccess: async () => {

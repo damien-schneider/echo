@@ -2,6 +2,7 @@
 //! it, or Echo's own hands when there is nowhere to put it.
 
 use crate::caret::CaretSight;
+use crate::clipboard::{settlement::PasteConfidence, snapshot::ClipboardSnapshot, Paste};
 use crate::model_pass::DictationTarget;
 use crate::overlay;
 use crate::settings::OverlayPosition;
@@ -13,6 +14,7 @@ use std::sync::{
 };
 use tauri::AppHandle;
 
+pub(crate) mod chat_answer;
 mod permission;
 mod spoken_caret;
 
@@ -71,6 +73,30 @@ pub(crate) fn landing_for(
     }
 }
 
+/// A text ready to go out, with what a paste will have to give back.
+pub(crate) struct Outgoing {
+    pub(crate) text: String,
+    pub(crate) copied_before: Option<ClipboardSnapshot>,
+}
+
+impl Outgoing {
+    /// Off the main thread, which on X11 may be the one serving what was copied.
+    pub(crate) async fn towards(
+        destination: Destination,
+        text: String,
+        app_handle: &AppHandle,
+    ) -> Self {
+        let copied_before = match destination {
+            Destination::Caret => crate::clipboard::copied_before(app_handle).await,
+            Destination::Chat => None,
+        };
+        Self {
+            text,
+            copied_before,
+        }
+    }
+}
+
 pub(crate) fn begin(binding_id: &str) {
     ROUTES_TO_CHAT.store(binding_id == CHAT_BINDING_ID, Ordering::Release);
     SPOKEN_CARET_SIGHT.probe(|| {
@@ -81,6 +107,14 @@ pub(crate) fn begin(binding_id: &str) {
 
 pub(crate) fn routes_to_chat() -> bool {
     ROUTES_TO_CHAT.load(Ordering::Acquire)
+}
+
+pub(crate) fn destination() -> Destination {
+    if routes_to_chat() {
+        Destination::Chat
+    } else {
+        Destination::Caret
+    }
 }
 
 fn held() -> MutexGuard<'static, Option<HeldTranscript>> {
@@ -140,15 +174,11 @@ const PASTE_FLUENT_APPS: &[&str] = &[];
 
 /// macOS apps fetch the untyped promise without pasting it; elsewhere only a text paste asks for text.
 #[cfg(target_os = "macos")]
-const BLIND_FETCH: crate::clipboard::PasteConfidence = crate::clipboard::PasteConfidence::Unvouched;
+const BLIND_FETCH: PasteConfidence = PasteConfidence::Unvouched;
 #[cfg(not(target_os = "macos"))]
-const BLIND_FETCH: crate::clipboard::PasteConfidence = crate::clipboard::PasteConfidence::FluentApp;
+const BLIND_FETCH: PasteConfidence = PasteConfidence::FluentApp;
 
-fn placement_confidence(
-    sight: CaretSight,
-    frontmost: Option<&str>,
-) -> crate::clipboard::PasteConfidence {
-    use crate::clipboard::PasteConfidence;
+fn placement_confidence(sight: CaretSight, frontmost: Option<&str>) -> PasteConfidence {
     match sight {
         CaretSight::Affirmed => PasteConfidence::AffirmedCaret,
         CaretSight::Blind if frontmost.is_some_and(|app| PASTE_FLUENT_APPS.contains(&app)) => {
@@ -215,39 +245,49 @@ pub(crate) fn landing(app_handle: &AppHandle, text: &str) -> Option<Landing> {
     if text.trim().is_empty() {
         return None;
     }
-    let destination = if routes_to_chat() {
-        Destination::Chat
-    } else {
-        Destination::Caret
-    };
-    let can_paste = permission::paste_will_land(
-        crate::settings::get_settings(app_handle).paste_method,
-        crate::keystroke::is_permitted(),
-    );
     Some(landing_for(
-        destination,
+        destination(),
         overlay::chat_surface_is_open(),
-        can_paste,
+        may_paste(app_handle),
     ))
 }
 
+fn may_paste(app_handle: &AppHandle) -> bool {
+    permission::paste_will_land(
+        crate::settings::get_settings(app_handle).paste_method,
+        crate::keystroke::is_permitted(),
+    )
+}
+
 /// The single exit of every dictation — both the direct and the post-processed one end here.
-pub(crate) fn deliver(app_handle: &AppHandle, landing: Option<Landing>, text: String) {
+pub(crate) fn deliver(app_handle: &AppHandle, landing: Option<Landing>, outgoing: Outgoing) {
+    deliver_seeing(app_handle, landing, outgoing, combined_caret_sight);
+}
+
+fn deliver_seeing(
+    app_handle: &AppHandle,
+    landing: Option<Landing>,
+    outgoing: Outgoing,
+    look_for_caret: impl FnOnce() -> CaretSight,
+) {
     match landing {
         None => abandon(app_handle),
-        Some(Landing::Caret) => paste_at_caret(app_handle, text),
+        Some(Landing::Caret) => paste_at_caret(app_handle, outgoing, look_for_caret()),
         Some(Landing::ChatComposer) => {
-            hold(text);
+            hold(outgoing.text);
             overlay::hand_transcript_to_chat(app_handle);
         }
-        Some(Landing::Held) => hold_out(app_handle, text),
-        Some(Landing::Unpermitted) => permission::keep_without_pasting(app_handle, &text),
+        Some(Landing::Held) => hold_out(app_handle, outgoing.text),
+        Some(Landing::Unpermitted) => permission::keep_without_pasting(app_handle, &outgoing.text),
     }
 }
 
 /// Text-deaf focus still gets the paste but the card shows at once, since such apps fake the receipt.
-fn paste_at_caret(app_handle: &AppHandle, text: String) {
-    let sight = combined_caret_sight();
+fn paste_at_caret(app_handle: &AppHandle, outgoing: Outgoing, sight: CaretSight) {
+    let Outgoing {
+        text,
+        copied_before,
+    } = outgoing;
     let frontmost = frontmost_identity();
     log::info!("deliver: caret sight {sight:?}, frontmost {frontmost:?}");
     if frontmost_is_paste_deaf(
@@ -263,7 +303,13 @@ fn paste_at_caret(app_handle: &AppHandle, text: String) {
         CaretSight::DeniedByRole => no_offer_the_card_is_already_up(),
         CaretSight::Affirmed | CaretSight::Blind => offer_when_unplaced(app_handle),
     };
-    if let Err(error) = crate::clipboard::paste(&text, app_handle, confidence, on_unplaced) {
+    let paste = Paste {
+        text: text.clone(),
+        copied_before,
+        confidence,
+        on_unplaced,
+    };
+    if let Err(error) = paste.send(app_handle) {
         error!("Failed to paste transcription: {error}");
         hold_out(app_handle, text);
         return;

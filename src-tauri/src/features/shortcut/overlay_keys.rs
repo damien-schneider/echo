@@ -44,6 +44,10 @@ impl OverlayKey {
 /// Call when the overlay can act on the key; ours must take precedence over any existing handler.
 #[tauri::command]
 pub fn hold_overlay_key(app: AppHandle, key: OverlayKey) -> Result<(), String> {
+    // An X11 grab there would only take the key from the X11 apps still running beside it
+    if crate::wayland::is_wayland() {
+        return Err("Wayland lends no key to another app".to_string());
+    }
     let shortcut = key.shortcut()?;
     if app.global_shortcut().is_registered(shortcut) {
         let _ = app.global_shortcut().unregister(shortcut);

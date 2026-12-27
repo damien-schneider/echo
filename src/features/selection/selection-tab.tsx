@@ -5,10 +5,12 @@ import { useActivePage } from "@/features/navigation/navigation-store";
 import { KeysPage } from "@/features/selection/keys/keys-page";
 import { ModelPage } from "@/features/selection/model/model-page";
 import { TabPage } from "@/features/shell/tab-page";
+import { ToolsPage } from "@/features/tools/tools-page";
 
 const SELECTION_PAGES: Record<SubPageId<"selection">, () => ReactNode> = {
   keys: () => <KeysPage />,
   prompts: () => <PromptsSettings />,
+  tools: () => <ToolsPage />,
   model: () => <ModelPage />,
 };
 

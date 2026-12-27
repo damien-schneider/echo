@@ -4,7 +4,12 @@ use serde::Serialize;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
+#[cfg(any(target_os = "linux", test))]
+use crate::settings::ShortcutBinding;
+
 pub const SHORTCUT_REGISTRATION_FAILED_EVENT: &str = "shortcut-registration-failed";
+/// An open settings page stops showing a reason that no longer holds.
+const SHORTCUT_FAILURE_CLEARED_EVENT: &str = "shortcut-failure-cleared";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -12,6 +17,37 @@ pub struct ShortcutFailure {
     pub binding_id: String,
     pub binding: String,
     pub reason: String,
+    /// The desktop is the problem, so no other keys would work and one message covers them all.
+    pub affects_every_shortcut: bool,
+}
+
+/// Why a Wayland desktop runs none of Echo's shortcuts.
+#[cfg(any(target_os = "linux", test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PortalFailure {
+    /// GNOME before 48 and Sway give apps no way to ask for global shortcuts.
+    NoPortal,
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Refused,
+}
+
+#[cfg(any(target_os = "linux", test))]
+impl PortalFailure {
+    pub fn reason(self) -> &'static str {
+        match self {
+            Self::NoPortal => "This desktop can’t run app shortcuts. GNOME 48 and KDE Plasma 6 can. To dictate here, set a desktop shortcut that runs: pkill -USR2 echo-app",
+            Self::Refused => "Your desktop didn’t allow them. Change one in Dictate › Record to be asked again.",
+        }
+    }
+
+    pub fn of(self, binding: &ShortcutBinding) -> ShortcutFailure {
+        ShortcutFailure {
+            binding_id: binding.id.clone(),
+            binding: binding.current_binding.clone(),
+            reason: self.reason().to_string(),
+            affects_every_shortcut: true,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -52,6 +88,7 @@ pub fn record(app: &AppHandle, failure: ShortcutFailure) {
 pub fn clear(app: &AppHandle, binding_id: &str) {
     if let Some(state) = app.try_state::<ShortcutFailures>() {
         state.clear(binding_id);
+        let _ = app.emit(SHORTCUT_FAILURE_CLEARED_EVENT, binding_id);
     }
 }
 
@@ -65,14 +102,33 @@ pub fn get_shortcut_failures(app: AppHandle) -> Vec<ShortcutFailure> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ShortcutFailure, ShortcutFailures};
+    use super::*;
 
     fn failure(binding_id: &str, reason: &str) -> ShortcutFailure {
         ShortcutFailure {
             binding_id: binding_id.to_string(),
             binding: "option+space".to_string(),
             reason: reason.to_string(),
+            affects_every_shortcut: false,
         }
+    }
+
+    /// The signal is the only way left to dictate there, and nothing else in Echo names it.
+    #[test]
+    fn a_desktop_without_a_shortcuts_portal_is_told_what_works_instead() {
+        let binding = ShortcutBinding {
+            id: "transcribe".to_string(),
+            name: "Dictate".to_string(),
+            description: String::new(),
+            default_binding: "ctrl+shift+space".to_string(),
+            current_binding: "ctrl+shift+space".to_string(),
+        };
+
+        let failure = PortalFailure::NoPortal.of(&binding);
+
+        assert!(failure.affects_every_shortcut);
+        assert!(failure.reason.contains("GNOME 48"));
+        assert!(failure.reason.contains("pkill -USR2 echo-app"));
     }
 
     #[test]

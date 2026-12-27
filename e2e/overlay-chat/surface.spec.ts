@@ -162,7 +162,7 @@ test("chat exposes missing Accessibility access beside the preview", async ({
     context: {
       source: "selection",
       text: "Granted selection",
-      truncated: false,
+      rest: null,
     },
     generation: 2,
     state: "ready",

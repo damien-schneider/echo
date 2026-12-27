@@ -1,4 +1,4 @@
-import { emitTauriEvent, test, waitForTauriListener } from "@e2e/fixtures";
+import { emitSettingsWritten, test } from "@e2e/fixtures";
 import { openSettingsPage } from "@e2e/settings/settings-navigation";
 import { expect } from "@playwright/test";
 
@@ -37,14 +37,11 @@ test("General › Island follows a drop that moved the island to another edge", 
   await expect(
     page.getByRole("figure", { name: "Island docked on the right edge" })
   ).toBeVisible();
-  await waitForTauriListener(page, "settings-changed");
 
   await page.evaluate(() => {
     window.__ECHO_DOCK_EDGE__ = "bottom";
   });
-  await emitTauriEvent(page, "settings-changed", {
-    setting: "overlay_dock_edge",
-  });
+  await emitSettingsWritten(page);
 
   await expect(
     page.getByRole("figure", { name: "Island docked on the bottom edge" })
@@ -56,12 +53,11 @@ test("the preview keeps the docked island and its tip inside the frame on every 
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openSettingsPage(page, "General", "Island");
-  await waitForTauriListener(page, "settings-changed");
   for (const edge of ["top", "right", "bottom", "left"]) {
     await page.evaluate((value) => {
       window.__ECHO_DOCK_EDGE__ = value;
     }, edge);
-    await emitTauriEvent(page, "settings-changed", null);
+    await emitSettingsWritten(page);
     const frame = page.getByRole("figure", {
       name: `Island docked on the ${edge} edge`,
     });
