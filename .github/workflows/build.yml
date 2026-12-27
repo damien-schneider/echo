@@ -235,6 +235,12 @@ jobs:
           Write-Host "Verifying glslc..."
           & (Join-Path $binPath "glslc.exe") --version
 
+      # setup-vulkan-sdk unpacks its tools with unzip, which this runner image stopped shipping.
+      - name: Install unzip (Windows ARM64)
+        if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
+        shell: pwsh
+        run: choco install unzip -y
+
       - name: Build Vulkan SDK headers and libs (Windows ARM64)
         if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
         uses: humbletim/setup-vulkan-sdk@v1.2.1
