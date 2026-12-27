@@ -7,6 +7,7 @@ const routes = [
   "/vs/otter-ai",
   "/blog",
   "/blog/best-offline-speech-to-text-apps-2026",
+  "/legal",
   "/privacy",
   "/license",
   "/terms",

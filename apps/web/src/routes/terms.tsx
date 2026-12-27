@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageShell, Prose } from "@/components/site/page-shell";
+import { inlineLinkRecipe } from "@/components/ui/interactive";
 import { H2, P } from "@/components/ui/typography";
 import { pageHead } from "@/features/seo/page-head";
 
@@ -8,7 +9,6 @@ export const Route = createFileRoute("/terms")({
   head: () =>
     pageHead({
       description: "The terms for using Echo and this website.",
-      noIndex: true,
       path: "/terms",
       title: "Terms of service · Echo",
     }),
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/terms")({
 
 function TermsPage() {
   return (
-    <PageShell meta="Last updated November 20, 2025" title="Terms of service">
+    <PageShell meta="Last updated December 27, 2026" title="Terms of service">
       <Prose>
         <H2>1. Acceptance of terms</H2>
         <P>
@@ -53,6 +53,21 @@ function TermsPage() {
           strict liability, or tort (including negligence or otherwise) arising
           in any way out of the use of this software, even if advised of the
           possibility of such damage.
+        </P>
+
+        <H2>5. Your rights as a consumer</H2>
+        <P>
+          Sections 3 and 4 apply only as far as the law allows. They do not take
+          away the rights you have as a consumer.
+        </P>
+
+        <H2>6. Publisher</H2>
+        <P>
+          The{" "}
+          <Link className={inlineLinkRecipe} to="/legal">
+            legal notice
+          </Link>{" "}
+          says who publishes Echo and this website.
         </P>
       </Prose>
     </PageShell>

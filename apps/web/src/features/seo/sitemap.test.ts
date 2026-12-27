@@ -15,9 +15,10 @@ describe("sitemap", () => {
     }
   });
 
-  test("leaves out noindex pages", () => {
-    expect(paths).not.toContain("/privacy");
-    expect(paths).not.toContain("/terms");
+  test("lists the legal pages and leaves out the noindex license", () => {
+    expect(paths).toContain("/legal");
+    expect(paths).toContain("/privacy");
+    expect(paths).toContain("/terms");
     expect(paths).not.toContain("/license");
   });
 

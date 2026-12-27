@@ -29,8 +29,12 @@ const localFlows = [
 ] as const;
 
 const onlineReasons = [
-  { text: "Asks whether a new version exists", title: "Update check" },
+  {
+    text: "Checks for new versions, downloads them if you agree",
+    title: "Updates",
+  },
   { text: "Only the ones you pick, once each", title: "Model downloads" },
+  { text: "Loaded when a Chat reply contains one", title: "Web images" },
 ] as const;
 
 const neverSent = [
@@ -126,7 +130,7 @@ export function PrivacySection() {
     >
       <SectionHead
         id="privacy-title"
-        lead="You download each model once. After that, Echo goes online for two things only: checking for updates and downloading the models you pick."
+        lead="You download each model once. After that, Echo goes online for updates, the models you pick and web images in Chat replies."
         muted="Every model runs locally"
         title="Your voice stays here"
       />

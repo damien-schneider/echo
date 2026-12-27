@@ -35,3 +35,27 @@ test("every page points its canonical link at itself", async ({ page }) => {
     );
   }
 });
+
+test("the footer leads to the legal notice, which names the publisher and the host", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Legal notice" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Legal notice" })
+  ).toBeVisible();
+  const notice = page.getByRole("main");
+  await expect(notice).toContainText("SIRET 979 931 888 00023");
+  await expect(notice).toContainText("OVH SAS");
+});
+
+test("robots may list the pages that name the publisher", async ({ page }) => {
+  for (const path of ["/legal", "/privacy", "/terms"]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
+    await expect(page.locator('meta[name="robots"]'), path).toHaveCount(0);
+  }
+});

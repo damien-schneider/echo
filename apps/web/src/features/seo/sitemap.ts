@@ -7,7 +7,7 @@ interface SitemapEntry {
   priority: string;
 }
 
-// /privacy, /terms and /license are noindex, so they stay out.
+// /license is noindex, so it stays out.
 export function sitemapEntries(): SitemapEntry[] {
   return [
     { changefreq: "weekly", path: "/", priority: "1.0" },
@@ -26,6 +26,9 @@ export function sitemapEntries(): SitemapEntry[] {
     })),
     { changefreq: "monthly", path: "/roadmap", priority: "0.6" },
     { changefreq: "monthly", path: "/contributing", priority: "0.5" },
+    { changefreq: "monthly", path: "/legal", priority: "0.3" },
+    { changefreq: "monthly", path: "/privacy", priority: "0.3" },
+    { changefreq: "monthly", path: "/terms", priority: "0.3" },
   ];
 }
 

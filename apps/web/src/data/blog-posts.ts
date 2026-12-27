@@ -98,7 +98,7 @@ const post2Content =
   "For Apple Silicon Macs (M1/M2/M3/M4): Start with Medium for the recommended balance of speed and accuracy. Choose Large if your Mac has enough memory and you want the highest accuracy.\n\n" +
   "For Windows or Linux with a dedicated GPU: Choose Medium or Large. GPU acceleration makes the larger models practical; Small leaves more memory available for other work.\n\n" +
   "For older hardware or CPU-only machines: Choose Whisper Small. It has the lowest memory requirement and still supports the same languages as Medium and Large.\n\n" +
-  "Echo will download the model file directly to your local machine. This is the only network request Echo ever makes — after the download, everything is offline.\n\n" +
+  "Echo will download the model file directly to your local machine. After that, Echo goes online for updates and for any other model you choose to download. Transcription itself runs offline.\n\n" +
   "## Step 3: Grant Microphone Permission\n\n" +
   "Echo needs access to your microphone to transcribe live speech. On macOS, you’ll be prompted automatically the first time you try to use it. On Windows and Linux, microphone permissions are generally granted at the system level.\n\n" +
   "If you’re transcribing pre-recorded audio files rather than live speech, you can skip this step entirely — Echo can process audio files directly without needing microphone access.\n\n" +
@@ -113,7 +113,7 @@ const post2Content =
   "- Speak clearly at a normal pace\n" +
   "- Press the hotkey again to end transcription\n" +
   "- The transcribed text appears at your cursor\n\n" +
-  "That’s it. No internet required. Your audio is processed locally, converted to text, and inserted. The audio itself is never saved to disk — it lives briefly in memory, is processed, and is discarded.\n\n" +
+  "That’s it. No internet required. Your audio is processed locally, converted to text, and inserted. Echo keeps the recording on your computer so you can play it back from your history, and you choose how long it stays.\n\n" +
   "## Step 6: Transcribing Audio Files\n\n" +
   "If you have an audio file — an interview recording, a voice memo, a meeting recording — Echo can transcribe it directly. In the Echo interface:\n\n" +
   "- Open the file transcription panel from the menu\n" +
@@ -131,7 +131,7 @@ const post2Content =
   "- Select the right language: If you are transcribing non-English audio, make sure to select the correct source language in Echo’s settings for best results.\n\n" +
   "## Your Audio, Your Device, Your Privacy\n\n" +
   "The fundamental advantage of offline transcription is not just that it works without internet — it’s that your voice data is structurally private. There is no server that could be breached. No data retention policy to read and trust. No terms of service update that could change how your recordings are used.\n\n" +
-  "With Echo, the AI model runs on your hardware. The computation happens in your RAM. The output appears in your application. Nothing else happens.\n\n" +
+  "With Echo, the AI model runs on your hardware. The computation happens in your RAM. The output appears in your application. Your audio and your text stay on your computer.\n\n" +
   "For sensitive workflows — legal dictation, medical notes, journalistic interviews with confidential sources, or just personal privacy — that architectural guarantee is worth more than any privacy policy.";
 
 const post3Content =
@@ -248,7 +248,7 @@ const post4Content =
   "## How Echo Implements Local-First Privacy\n\n" +
   "Echo was built from the first line of code around local processing. There is:\n\n" +
   "- No backend server: Echo has no server infrastructure to receive audio. The architecture makes it technically impossible to collect voice data.\n" +
-  "- No telemetry: Echo does not collect usage analytics, crash reports with personal identifiers, or any other data about your behavior. If there’s an update available, the app checks GitHub’s public releases API — a standard HTTPS request with no identifying information.\n" +
+  "- No telemetry: Echo does not collect usage analytics, crash reports with personal identifiers, or any other data about your behavior. To find updates, the app asks GitHub for the latest release. GitHub sees your IP address, as with any web request, but none of your audio or text.\n" +
   "- No account: You do not create an account to use Echo. There is no user identity to attach data to.\n" +
   "- Open-source code: Every line of Echo’s code is publicly auditable on GitHub. You don’t have to trust claims about privacy — you can verify them.\n" +
   "- MIT license: Echo is not a commercial product looking for ways to monetize users. The MIT license means anyone can use it freely forever, and there is no business model that depends on data collection.\n\n" +

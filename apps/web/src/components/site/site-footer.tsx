@@ -37,6 +37,7 @@ type FooterLinkTarget =
         | "/blog"
         | "/contributing"
         | "/faq"
+        | "/legal"
         | "/license"
         | "/privacy"
         | "/roadmap"
@@ -68,6 +69,7 @@ const footerColumns: readonly {
   },
   {
     links: [
+      { label: "Legal notice", to: "/legal" },
       { label: "Privacy", to: "/privacy" },
       { label: "Terms", to: "/terms" },
       { label: "License", to: "/license" },

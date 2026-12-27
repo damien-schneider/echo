@@ -43,7 +43,7 @@ export const faqEntries: readonly FaqEntry[] = [
   },
   {
     answer:
-      "No audio and no text. Echo goes online only to check for updates and to download the models you choose. Recordings stay in a folder on your computer that you can open from General › Privacy.",
+      "No audio and no text. Echo goes online for updates, to download the models you choose, and to load a web image when a Chat reply contains one. Recordings stay in a folder on your computer that you can open from General › Privacy.",
     category: "privacy",
     featured: true,
     id: "leaves-computer",
@@ -65,7 +65,7 @@ export const faqEntries: readonly FaqEntry[] = [
   },
   {
     answer:
-      "Yes. Once your models are downloaded, dictation, Polish, Chat and meeting notes all run without a connection. Echo needs the internet only to check for updates and to download a new model.",
+      "Yes. Once your models are downloaded, dictation, Polish, Chat and meeting notes all run without a connection. Echo needs the internet only for updates and to download a new model.",
     category: "general",
     featured: true,
     id: "offline",

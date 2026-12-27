@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContributingRouteImport } from './routes/contributing'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LicenseRouteImport } from './routes/license'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RoadmapRouteImport } from './routes/roadmap'
@@ -35,6 +36,11 @@ const ContributingRoute = ContributingRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LicenseRoute = LicenseRouteImport.update({
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/contributing': typeof ContributingRoute
   '/faq': typeof FaqRoute
+  '/legal': typeof LegalRoute
   '/license': typeof LicenseRoute
   '/privacy': typeof PrivacyRoute
   '/roadmap': typeof RoadmapRoute
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/contributing': typeof ContributingRoute
   '/faq': typeof FaqRoute
+  '/legal': typeof LegalRoute
   '/license': typeof LicenseRoute
   '/privacy': typeof PrivacyRoute
   '/roadmap': typeof RoadmapRoute
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/contributing': typeof ContributingRoute
   '/faq': typeof FaqRoute
+  '/legal': typeof LegalRoute
   '/license': typeof LicenseRoute
   '/privacy': typeof PrivacyRoute
   '/roadmap': typeof RoadmapRoute
@@ -132,6 +141,7 @@ export interface FileRouteTypes {
     | '/'
     | '/contributing'
     | '/faq'
+    | '/legal'
     | '/license'
     | '/privacy'
     | '/roadmap'
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
     | '/'
     | '/contributing'
     | '/faq'
+    | '/legal'
     | '/license'
     | '/privacy'
     | '/roadmap'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '/'
     | '/contributing'
     | '/faq'
+    | '/legal'
     | '/license'
     | '/privacy'
     | '/roadmap'
@@ -175,6 +187,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ContributingRoute: typeof ContributingRoute
   FaqRoute: typeof FaqRoute
+  LegalRoute: typeof LegalRoute
   LicenseRoute: typeof LicenseRoute
   PrivacyRoute: typeof PrivacyRoute
   RoadmapRoute: typeof RoadmapRoute
@@ -207,6 +220,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/license': {
@@ -279,6 +299,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ContributingRoute: ContributingRoute,
   FaqRoute: FaqRoute,
+  LegalRoute: LegalRoute,
   LicenseRoute: LicenseRoute,
   PrivacyRoute: PrivacyRoute,
   RoadmapRoute: RoadmapRoute,

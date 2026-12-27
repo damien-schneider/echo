@@ -38,13 +38,13 @@ describe("pageHead", () => {
   });
 
   test("noindex pages say so to robots", () => {
-    const legal = pageHead({
+    const license = pageHead({
       description: "d",
       noIndex: true,
-      path: "/terms",
+      path: "/license",
       title: "t",
     });
-    expect(metaContent(legal, "name", "robots")).toBe("noindex, follow");
+    expect(metaContent(license, "name", "robots")).toBe("noindex, follow");
     expect(metaContent(head, "name", "robots")).toBeUndefined();
   });
 });
